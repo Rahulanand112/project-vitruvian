@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-09-08 00:30 IST
+**Last updated:** 2026-09-08 00:45 IST
 **Milestone:** progress demonstration — 2026-09-09 11:30 IST
 **Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
 
@@ -110,6 +110,17 @@ cover the arm-isolation behaviour, which is the crux of the algorithm.
 - Six documents, 1,083 lines: architecture, measurement model, fit engine,
   novelty, limitations, garment protocol
 
+### Phase 8 — Comparison, measured sections, dev reliability ✅
+
+- **Size comparison matrix**: every size against every dimension in one grid.
+  The per-size panel answers "how does L fit?"; this answers "why L and not
+  XL?" by putting the columns side by side.
+- **Measured cross-sections** survive the round trip. A captured body is
+  rendered with the depth actually measured rather than an assumed ratio, and
+  a user correction rescales the measured shape instead of replacing it.
+- **Dev-server reliability**: auto-reload made opt-in after it was caught
+  twice serving stale code silently; `/api/health` now reports uptime.
+
 ---
 
 ## In progress
@@ -148,6 +159,8 @@ accounts, female proportions, lower-body garments (P3).
 
 | Issue | Severity | Notes |
 |---|---|---|
+| **Uvicorn `--reload` hangs on this setup** | **Resolved** | Detects a change, logs `Reloading...`, never starts the replacement worker — the old process keeps serving old code silently. Auto-reload is now opt-in (`npm run dev:backend:watch`) and `/api/health` reports `uptime_seconds` so staleness is visible. |
+| Capture path untested against a real photograph | **Open** | Models load, extraction is tested against synthetic masks, geometry round-trips to 0.5%. Needs a real subject. |
 | `StarletteDeprecationWarning`: `httpx` with `TestClient` is deprecated in favour of `httpx2` | Low | Tests pass. Migrate when convenient; not on the critical path. |
 | Disk space: ~7.5 GB free on the Windows machine | Medium | Sufficient for now. Worth clearing before the model assets land. |
 | Repo lives under `Downloads/` | Low | Works fine; relocating is a `git clone` away. |
