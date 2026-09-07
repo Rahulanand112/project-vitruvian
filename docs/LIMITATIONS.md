@@ -1,0 +1,177 @@
+# Limitations and future work
+
+An honest account of what this system does not do, what it has not proven, and
+what would have to happen for its claims to strengthen.
+
+Written plainly on purpose. An academic prototype's credibility comes from
+knowing its own boundaries, and a limitation stated up front is worth more
+than one an examiner finds.
+
+---
+
+## 1. Not validated against reality
+
+**This is the central limitation.**
+
+The measurement engine has been validated by *round trip against synthetic
+silhouettes*: a body of known dimensions is rendered to a width profile and
+recovered to within 0.5%. That proves the geometry is implemented correctly.
+It proves nothing about real photographs of real people.
+
+**No accuracy figure appears anywhere in the system or its interface**, because
+none has been earned. Every value is labelled `estimated`, carries the method
+that produced it, and can be overridden.
+
+What a validation study would require:
+
+- subjects measured by tape by a consistent operator, following a stated protocol
+- captures under varied lighting, backgrounds and clothing
+- error reported per site, with **bias and spread separated** — a systematic
+  10 cm offset and a random ±10 cm scatter are different problems with
+  different fixes
+- confidence calibration checked: do low-confidence captures actually have
+  larger errors? An uncalibrated confidence is worse than none.
+
+---
+
+## 2. Unvalidated constants
+
+These are modelling assumptions. Each is documented where it lives, and each
+is a candidate for calibration.
+
+| Constant | Value | Effect if wrong |
+|---|---|---|
+| Shoulder acromion offset | +5 cm | **Highest impact.** The shoulder can veto a size, so an error here changes recommendations. |
+| Back curvature factor | ×1.08 | Same path as above. |
+| Body level fractions | chest 0.20, waist 0.68, hip 1.08 of shoulder→hip | Measures the wrong part of the body |
+| Depth-to-width fallback | chest 0.72, waist 0.78, hip 0.75 | Only used without a side view; already low confidence |
+| Ease bands | see FIT_ENGINE.md | Shifts every recommendation for that garment class |
+| Fabric stretch figures | per fabric in the seed | Bounded by the 8 cm cap |
+| Shape coefficient | 1.0 | Deliberately uncorrected until calibrated |
+
+The single most valuable calibration input is **one tape measurement of the
+user's shoulder width**, followed by chest and waist.
+
+---
+
+## 3. Capture constraints
+
+The measurement is only as good as the photograph, and the photograph has
+requirements the user must meet:
+
+- **Arms must be held away from the body.** Otherwise the arm merges into the
+  torso silhouette and the chest measures ~20 cm too wide. The system detects
+  and warns about this, but cannot fix it.
+- **Plain background, reasonable lighting.** Segmentation quality governs
+  everything downstream.
+- **Camera square to the subject**, at roughly chest height, far enough away
+  that perspective distortion is small.
+- **Stated height must be accurate.** It is the sole calibration, so an error
+  scales every measurement proportionally.
+- **Fitted clothing.** Loose clothing is segmented as body.
+
+Untested: unusual body proportions, wheelchair users, subjects with limb
+differences, and anyone whose pose the landmark model handles poorly.
+
+---
+
+## 4. Scope
+
+Deliberately narrow, per the project brief.
+
+| In scope | Out of scope |
+|---|---|
+| Men's woven shirts and knit tops | Trousers, dresses, outerwear, footwear |
+| Adult male proportions | Female proportions, children |
+| Upper-body fit | Lower-body fit |
+| Single user, no accounts | Multi-user, persistence, authentication |
+
+The body-level fractions and ease bands are calibrated for adult male
+proportions. Applying the system to a female body would produce numbers, but
+they would not be trustworthy — bust shaping alone makes the chest
+cross-section a poorer ellipse.
+
+---
+
+## 5. What the visualisation is not
+
+**The garment shell is not cloth simulation.** It is the body's own
+cross-sections scaled to the garment's circumference. There is no draping, no
+gravity, no collision, no material behaviour. What it shows honestly is
+clearance: the visible gap at each level *is* the calculated ease.
+
+**The avatar is not a scan.** It is a parametric model built from estimated
+measurements. It does not represent the user's actual shape beyond the
+handful of dimensions measured, and deliberately does not attempt to look
+photorealistic.
+
+**No AI-generated try-on imagery** is produced anywhere.
+
+---
+
+## 6. Data limitations
+
+The seeded catalogue is **four fictional brands with constructed
+measurements**, marked `SYNTHETIC_DEMO` throughout. Real brand names are
+deliberately not used with invented numbers, because that would misrepresent
+actual companies' sizing.
+
+The consequence is visible and intended: the system reports garment-data
+confidence of 0% on its own demo catalogue. Real data enters as
+`PHYSICALLY_MEASURED` (tape-measured garments) or `OFFICIAL_SIZE_CHART`
+(transcribed from a published guide with its source URL recorded).
+
+---
+
+## 7. Engineering limitations
+
+- **No migrations.** Schema changes need the database recreating. Fine while
+  the shape is still moving; not fine later.
+- **Nothing is persisted between sessions.** Body profiles live in memory and
+  are lost on reload. This is intended for personal data, but means no history
+  and no correction loop across sessions.
+- **Frontend bundle is ~326 kB gzipped**, dominated by Three.js. Acceptable for
+  a local demo, would want code-splitting for the web.
+- **`TestClient` deprecation warning** from Starlette wanting `httpx2`. Cosmetic.
+- **Single-process SQLite.** Correct for a prototype, not for concurrency.
+
+---
+
+## 8. Future work
+
+**Would most improve credibility**
+
+1. Validation study against tape measurements (§1)
+2. Calibrating the shoulder constants (§2)
+3. Real garment data replacing the synthetic catalogue
+
+**Would most improve the product**
+
+4. Personal calibration loop persisted across sessions — the endpoint exists,
+   the storage does not
+5. Fit feedback: let a user report how a garment actually fitted, and use it
+   to tune the bands
+6. Female proportions and lower-body garments
+7. Multiple captures averaged, to reduce single-photograph variance
+
+**Would most improve the engineering**
+
+8. Database migrations
+9. Code-splitting the 3D bundle
+10. Mobile capture flow with live pose guidance rather than a static photograph
+
+---
+
+## 9. Summary of claims
+
+| Claim | Status |
+|---|---|
+| Measurements are estimates from a documented geometric model | ✅ stated everywhere |
+| The geometry is implemented correctly | ✅ round-trip tested |
+| Measurements are accurate to within X cm | ❌ **not claimed** |
+| Fit reasoning is explainable and traceable | ✅ the trace is the interface |
+| The fit model matches real wearers' judgements | ❌ **not claimed** |
+| Cross-brand equivalence is measurement-driven | ✅ no mapping table exists |
+| Photographs never leave the device | ✅ structural — no field can carry one |
+| Cloth behaviour is simulated | ❌ **explicitly not** |
+| The catalogue describes real products | ❌ **explicitly not** — labelled demo data |

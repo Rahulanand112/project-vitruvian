@@ -112,7 +112,17 @@ It also keeps the backend free of the `mediapipe` and `opencv` packages, which
 are the least portable part of the Python ecosystem across Windows and Apple
 Silicon.
 
-Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+### Documentation
+
+| Document | Covers |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, the client-side CV decision, configuration, model licences |
+| [MEASUREMENT_MODEL.md](docs/MEASUREMENT_MODEL.md) | Calibration, silhouette extraction, elliptical girth, confidence, validation status |
+| [FIT_ENGINE.md](docs/FIT_ENGINE.md) | Pairing, ease bands, material model, scoring, the shoulder veto, cross-brand |
+| [NOVELTY.md](docs/NOVELTY.md) | What is and is not claimed, comparison with existing systems, references |
+| [LIMITATIONS.md](docs/LIMITATIONS.md) | What is unvalidated, unvalidated constants, scope, future work |
+| [GARMENT_MEASUREMENT_PROTOCOL.md](docs/GARMENT_MEASUREMENT_PROTOCOL.md) | How to tape-measure a real shirt into the catalogue |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | What is built, in progress, and blocked |
 
 ---
 
