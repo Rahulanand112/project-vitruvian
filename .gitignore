@@ -29,9 +29,9 @@ dist-ssr/
 *.sqlite3
 data/*.db
 
-# ---- Vendored ML models (downloaded via scripts/fetch_models) ----
-frontend/public/models/*.task
-frontend/public/models/*.tflite
+# ---- Vendored MediaPipe assets (npm run fetch:models) ----
+frontend/public/models/
+frontend/public/mediapipe-wasm/
 
 # ---- OS ----
 .DS_Store

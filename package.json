@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "setup": "node scripts/setup.mjs",
+    "setup": "node scripts/setup.mjs && node scripts/fetch-models.mjs",
     "dev": "concurrently -n backend,frontend -c blue,magenta \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "node scripts/dev-backend.mjs",
     "dev:frontend": "npm --prefix frontend run dev",
@@ -24,7 +24,8 @@
     "typecheck:backend": "node scripts/py.mjs -m mypy app",
     "typecheck:frontend": "npm --prefix frontend run typecheck",
     "check": "npm run lint && npm run typecheck && npm run test",
-    "lock:backend": "node scripts/py.mjs -m pip freeze > backend/requirements.lock.txt"
+    "lock:backend": "node scripts/py.mjs -m pip freeze > backend/requirements.lock.txt",
+    "fetch:models": "node scripts/fetch-models.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
