@@ -1,0 +1,32 @@
+{
+  "name": "project-vitruvian",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Garment-body compatibility through a unified cross-section measurement model",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently -n backend,frontend -c blue,magenta \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "node scripts/dev-backend.mjs",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "node scripts/py.mjs -m pytest",
+    "test:frontend": "npm --prefix frontend run test -- --run",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "node scripts/py.mjs -m ruff check app tests",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "format:backend": "node scripts/py.mjs -m ruff format app tests",
+    "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
+    "typecheck:backend": "node scripts/py.mjs -m mypy app",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "lock:backend": "node scripts/py.mjs -m pip freeze > backend/requirements.lock.txt"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

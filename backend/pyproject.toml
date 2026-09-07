@@ -1,0 +1,37 @@
+[project]
+name = "vitruvian-backend"
+version = "0.1.0"
+description = "Project Vitruvian - garment-body compatibility engine"
+requires-python = ">=3.11,<3.13"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = ["B008"]  # FastAPI Depends() in defaults is idiomatic
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+# Domain logic is held to strict typing; tests are exempt from the
+# stricter return-type rules to keep fixtures readable.
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+# Our own deprecations must fail the build; warnings raised inside
+# third-party packages we do not control are downgraded to warnings.
+filterwarnings = [
+    "error::DeprecationWarning",
+    "ignore::DeprecationWarning:anyio.*",
+    "ignore::DeprecationWarning:starlette.*",
+    "ignore::DeprecationWarning:httpx.*",
+]

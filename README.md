@@ -1,0 +1,153 @@
+# Project Vitruvian
+
+**Garment–body compatibility through a unified cross-section measurement model.**
+
+Vitruvian estimates a person's body dimensions from two photographs, represents
+both the body and the garment as a stack of anatomical cross-sections, and
+compares them geometrically to answer a question size charts cannot:
+
+> *Will this shirt actually fit me — and if not, which size or brand will?*
+
+The design principle is that the body model, the 3D visualisation, and the fit
+calculation are **three views of one geometry**, not three separate subsystems.
+The ellipse fitted to your chest to estimate its circumference *is* the ring
+rendered in 3D *is* the ring the garment's chest is measured against.
+
+---
+
+## Status
+
+Early development. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is
+actually implemented — the processing-pipeline panel in the running app is
+generated from the same source of truth, so the UI cannot claim a capability
+the codebase does not have.
+
+---
+
+## Requirements
+
+| Tool | Version | Notes |
+|---|---|---|
+| Python | **3.11** | Pinned in `.python-version`. macOS system Python 3.9 is **not** supported. |
+| Node.js | **20+** (24 recommended) | Pinned in `.nvmrc`. |
+
+Install Python 3.11 if needed:
+
+```bash
+# Windows
+winget install Python.Python.3.11
+```
+
+```bash
+# macOS
+brew install python@3.11
+```
+
+## Setup
+
+One command, identical on Windows and macOS:
+
+```bash
+npm run setup
+```
+
+This creates the backend virtual environment, installs backend and frontend
+dependencies, and creates `.env` from `.env.example`.
+
+## Running
+
+```bash
+npm run dev
+```
+
+| Service | URL |
+|---|---|
+| Frontend | http://127.0.0.1:5173 |
+| API | http://127.0.0.1:8000 |
+| API docs (OpenAPI) | http://127.0.0.1:8000/docs |
+
+The Vite dev server proxies `/api` to the backend, so the browser sees a single
+origin and CORS is not involved in development.
+
+## Checks
+
+```bash
+npm run check
+```
+
+Runs lint, type-check and tests across both halves of the project. Individually:
+
+| Command | What it does |
+|---|---|
+| `npm run test` | pytest + vitest |
+| `npm run lint` | ruff + oxlint |
+| `npm run typecheck` | mypy (strict) + tsc (strict) |
+
+---
+
+## Architecture
+
+```
+BROWSER                                    all image data stays here
+  camera / file input
+    → MediaPipe Pose Landmarker (WASM)
+    → MediaPipe segmentation → silhouette widths
+  ══════ only derived scalars cross this boundary ══════
+    → React Three Fiber: cross-section body, garment shell, fit heatmap
+
+BACKEND (FastAPI)
+  measurement/    scale calibration → elliptical girth model → confidence
+  bodymodel/      measurements → cross-section stack
+  garment/        catalogue, provenance, fabric properties
+  fit/            ease → material adjustment → scoring → FitTrace
+  recommendation/ size ranking, cross-brand equivalence
+
+SQLite (via SQLAlchemy)
+```
+
+**Why computer vision runs in the browser.** Pose and segmentation inference
+happen client-side as WebAssembly. Body photographs are never uploaded and never
+stored — privacy becomes a property of the architecture rather than a policy.
+It also keeps the backend free of the `mediapipe` and `opencv` packages, which
+are the least portable part of the Python ecosystem across Windows and Apple
+Silicon.
+
+Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Two-machine development
+
+The project is developed on a Windows x64 laptop and an Apple Silicon MacBook
+from one repository. Portability is enforced rather than assumed:
+
+- Paths are resolved from the repository root, never from the working directory
+- Both dev servers bind `127.0.0.1` explicitly (Vite otherwise binds IPv6-only
+  on Windows, which the two platforms resolve differently)
+- `.gitattributes` normalises line endings
+- Node helper scripts replace shell scripts, so `npm run` works in PowerShell,
+  cmd and zsh alike
+- `/api/health` reports the interpreter, platform and architecture actually
+  serving the request
+
+---
+
+## Honesty policy
+
+This is an academic prototype and its credibility depends on not overstating
+what it does.
+
+- Body measurements are **estimates** from a documented geometric model, not
+  physical measurements. Every measurement carries its source
+  (`ESTIMATED` / `USER_CONFIRMED` / `TAPE_MEASURED`) and a computed confidence.
+- Every garment dimension carries provenance (official size chart, physically
+  measured, or user entered) and is labelled as such in the interface.
+- The garment shell is a geometric approximation. **No cloth physics is
+  simulated** and none is claimed.
+- No accuracy figure is stated anywhere until a real validation study has been
+  run against tape measurements.
+
+## Licence
+
+Academic project. Third-party model licences are recorded in
+`docs/ARCHITECTURE.md`.

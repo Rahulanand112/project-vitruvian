@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   PROJECT VITRUVIAN - design tokens
+   ------------------------------------------------------------
+   Dark-first: the 3D body model is the visual centrepiece and
+   reads far better against a near-black ground.
+
+   The accent is deliberately BLUE, not green. Green / amber /
+   red are reserved exclusively for fit semantics, so a coloured
+   element in the UI always means something about fit.
+   ============================================================ */
+
+@theme {
+  /* Surfaces */
+  --color-canvas: #0a0b0d;
+  --color-surface: #121417;
+  --color-surface-raised: #191c21;
+  --color-border: #24282e;
+  --color-border-strong: #333941;
+
+  /* Text */
+  --color-ink: #e9ecef;
+  --color-ink-muted: #949ba4;
+  --color-ink-faint: #646b73;
+
+  /* Accent - interactive affordances only */
+  --color-accent: #4d9fff;
+  --color-accent-soft: #16283f;
+
+  /* Fit semantics - reserved */
+  --color-fit-excellent: #35d68a;
+  --color-fit-good: #8ed081;
+  --color-fit-borderline: #f0b849;
+  --color-fit-poor: #f4704f;
+  --color-fit-critical: #e2504b;
+
+  /* Provenance / confidence semantics */
+  --color-verified: #35d68a;
+  --color-estimated: #4d9fff;
+  --color-unverified: #949ba4;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+
+  --radius-panel: 0.75rem;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  /* Numeric values appear constantly (measurements, ease, scores).
+     Tabular figures stop them jittering when they update. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
