@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import type { DemoProfile } from '@/store/demoProfiles'
 import type {
   BodyProfileInput,
   BodySite,
@@ -100,6 +101,9 @@ interface ProfileState {
   confirmMeasurement: (site: BodySite) => void
   /** Replace the profile with the output of a capture. */
   applyCapture: (result: MeasurementResult) => void
+  /** Load a constructed demonstration body. */
+  applyDemoProfile: (demo: DemoProfile) => void
+  demoProfileId: string | null
   reset: () => void
 
   toInput: () => BodyProfileInput
@@ -111,6 +115,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
   fitIntent: 'regular',
   measurements: startingMeasurements(),
   captureResult: null,
+  demoProfileId: null,
 
   setHeight: (cm) => set({ heightCm: cm }),
 
@@ -160,6 +165,31 @@ export const useProfile = create<ProfileState>((set, get) => ({
         heightCm: result.height_cm,
         measurements,
         captureResult: result,
+        demoProfileId: null,
+      }
+    }),
+
+  applyDemoProfile: (demo) =>
+    set(() => {
+      const measurements: Record<string, ProfileMeasurement> = {}
+      for (const site of EDITABLE_SITES) {
+        const value = demo.measurements[site]
+        if (value === undefined) continue
+        measurements[site] = {
+          site,
+          valueCm: value,
+          // Demonstration data, never dressed up as a measurement: the source
+          // stays 'estimated' and the method says what it is.
+          source: 'estimated',
+          confidence: STARTING_CONFIDENCE,
+          method: `constructed demonstration profile "${demo.name}"`,
+        }
+      }
+      return {
+        heightCm: demo.heightCm,
+        measurements,
+        captureResult: null,
+        demoProfileId: demo.id,
       }
     }),
 
@@ -169,6 +199,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
       fitIntent: 'regular',
       measurements: startingMeasurements(),
       captureResult: null,
+      demoProfileId: null,
     }),
 
   toInput: (): BodyProfileInput => {

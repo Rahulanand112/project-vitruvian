@@ -4,6 +4,7 @@ import { SourceBadge } from '@/components/ui/Badge'
 import { Panel } from '@/components/ui/Panel'
 import { cn } from '@/lib/cn'
 import { SITE_LABELS, type BodySite, type FitIntent } from '@/lib/types'
+import { DEMO_PROFILES } from '@/store/demoProfiles'
 import { EDITABLE_SITES, useProfile } from '@/store/profile'
 
 const FIT_INTENTS: { value: FitIntent; label: string; detail: string }[] = [
@@ -88,6 +89,42 @@ function MeasurementRow({ site }: { site: BodySite }) {
   )
 }
 
+function DemoProfiles() {
+  const applyDemoProfile = useProfile((s) => s.applyDemoProfile)
+  const activeId = useProfile((s) => s.demoProfileId)
+
+  return (
+    <div className="mb-4 border-b border-border pb-4">
+      <p className="mb-1.5 text-xs uppercase tracking-wider text-ink-faint">
+        Demonstration bodies
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {DEMO_PROFILES.map((demo) => (
+          <button
+            key={demo.id}
+            type="button"
+            title={`${demo.summary}. ${demo.demonstrates}`}
+            onClick={() => applyDemoProfile(demo)}
+            className={cn(
+              'rounded-md border px-2.5 py-1 text-xs transition-colors',
+              activeId === demo.id
+                ? 'border-accent bg-accent/10 text-accent'
+                : 'border-border text-ink-muted hover:border-border-strong',
+            )}
+          >
+            {demo.name}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-ink-faint">
+        Constructed bodies, not real people. Each varies from the reference in one
+        respect, so you can see the recommendation respond to proportion rather than
+        to size alone.
+      </p>
+    </div>
+  )
+}
+
 export function MeasurementPanel() {
   const heightCm = useProfile((s) => s.heightCm)
   const setHeight = useProfile((s) => s.setHeight)
@@ -104,6 +141,8 @@ export function MeasurementPanel() {
           : 'Starting proportions for your height. Enter your own to improve the result.'
       }
     >
+      <DemoProfiles />
+
       <div className="mb-4 flex items-end gap-4">
         <label className="flex-1">
           <span className="mb-1 block text-xs uppercase tracking-wider text-ink-faint">

@@ -8,6 +8,7 @@ import { MeasurementPanel } from '@/features/body/MeasurementPanel'
 import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
+import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
 import { analyseFit, ApiUnreachableError, getBodyModel, getHealth } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -59,7 +60,10 @@ export default function App() {
   const profileState = useProfile()
   const profile = useMemo(() => profileState.toInput(), [profileState])
 
-  const [product, setProduct] = useState<ProductSummary | null>(null)
+  // Only the id and a label are needed here; the full product comes back
+  // with the analysis. Keeping it small lets a scan and a catalogue pick feed
+  // the same state without one of them carrying fields the other lacks.
+  const [product, setProduct] = useState<{ id: number; label: string } | null>(null)
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
   const [showGarment, setShowGarment] = useState(true)
   const [showSections, setShowSections] = useState(true)
@@ -113,10 +117,21 @@ export default function App() {
           <div className="space-y-4">
             <CapturePanel />
             <MeasurementPanel />
+            <BarcodeScanner
+              onResolved={(resolution) => {
+                setProduct({
+                  id: resolution.product.id,
+                  label: `${resolution.product.brand} ${resolution.product.name}`,
+                })
+                // A scan identifies the size the user is physically holding,
+                // so show that size rather than jumping to the recommendation.
+                setSelectedSize(resolution.size_label)
+              }}
+            />
             <GarmentPicker
               selectedId={product?.id ?? null}
-              onSelect={(next) => {
-                setProduct(next)
+              onSelect={(next: ProductSummary) => {
+                setProduct({ id: next.id, label: `${next.brand} ${next.name}` })
                 setSelectedSize(null)
               }}
             />
