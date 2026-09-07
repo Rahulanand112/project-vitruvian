@@ -291,6 +291,7 @@ export interface MeasurementEstimate {
 export interface MeasurementResult {
   height_cm: number
   estimates: MeasurementEstimate[]
+  cross_sections: CrossSection[]
   quality: CaptureQuality
   centimetres_per_pixel: number
   side_view_used: boolean

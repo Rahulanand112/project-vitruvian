@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import platform
 import sys
+from datetime import UTC, datetime
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -32,11 +33,22 @@ class HealthResponse(BaseModel):
     service: str
     version: str
     environment: str
+    started_at: datetime
+    uptime_seconds: float
     runtime: RuntimeInfo
 
 
 SERVICE_NAME = "vitruvian-backend"
 SERVICE_VERSION = "0.1.0"
+
+STARTED_AT = datetime.now(UTC)
+"""When this process began serving.
+
+Reported so a stale server is visible rather than silent. A server that has
+been up longer than the code has existed is serving the previous version -
+which happened twice during development, each time costing more to diagnose
+than the change itself.
+"""
 
 
 @router.get("/health", response_model=HealthResponse, summary="Service health")
@@ -47,6 +59,8 @@ def health() -> HealthResponse:
         service=SERVICE_NAME,
         version=SERVICE_VERSION,
         environment=settings.env,
+        started_at=STARTED_AT,
+        uptime_seconds=(datetime.now(UTC) - STARTED_AT).total_seconds(),
         runtime=RuntimeInfo(
             python_version=sys.version.split()[0],
             platform=platform.platform(),

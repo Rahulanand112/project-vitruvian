@@ -162,6 +162,58 @@ def model_from_profile(profile: BodyProfile) -> BodyModel:
     )
 
 
+def model_from_measured_sections(
+    profile: BodyProfile, measured: tuple[CrossSection, ...]
+) -> BodyModel:
+    """Build the model from sections a capture actually measured.
+
+    Each measured section is rescaled to the girth currently in the profile,
+    which may differ if the user corrected it. Scaling both axes equally keeps
+    the *shape* that was measured while meeting the *size* that was entered -
+    so a correction moves the avatar without deforming it into an assumed
+    aspect ratio.
+
+    Sections with no corresponding girth in the profile are dropped, and any
+    girth with no measured section falls back to the derived split, so a
+    partially measured body still produces a complete model.
+    """
+    by_site = {section.site: section for section in measured}
+    sections: list[CrossSection] = []
+
+    for site in _STACK_ORDER:
+        measurement = profile.get(site)
+        if measurement is None:
+            continue
+
+        existing = by_site.get(site)
+        if existing is not None:
+            sections.append(scale_section_to_girth(existing, measurement.value_cm))
+            continue
+
+        label, height_fraction, ratio = _SECTION_GEOMETRY[site]
+        width, depth = split_girth(measurement.value_cm, ratio)
+        sections.append(
+            CrossSection(
+                site=site,
+                label=label,
+                height_fraction=height_fraction,
+                width_cm=width,
+                depth_cm=depth,
+                girth_cm=measurement.value_cm,
+                source="derived",
+            )
+        )
+
+    sections.sort(key=lambda section: section.height_fraction)
+
+    return BodyModel(
+        height_cm=profile.height_cm,
+        sections=tuple(sections),
+        shoulder_width_cm=profile.value(BodySite.SHOULDER_WIDTH),
+        sleeve_length_cm=profile.value(BodySite.SLEEVE_LENGTH),
+    )
+
+
 def scale_section_to_girth(section: CrossSection, girth_cm: float) -> CrossSection:
     """Resize a section to a new girth, preserving its shape.
 

@@ -126,3 +126,95 @@ def test_the_model_agrees_with_the_measurement_it_came_from() -> None:
         assert ellipse_perimeter(
             section.width_cm / 2, section.depth_cm / 2
         ) == pytest.approx(measurement.value_cm)
+
+
+# ---------------------------------------------------------------------------
+# Building from measured sections
+# ---------------------------------------------------------------------------
+
+
+def test_measured_sections_keep_the_depth_that_was_measured() -> None:
+    """A captured body must not be re-derived from an assumed aspect ratio."""
+    from app.domain.bodymodel.cross_section import model_from_measured_sections
+    from app.domain.measurement.engine import estimate_measurements
+
+    from tests.domain import capture_fixtures as cf
+
+    result = estimate_measurements(cf.submission())
+    profile = result.to_profile()
+
+    measured = model_from_measured_sections(profile, result.cross_sections)
+    derived = model_from_profile(profile)
+
+    measured_chest = measured.section(BodySite.CHEST_GIRTH)
+    derived_chest = derived.section(BodySite.CHEST_GIRTH)
+    assert measured_chest is not None and derived_chest is not None
+
+    # Same girth either way; the measured one carries the real depth.
+    assert measured_chest.girth_cm == pytest.approx(derived_chest.girth_cm)
+    assert measured_chest.source == "measured"
+    assert measured_chest.depth_cm == pytest.approx(cf.CHEST_DEPTH_CM, rel=0.03)
+
+
+def test_a_user_correction_rescales_the_measured_shape() -> None:
+    """Correcting a girth moves the avatar without deforming it."""
+    from app.domain.body import BodyMeasurement
+    from app.domain.bodymodel.cross_section import model_from_measured_sections
+    from app.domain.enums import MeasurementSource
+    from app.domain.measurement.engine import estimate_measurements
+
+    from tests.domain import capture_fixtures as cf
+
+    result = estimate_measurements(cf.submission())
+    profile = result.to_profile()
+
+    original = model_from_measured_sections(profile, result.cross_sections)
+    original_chest = original.section(BodySite.CHEST_GIRTH)
+    assert original_chest is not None
+
+    corrected_profile = profile.with_measurement(
+        BodyMeasurement(
+            site=BodySite.CHEST_GIRTH,
+            value_cm=110.0,
+            source=MeasurementSource.TAPE_MEASURED,
+            confidence=1.0,
+            method="tape",
+        )
+    )
+    corrected = model_from_measured_sections(corrected_profile, result.cross_sections)
+    corrected_chest = corrected.section(BodySite.CHEST_GIRTH)
+    assert corrected_chest is not None
+
+    assert corrected_chest.girth_cm == pytest.approx(110.0)
+    assert corrected_chest.aspect_ratio == pytest.approx(original_chest.aspect_ratio)
+
+
+def test_sites_without_a_measured_section_fall_back_to_derived() -> None:
+    """A partially measured body still yields a complete model."""
+    from app.domain.bodymodel.cross_section import model_from_measured_sections
+    from app.domain.measurement.engine import estimate_measurements
+
+    from tests.domain import capture_fixtures as cf
+
+    result = estimate_measurements(cf.submission())
+    profile = result.to_profile()
+
+    only_chest = tuple(s for s in result.cross_sections if s.site is BodySite.CHEST_GIRTH)
+    model = model_from_measured_sections(profile, only_chest)
+
+    chest = model.section(BodySite.CHEST_GIRTH)
+    waist = model.section(BodySite.WAIST_GIRTH)
+    assert chest is not None and chest.source == "measured"
+    assert waist is not None and waist.source == "derived"
+
+
+def test_a_front_only_capture_reports_its_sections_as_derived() -> None:
+    """Without a side view the depth is assumed, and must say so."""
+    from app.domain.measurement.engine import estimate_measurements
+
+    from tests.domain import capture_fixtures as cf
+
+    result = estimate_measurements(cf.submission(with_side=False))
+
+    assert result.cross_sections
+    assert all(section.source == "derived" for section in result.cross_sections)

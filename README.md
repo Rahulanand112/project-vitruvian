@@ -69,6 +69,14 @@ npm run dev
 The Vite dev server proxies `/api` to the backend, so the browser sees a single
 origin and CORS is not involved in development.
 
+**The backend does not auto-reload.** Uvicorn's reloader on this setup detects a
+change, logs `Reloading...`, and then never starts the replacement worker - so
+the old process carries on serving old code, silently. Restart the backend to
+pick up changes. `npm run dev:backend:watch` opts back in if you want it.
+
+`/api/health` reports `uptime_seconds` for the same reason: a server that has
+been up longer than your last edit is serving the previous version.
+
 ## Checks
 
 ```bash

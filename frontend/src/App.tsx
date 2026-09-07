@@ -8,6 +8,7 @@ import { MeasurementPanel } from '@/features/body/MeasurementPanel'
 import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
+import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
 import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
 import { analyseFit, ApiUnreachableError, getBodyModel, getHealth } from '@/lib/api'
@@ -68,9 +69,11 @@ export default function App() {
   const [showGarment, setShowGarment] = useState(true)
   const [showSections, setShowSections] = useState(true)
 
+  const measuredSections = profileState.measuredSections
+
   const bodyModel = useQuery({
-    queryKey: ['body-model', profile],
-    queryFn: () => getBodyModel(profile),
+    queryKey: ['body-model', profile, measuredSections],
+    queryFn: () => getBodyModel(profile, measuredSections),
   })
 
   const analysis = useQuery({
@@ -136,11 +139,18 @@ export default function App() {
               }}
             />
             {recommendation && (
-              <FitPanel
-                recommendation={recommendation}
-                selectedSize={selectedSize}
-                onSelectSize={setSelectedSize}
-              />
+              <>
+                <FitPanel
+                  recommendation={recommendation}
+                  selectedSize={selectedSize}
+                  onSelectSize={setSelectedSize}
+                />
+                <SizeComparisonPanel
+                  recommendation={recommendation}
+                  selectedSize={selectedSize}
+                  onSelectSize={setSelectedSize}
+                />
+              </>
             )}
             <CrossBrandPanel profile={profile} />
           </div>

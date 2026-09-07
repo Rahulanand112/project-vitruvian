@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { DemoProfile } from '@/store/demoProfiles'
 import type {
   BodyProfileInput,
+  CrossSection,
   BodySite,
   FitIntent,
   MeasurementInput,
@@ -92,6 +93,8 @@ interface ProfileState {
   measurements: Record<string, ProfileMeasurement>
   /** Present when the profile came from photographs rather than typing. */
   captureResult: MeasurementResult | null
+  /** Sections a capture measured, so the 3D body keeps the real depth. */
+  measuredSections: CrossSection[]
 
   setHeight: (cm: number) => void
   setFitIntent: (intent: FitIntent) => void
@@ -115,6 +118,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
   fitIntent: 'regular',
   measurements: startingMeasurements(),
   captureResult: null,
+  measuredSections: [],
   demoProfileId: null,
 
   setHeight: (cm) => set({ heightCm: cm }),
@@ -165,6 +169,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
         heightCm: result.height_cm,
         measurements,
         captureResult: result,
+        measuredSections: result.cross_sections,
         demoProfileId: null,
       }
     }),
@@ -189,6 +194,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
         heightCm: demo.heightCm,
         measurements,
         captureResult: null,
+        measuredSections: [],
         demoProfileId: demo.id,
       }
     }),
@@ -199,6 +205,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
       fitIntent: 'regular',
       measurements: startingMeasurements(),
       captureResult: null,
+      measuredSections: [],
       demoProfileId: null,
     }),
 

@@ -80,6 +80,8 @@ export interface HealthResponse {
   service: string
   version: string
   environment: string
+  started_at: string
+  uptime_seconds: number
   runtime: RuntimeInfo
 }
 
@@ -102,8 +104,14 @@ export const resolveBarcode = (code: string): Promise<T.BarcodeResolution> =>
 
 // ---- Body model ----
 
-export const getBodyModel = (profile: T.BodyProfileInput): Promise<T.BodyModel> =>
-  api.post<T.BodyModel>('/bodymodel/sections', profile)
+export const getBodyModel = (
+  profile: T.BodyProfileInput,
+  measuredSections: T.CrossSection[] = [],
+): Promise<T.BodyModel> =>
+  api.post<T.BodyModel>('/bodymodel/sections', {
+    profile,
+    measured_sections: measuredSections,
+  })
 
 // ---- Measurement ----
 

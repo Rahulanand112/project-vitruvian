@@ -23,6 +23,7 @@ import math
 from pydantic import BaseModel, ConfigDict
 
 from app.domain.body import BodyMeasurement, BodyProfile
+from app.domain.bodymodel.cross_section import CrossSection
 from app.domain.enums import BodySite, FitIntent, MeasurementSource
 from app.domain.measurement.anatomy import (
     ALL_LEVELS,
@@ -102,6 +103,14 @@ class MeasurementResult(BaseModel):
 
     height_cm: float
     estimates: tuple[MeasurementEstimate, ...]
+    cross_sections: tuple[CrossSection, ...] = ()
+    """The width/depth pairs the girths were computed from.
+
+    A girth alone does not determine a cross-section - many ellipses share a
+    perimeter - so without these the 3D model would have to guess the shape
+    back out of the number. Returning them means a captured body is rendered
+    with the depth that was actually measured rather than an assumed ratio.
+    """
     quality: CaptureQuality
     centimetres_per_pixel: float
     side_view_used: bool
@@ -207,12 +216,14 @@ def estimate_measurements(submission: CaptureSubmission) -> MeasurementResult:
         )
     ]
 
-    estimates.extend(_girth_estimates(submission, scale, side_scale, quality))
+    girths, sections = _girth_estimates(submission, scale, side_scale, quality)
+    estimates.extend(girths)
     estimates.extend(_linear_estimates(front, scale, quality))
 
     return MeasurementResult(
         height_cm=submission.height_cm,
         estimates=tuple(estimates),
+        cross_sections=tuple(sections),
         quality=quality,
         centimetres_per_pixel=scale,
         side_view_used=side_scale is not None,
@@ -224,11 +235,12 @@ def _girth_estimates(
     scale: float,
     side_scale: float | None,
     quality: CaptureQuality,
-) -> list[MeasurementEstimate]:
+) -> tuple[list[MeasurementEstimate], list[CrossSection]]:
     front = submission.front
     side = submission.side if side_scale is not None else None
 
     estimates: list[MeasurementEstimate] = []
+    sections: list[CrossSection] = []
 
     for level in MEASURED_LEVELS:
         site = _LEVEL_TO_SITE[level.name]
@@ -262,17 +274,38 @@ def _girth_estimates(
         if depth_cm <= 0:
             continue
 
+        girth_cm = girth_from_width_and_depth(width_cm, depth_cm)
+
         estimates.append(
             MeasurementEstimate(
                 site=site,
-                value_cm=girth_from_width_and_depth(width_cm, depth_cm),
+                value_cm=girth_cm,
                 method=method,
                 confidence=min(1.0, max(0.0, confidence)),
                 note=note,
             )
         )
 
-    return estimates
+        sections.append(
+            CrossSection(
+                site=site,
+                label=level.name.capitalize(),
+                # Clamped: when the mask bounds and the landmarks disagree - a
+                # partially framed subject, say - a computed level can fall
+                # outside the body. That is a degraded capture, already
+                # reflected in the quality score, not a reason to fail.
+                height_fraction=min(
+                    1.0, max(0.0, _level_fraction(front, level.torso_fraction))
+                ),
+                width_cm=width_cm,
+                depth_cm=depth_cm,
+                girth_cm=girth_cm,
+                # Only 'measured' when the depth came from a real side view.
+                source="measured" if side is not None else "derived",
+            )
+        )
+
+    return estimates, sections
 
 
 def _landmark_distance_cm(

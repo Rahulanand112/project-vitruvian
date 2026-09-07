@@ -25,7 +25,8 @@
     "typecheck:frontend": "npm --prefix frontend run typecheck",
     "check": "npm run lint && npm run typecheck && npm run test",
     "lock:backend": "node scripts/py.mjs -m pip freeze > backend/requirements.lock.txt",
-    "fetch:models": "node scripts/fetch-models.mjs"
+    "fetch:models": "node scripts/fetch-models.mjs",
+    "dev:backend:watch": "node scripts/dev-backend.mjs --watch"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
