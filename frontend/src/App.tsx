@@ -5,6 +5,7 @@ import { Panel } from '@/components/ui/Panel'
 import { StatusDot, type Status } from '@/components/ui/StatusDot'
 import { BodyView } from '@/features/body3d/BodyView'
 import { MeasurementPanel } from '@/features/body/MeasurementPanel'
+import { CalibrationPanel } from '@/features/capture/CalibrationPanel'
 import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
@@ -119,6 +120,7 @@ export default function App() {
           {/* Controls */}
           <div className="space-y-4">
             <CapturePanel />
+            <CalibrationPanel />
             <MeasurementPanel />
             <BarcodeScanner
               onResolved={(resolution) => {

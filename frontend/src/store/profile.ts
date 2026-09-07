@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { DemoProfile } from '@/store/demoProfiles'
 import type {
   BodyProfileInput,
+  Correction,
   CrossSection,
   BodySite,
   FitIntent,
@@ -106,6 +107,8 @@ interface ProfileState {
   applyCapture: (result: MeasurementResult) => void
   /** Load a constructed demonstration body. */
   applyDemoProfile: (demo: DemoProfile) => void
+  /** Adopt corrected girths from a tape calibration. */
+  applyCalibration: (sections: CrossSection[], corrections: Correction[]) => void
   demoProfileId: string | null
   reset: () => void
 
@@ -172,6 +175,26 @@ export const useProfile = create<ProfileState>((set, get) => ({
         measuredSections: result.cross_sections,
         demoProfileId: null,
       }
+    }),
+
+  applyCalibration: (sections, corrections) =>
+    set((state) => {
+      const measurements = { ...state.measurements }
+      for (const correction of corrections) {
+        const existing = measurements[correction.site]
+        if (!existing) continue
+        measurements[correction.site] = {
+          ...existing,
+          valueCm: correction.after_cm,
+          // Still an estimate - a calibrated one. Only the site the user
+          // actually put a tape around is 'tape_measured', and that one is
+          // set by the normal edit path.
+          source: 'estimated',
+          confidence: Math.min(1, existing.confidence + 0.15),
+          method: `${existing.method}, calibrated against a tape measurement`,
+        }
+      }
+      return { measurements, measuredSections: sections }
     }),
 
   applyDemoProfile: (demo) =>

@@ -113,15 +113,40 @@ rather than a number tuned to look right.
 
 ### Personal calibration
 
-Given one real tape measurement, `k` can be solved for that person:
+Given one real tape measurement, `k` is solved for that person:
 
 ```
 k = measured_girth / P(width/2, depth/2)
 ```
 
-and applied to their other cross-sections. This is a better use of a single
-tape measurement than overwriting one value: it improves several estimates
-instead of one. Exposed at `POST /api/measurement/calibrate`.
+and applied to **all** their cross-sections. This is a far better use of a
+single tape measurement than overwriting one value: the discrepancy it reveals
+is a property of the person, not of the site they happened to measure.
+
+Worked example, from the reference capture:
+
+```
+Uncalibrated chest estimate : 99.6 cm
+Tape measurement            : 103.5 cm
+Solved shape coefficient    : 1.0388
+
+SITE       BEFORE    AFTER    DELTA
+Chest        99.6    103.5     +3.9
+Waist        88.6     92.0     +3.4
+Hip          96.8    100.5     +3.8
+```
+
+Two properties worth noting:
+
+- **Width and depth are not altered.** They came from the silhouette and were
+  not the source of the error. What `k` corrects is the assumption that the
+  outline between them is an ellipse, so it is stored on the section and the
+  girth becomes `k × P` rather than `P`.
+- **Calibrating twice converges rather than compounding.** The coefficient is
+  always solved against the *uncalibrated* geometry, so re-entering the same
+  tape value is a no-op. This is covered by a test.
+
+Exposed at `POST /api/measurement/calibrate`.
 
 ---
 

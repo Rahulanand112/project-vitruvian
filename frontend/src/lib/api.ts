@@ -119,6 +119,17 @@ export const estimateMeasurements = (
   submission: T.CaptureSubmission,
 ): Promise<T.MeasurementResult> => api.post<T.MeasurementResult>('/measurement/estimate', submission)
 
+export const calibrate = (
+  sections: T.CrossSection[],
+  site: T.BodySite,
+  measuredGirthCm: number,
+): Promise<T.CalibrationResponse> =>
+  api.post<T.CalibrationResponse>('/measurement/calibrate', {
+    sections,
+    site,
+    measured_girth_cm: measuredGirthCm,
+  })
+
 // ---- Fit ----
 
 export const analyseFit = (

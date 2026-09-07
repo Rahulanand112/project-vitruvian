@@ -78,6 +78,24 @@ export interface CrossSection {
   depth_cm: number
   girth_cm: number
   source: 'measured' | 'derived'
+  shape_coefficient: number
+}
+
+export interface Correction {
+  site: BodySite
+  label: string
+  before_cm: number
+  after_cm: number
+}
+
+export interface CalibrationResponse {
+  site: BodySite
+  shape_coefficient: number
+  uncalibrated_girth_cm: number
+  measured_girth_cm: number
+  corrected_sections: CrossSection[]
+  corrections: Correction[]
+  explanation: string
 }
 
 export interface BodyModel {

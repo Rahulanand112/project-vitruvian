@@ -49,12 +49,32 @@ class CrossSection(BaseModel):
     )
     width_cm: float = Field(gt=0, description="Side-to-side extent.")
     depth_cm: float = Field(gt=0, description="Front-to-back extent.")
-    girth_cm: float = Field(gt=0, description="Perimeter of the ellipse.")
+    girth_cm: float = Field(gt=0, description="Girth: shape_coefficient x ellipse perimeter.")
     source: SectionSource
+    shape_coefficient: float = Field(
+        default=1.0,
+        gt=0,
+        description="Correction from the elliptical model to this person's real outline.",
+    )
+    """How much this cross-section's true perimeter exceeds the ellipse's.
+
+    A torso is not an ellipse - the back is flatter than the front - so the
+    elliptical estimate is systematically off by an amount that varies from
+    person to person. 1.0 means uncorrected: the raw geometric result, which
+    is what an uncalibrated system must report.
+
+    Solved from a single tape measurement, then applied to that person's other
+    sections. The measured width and depth are left alone, because they came
+    from the silhouette and are not what was wrong.
+    """
 
     @property
     def aspect_ratio(self) -> float:
         return self.depth_cm / self.width_cm
+
+    @property
+    def is_calibrated(self) -> bool:
+        return self.shape_coefficient != 1.0
 
 
 class BodyModel(BaseModel):
@@ -233,6 +253,83 @@ def scale_section_to_girth(section: CrossSection, girth_cm: float) -> CrossSecti
             "girth_cm": girth_cm,
         }
     )
+
+
+class Correction(BaseModel):
+    """One measurement's before and after under a calibration."""
+
+    model_config = ConfigDict(frozen=True)
+
+    site: BodySite
+    label: str
+    before_cm: float
+    after_cm: float
+
+    @property
+    def delta_cm(self) -> float:
+        return self.after_cm - self.before_cm
+
+
+def solve_calibration(
+    sections: tuple[CrossSection, ...], site: BodySite, measured_girth_cm: float
+) -> float:
+    """Recover the shape coefficient from one tape measurement.
+
+    The section named by ``site`` is compared against what the tape actually
+    read, and the ratio is the factor reconciling the elliptical model with
+    this person's real outline.
+    """
+    if measured_girth_cm <= 0:
+        raise ValueError("measured girth must be positive")
+
+    target = next((s for s in sections if s.site is site), None)
+    if target is None:
+        raise ValueError(
+            f"no cross-section was measured at {site.value.replace('_', ' ')}, "
+            f"so there is nothing to calibrate against"
+        )
+
+    # Divide by the *uncalibrated* geometry, so calibrating twice converges
+    # rather than compounding.
+    uncalibrated = ellipse_perimeter(target.width_cm / 2.0, target.depth_cm / 2.0)
+    if uncalibrated <= 0:  # pragma: no cover - impossible for positive axes
+        raise ValueError("degenerate cross-section")
+
+    return measured_girth_cm / uncalibrated
+
+
+def apply_calibration(
+    sections: tuple[CrossSection, ...], coefficient: float
+) -> tuple[tuple[CrossSection, ...], tuple[Correction, ...]]:
+    """Apply one shape coefficient to every section, and report what changed.
+
+    Width and depth are **not** touched. They came from the silhouette and
+    were not the source of the error; what the coefficient corrects is the
+    assumption that the outline between them is an ellipse.
+    """
+    if coefficient <= 0:
+        raise ValueError("shape coefficient must be positive")
+
+    corrected: list[CrossSection] = []
+    corrections: list[Correction] = []
+
+    for section in sections:
+        geometric = ellipse_perimeter(section.width_cm / 2.0, section.depth_cm / 2.0)
+        after = geometric * coefficient
+
+        corrected.append(
+            section.model_copy(update={"girth_cm": after, "shape_coefficient": coefficient})
+        )
+        corrections.append(
+            Correction(
+                site=section.site,
+                label=section.label,
+                before_cm=section.girth_cm,
+                after_cm=after,
+            )
+        )
+
+    return tuple(corrected), tuple(corrections)
 
 
 def ellipse_points(section: CrossSection, segments: int = 32) -> list[tuple[float, float]]:
