@@ -65,7 +65,7 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'fit',
     label: 'Fit engine',
     detail: 'Per-dimension ease, material adjustment, scoring',
-    status: 'planned',
+    status: 'implemented',
     locus: 'backend',
   },
   {

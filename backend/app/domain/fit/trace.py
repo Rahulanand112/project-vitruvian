@@ -1,0 +1,178 @@
+"""The result of a fit analysis, including every intermediate value.
+
+The explanation shown to the user is **rendered from these objects**, not
+generated alongside them. There is no second code path that describes the
+computation in words and could drift out of step with it: if the interface
+says "chest ease 6.2 cm", that number is `effective_ease_cm` on the chest
+result, and if the engine changes, the sentence changes with it.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.domain.enums import (
+    BodySite,
+    ComparisonType,
+    ConfidenceLevel,
+    FitClassification,
+    FitIntent,
+    FitVerdict,
+    GarmentDimension,
+    GarmentProvenance,
+    MeasurementSource,
+)
+from app.domain.values import Score, SignedCentimetres, UnitInterval
+
+
+class SkippedDimension(BaseModel):
+    """A dimension that could not be scored, and why.
+
+    Recorded rather than silently dropped: a fit result computed from three of
+    seven dimensions is a different claim from one computed from all seven,
+    and the interface has to be able to say so.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    dimension: GarmentDimension
+    reason: str
+
+
+class FitDimensionResult(BaseModel):
+    """One garment dimension compared against one body measurement."""
+
+    model_config = ConfigDict(frozen=True)
+
+    dimension: GarmentDimension
+    label: str
+    comparison: ComparisonType
+
+    # --- body side ---
+    body_site: BodySite
+    body_value_cm: float
+    body_source: MeasurementSource
+    body_confidence: UnitInterval
+
+    # --- garment side ---
+    garment_value_cm: float = Field(description="As measured flat, exactly as catalogued.")
+    garment_equivalent_cm: float = Field(
+        description="Converted for comparison: flat widths are doubled to a girth."
+    )
+    garment_provenance: GarmentProvenance
+
+    # --- the calculation ---
+    raw_ease_cm: SignedCentimetres = Field(description="garment_equivalent - body")
+    stretch_capability_cm: float = Field(
+        description="Girth the fabric could absorb if this dimension needed it."
+    )
+    stretch_allowance_cm: float = Field(
+        description="How much of that capability this fit actually draws on."
+    )
+    effective_ease_cm: SignedCentimetres = Field(description="raw_ease + stretch_allowance")
+
+    ideal_min_cm: float
+    ideal_max_cm: float
+
+    score: Score
+    weight: float
+    classification: FitClassification
+    is_critical: bool
+
+    rationale: str = Field(description="Why this dimension has the target range it has.")
+    material_note: str
+
+    @property
+    def is_within_band(self) -> bool:
+        return self.classification is FitClassification.GOOD
+
+    @property
+    def deviation_cm(self) -> float:
+        """Signed distance outside the ideal band; 0.0 when inside it."""
+        if self.effective_ease_cm < self.ideal_min_cm:
+            return self.effective_ease_cm - self.ideal_min_cm
+        if self.effective_ease_cm > self.ideal_max_cm:
+            return self.effective_ease_cm - self.ideal_max_cm
+        return 0.0
+
+
+class ConfidenceBreakdown(BaseModel):
+    """Where the confidence figure came from.
+
+    Each component is computed from something observable. None is invented,
+    and any component that cannot be computed is reported as unavailable
+    rather than defaulted to a flattering number.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    body_measurement_confidence: UnitInterval = Field(
+        description="Weighted mean confidence of the body measurements actually used."
+    )
+    garment_data_confidence: UnitInterval = Field(
+        description="Fraction of garment dimensions from a verified source."
+    )
+    coverage: UnitInterval = Field(
+        description="Scored dimensions divided by dimensions this garment class expects."
+    )
+    overall: UnitInterval
+
+    @property
+    def level(self) -> ConfidenceLevel:
+        if self.overall >= 0.75:
+            return ConfidenceLevel.HIGH
+        if self.overall >= 0.45:
+            return ConfidenceLevel.MEDIUM
+        return ConfidenceLevel.LOW
+
+
+class SizeFitResult(BaseModel):
+    """The complete, traceable verdict for one size of one garment."""
+
+    model_config = ConfigDict(frozen=True)
+
+    brand: str
+    product: str
+    size_label: str
+    fit_intent: FitIntent
+
+    dimensions: tuple[FitDimensionResult, ...]
+    skipped: tuple[SkippedDimension, ...] = ()
+
+    weighted_score: Score = Field(description="Aggregate before any veto is applied.")
+    final_score: Score = Field(description="Aggregate after vetoes.")
+    verdict: FitVerdict
+
+    veto_applied: bool = False
+    veto_reason: str | None = None
+
+    confidence: ConfidenceBreakdown
+
+    @property
+    def scored_dimension_count(self) -> int:
+        return len(self.dimensions)
+
+    @property
+    def limiting_dimension(self) -> FitDimensionResult | None:
+        """The dimension holding the score back the most.
+
+        Weighted by importance, so a poor shoulder outranks a slightly poor
+        hem even when the hem's raw score is lower. This is what the interface
+        names when it explains why a size was not chosen.
+        """
+        if not self.dimensions:
+            return None
+        # weight x (score - 100) is the weighted deficit, always <= 0.
+        # The most negative value is the dimension costing the most.
+        return min(self.dimensions, key=lambda d: d.weight * (d.score - 100.0))
+
+    @property
+    def problem_dimensions(self) -> tuple[FitDimensionResult, ...]:
+        """Dimensions outside their ideal band, worst first."""
+        outside = [d for d in self.dimensions if not d.is_within_band]
+        return tuple(sorted(outside, key=lambda d: d.score))
+
+    @property
+    def is_recommendable(self) -> bool:
+        """Whether this size may be offered as a recommendation at all."""
+        return not self.veto_applied and self.verdict is not FitVerdict.UNSUITABLE
