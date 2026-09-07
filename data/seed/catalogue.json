@@ -1,0 +1,194 @@
+{
+  "_notice": {
+    "provenance": "SYNTHETIC_DEMO",
+    "summary": "Every measurement in this file is constructed for demonstration. The brands are fictional.",
+    "why_not_real_brands": [
+      "Publishing invented measurements under a real company's name would misrepresent that company's sizing, and the project's provenance rule forbids presenting unverified values as though they came from an official size chart.",
+      "Real data enters the catalogue through two routes instead: PHYSICALLY_MEASURED rows from garments measured with a tape, and OFFICIAL_SIZE_CHART rows transcribed from a brand's published size guide with its source URL recorded."
+    ],
+    "design_intent": "The three woven brands deliberately disagree about what a size label means, so that cross-brand translation has something real to translate. Meridian is the reference; Northfield is cut roughly one size narrower; Kestrel is cut roughly one size fuller.",
+    "units": "centimetres, measured flat"
+  },
+
+  "fabrics": [
+    {
+      "name": "Cotton oxford",
+      "composition": "cotton:100",
+      "stretch_pct": 0.02,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 140.0,
+      "is_knit": false,
+      "source_note": "Project default for a rigid woven. Stretch figure is a modelling assumption, not a measured fabric property."
+    },
+    {
+      "name": "Cotton poplin",
+      "composition": "cotton:100",
+      "stretch_pct": 0.02,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 120.0,
+      "is_knit": false,
+      "source_note": "Project default for a rigid woven."
+    },
+    {
+      "name": "Cotton-elastane twill",
+      "composition": "cotton:97,elastane:3",
+      "stretch_pct": 0.12,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 165.0,
+      "is_knit": false,
+      "source_note": "Project default for a woven with a small elastane content."
+    },
+    {
+      "name": "Cotton jersey",
+      "composition": "cotton:100",
+      "stretch_pct": 0.18,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 180.0,
+      "is_knit": true,
+      "source_note": "Project default for a plain knit."
+    },
+    {
+      "name": "Cotton-elastane jersey",
+      "composition": "cotton:95,elastane:5",
+      "stretch_pct": 0.28,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 190.0,
+      "is_knit": true,
+      "source_note": "Project default for a stretch knit."
+    }
+  ],
+
+  "brands": [
+    {
+      "name": "Meridian",
+      "size_system": "alpha",
+      "notes": "Demonstration brand. Cut to conventional proportions; used as the reference against which the other brands' sizing is offset.",
+      "products": [
+        {
+          "name": "Classic Oxford Shirt",
+          "garment_class": "woven_shirt",
+          "sleeve_style": "long",
+          "fabric": "Cotton oxford",
+          "description": "Regular-fit button-down in a rigid woven.",
+          "sizes": [
+            { "label": "S", "sort_order": 1, "barcode": "8901234500011",
+              "measurements": { "chest_width": 52.0, "waist_width": 49.0, "hem_width": 51.0, "shoulder_width": 43.0, "sleeve_length": 60.0, "body_length": 70.0, "neck_width": 19.0 } },
+            { "label": "M", "sort_order": 2, "barcode": "8901234500028",
+              "measurements": { "chest_width": 55.0, "waist_width": 52.0, "hem_width": 54.0, "shoulder_width": 44.5, "sleeve_length": 61.5, "body_length": 73.0, "neck_width": 20.0 } },
+            { "label": "L", "sort_order": 3, "barcode": "8901234500035",
+              "measurements": { "chest_width": 58.0, "waist_width": 55.0, "hem_width": 57.0, "shoulder_width": 46.5, "sleeve_length": 63.0, "body_length": 76.0, "neck_width": 20.5 } },
+            { "label": "XL", "sort_order": 4, "barcode": "8901234500042",
+              "measurements": { "chest_width": 61.0, "waist_width": 58.0, "hem_width": 60.0, "shoulder_width": 48.5, "sleeve_length": 64.5, "body_length": 79.0, "neck_width": 21.5 } }
+          ]
+        },
+        {
+          "name": "Stretch Twill Shirt",
+          "garment_class": "woven_shirt",
+          "sleeve_style": "long",
+          "fabric": "Cotton-elastane twill",
+          "description": "Same block as the Oxford, cut in a fabric with a little give.",
+          "sizes": [
+            { "label": "M", "sort_order": 2, "barcode": "8901234500059",
+              "measurements": { "chest_width": 54.0, "waist_width": 51.0, "hem_width": 53.0, "shoulder_width": 44.5, "sleeve_length": 61.5, "body_length": 73.0, "neck_width": 20.0 } },
+            { "label": "L", "sort_order": 3, "barcode": "8901234500066",
+              "measurements": { "chest_width": 57.0, "waist_width": 54.0, "hem_width": 56.0, "shoulder_width": 46.5, "sleeve_length": 63.0, "body_length": 76.0, "neck_width": 20.5 } },
+            { "label": "XL", "sort_order": 4, "barcode": "8901234500073",
+              "measurements": { "chest_width": 60.0, "waist_width": 57.0, "hem_width": 59.0, "shoulder_width": 48.5, "sleeve_length": 64.5, "body_length": 79.0, "neck_width": 21.5 } }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "Northfield",
+      "size_system": "alpha",
+      "notes": "Demonstration brand cut roughly one size narrower than Meridian. Exists so the system has a brand whose L behaves like another brand's M.",
+      "products": [
+        {
+          "name": "Tailored Poplin Shirt",
+          "garment_class": "woven_shirt",
+          "sleeve_style": "long",
+          "fabric": "Cotton poplin",
+          "description": "Slim-cut poplin shirt.",
+          "sizes": [
+            { "label": "S", "sort_order": 1, "barcode": "8907654300014",
+              "measurements": { "chest_width": 49.0, "waist_width": 46.0, "hem_width": 48.0, "shoulder_width": 41.0, "sleeve_length": 58.5, "body_length": 68.0, "neck_width": 18.5 } },
+            { "label": "M", "sort_order": 2, "barcode": "8907654300021",
+              "measurements": { "chest_width": 52.0, "waist_width": 49.0, "hem_width": 51.0, "shoulder_width": 43.0, "sleeve_length": 60.0, "body_length": 71.0, "neck_width": 19.5 } },
+            { "label": "L", "sort_order": 3, "barcode": "8907654300038",
+              "measurements": { "chest_width": 55.0, "waist_width": 52.0, "hem_width": 54.0, "shoulder_width": 44.5, "sleeve_length": 61.5, "body_length": 74.0, "neck_width": 20.0 } },
+            { "label": "XL", "sort_order": 4, "barcode": "8907654300045",
+              "measurements": { "chest_width": 58.0, "waist_width": 55.0, "hem_width": 57.0, "shoulder_width": 46.5, "sleeve_length": 63.0, "body_length": 77.0, "neck_width": 20.5 } },
+            { "label": "XXL", "sort_order": 5, "barcode": "8907654300052",
+              "measurements": { "chest_width": 61.0, "waist_width": 58.0, "hem_width": 60.0, "shoulder_width": 48.5, "sleeve_length": 64.5, "body_length": 80.0, "neck_width": 21.0 } }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "Kestrel",
+      "size_system": "alpha",
+      "notes": "Demonstration brand cut roughly one size fuller than Meridian, in a relaxed block.",
+      "products": [
+        {
+          "name": "Relaxed Overshirt",
+          "garment_class": "woven_shirt",
+          "sleeve_style": "long",
+          "fabric": "Cotton oxford",
+          "description": "Deliberately roomy cut.",
+          "sizes": [
+            { "label": "S", "sort_order": 1, "barcode": "8905555100017",
+              "measurements": { "chest_width": 55.0, "waist_width": 53.0, "hem_width": 55.0, "shoulder_width": 45.0, "sleeve_length": 61.0, "body_length": 72.0, "neck_width": 20.0 } },
+            { "label": "M", "sort_order": 2, "barcode": "8905555100024",
+              "measurements": { "chest_width": 58.0, "waist_width": 56.0, "hem_width": 58.0, "shoulder_width": 46.5, "sleeve_length": 62.5, "body_length": 75.0, "neck_width": 20.5 } },
+            { "label": "L", "sort_order": 3, "barcode": "8905555100031",
+              "measurements": { "chest_width": 61.5, "waist_width": 59.0, "hem_width": 61.0, "shoulder_width": 48.5, "sleeve_length": 64.0, "body_length": 78.0, "neck_width": 21.5 } },
+            { "label": "XL", "sort_order": 4, "barcode": "8905555100048",
+              "measurements": { "chest_width": 65.0, "waist_width": 62.0, "hem_width": 64.0, "shoulder_width": 50.5, "sleeve_length": 65.5, "body_length": 81.0, "neck_width": 22.0 } }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "Aria",
+      "size_system": "alpha",
+      "notes": "Demonstration knitwear brand. Present so the catalogue contains garments whose ease targets differ from wovens.",
+      "products": [
+        {
+          "name": "Everyday Crew Tee",
+          "garment_class": "knit_top",
+          "sleeve_style": "short",
+          "fabric": "Cotton jersey",
+          "description": "Plain short-sleeve jersey tee.",
+          "sizes": [
+            { "label": "S", "sort_order": 1, "barcode": "8903333200010",
+              "measurements": { "chest_width": 49.0, "waist_width": 47.0, "hem_width": 48.0, "shoulder_width": 43.5, "body_length": 69.0, "cuff_width": 17.5 } },
+            { "label": "M", "sort_order": 2, "barcode": "8903333200027",
+              "measurements": { "chest_width": 52.0, "waist_width": 50.0, "hem_width": 51.0, "shoulder_width": 45.5, "body_length": 72.0, "cuff_width": 19.0 } },
+            { "label": "L", "sort_order": 3, "barcode": "8903333200034",
+              "measurements": { "chest_width": 55.0, "waist_width": 53.0, "hem_width": 54.0, "shoulder_width": 47.0, "body_length": 75.0, "cuff_width": 20.5 } },
+            { "label": "XL", "sort_order": 4, "barcode": "8903333200041",
+              "measurements": { "chest_width": 58.0, "waist_width": 56.0, "hem_width": 57.0, "shoulder_width": 48.5, "body_length": 78.0, "cuff_width": 21.5 } }
+          ]
+        },
+        {
+          "name": "Stretch Fitted Tee",
+          "garment_class": "knit_top",
+          "sleeve_style": "short",
+          "fabric": "Cotton-elastane jersey",
+          "description": "Close-cut tee relying on fabric stretch rather than ease.",
+          "sizes": [
+            { "label": "M", "sort_order": 2, "barcode": "8903333200058",
+              "measurements": { "chest_width": 49.0, "waist_width": 47.0, "hem_width": 48.0, "shoulder_width": 44.5, "body_length": 71.0, "cuff_width": 17.0 } },
+            { "label": "L", "sort_order": 3, "barcode": "8903333200065",
+              "measurements": { "chest_width": 52.0, "waist_width": 50.0, "hem_width": 51.0, "shoulder_width": 46.0, "body_length": 74.0, "cuff_width": 18.5 } },
+            { "label": "XL", "sort_order": 4, "barcode": "8903333200072",
+              "measurements": { "chest_width": 55.0, "waist_width": 53.0, "hem_width": 54.0, "shoulder_width": 47.5, "body_length": 77.0, "cuff_width": 20.0 } }
+          ]
+        }
+      ]
+    }
+  ]
+}

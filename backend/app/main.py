@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, get_logger
+from app.db.session import get_engine
+from app.models.catalogue import Base
 
 logger = get_logger(__name__)
 
@@ -31,6 +33,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logger.info("Starting %s in %s mode", app.title, settings.env)
     logger.info("Database: %s", settings.resolved_database_url())
+
+    # Create any missing tables. Safe to run on every start: it adds tables
+    # that do not exist and leaves existing ones alone. Schema *changes* will
+    # need migrations once the shape stops moving.
+    Base.metadata.create_all(get_engine())
+
     yield
     logger.info("Shutting down %s", app.title)
 

@@ -58,7 +58,7 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'garment',
     label: 'Garment catalogue',
     detail: 'Brands, sizes, dimensions, fabric, provenance',
-    status: 'planned',
+    status: 'implemented',
     locus: 'backend',
   },
   {
@@ -72,7 +72,7 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'recommendation',
     label: 'Size & cross-brand recommendation',
     detail: 'Best size per brand, equivalence mapping',
-    status: 'planned',
+    status: 'implemented',
     locus: 'backend',
   },
   {
