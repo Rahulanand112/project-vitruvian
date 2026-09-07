@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-09-07 23:55 IST
+**Last updated:** 2026-09-08 00:30 IST
 **Milestone:** progress demonstration — 2026-09-09 11:30 IST
 **Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
 
@@ -88,20 +88,41 @@ React app verified live in the browser: measurement entry with source badges →
 3D cross-section avatar → garment selection → fit analysis with full trace →
 heatmap on the body → cross-brand table.
 
+### Phase 3 — Browser capture ✅
+
+MediaPipe pose + segmentation running as WebAssembly in the browser. Models
+load in under a second from the app's own origin. Photographs are decoded,
+measured and discarded locally.
+
+Silhouette extraction measures the run of foreground containing the body's
+midline, not the full mask extent — 12 vitest tests over hand-built masks
+cover the arm-isolation behaviour, which is the crux of the algorithm.
+
+**Verified:** models load; extraction logic tested against synthetic masks.
+**Not verified:** end-to-end against a real photograph. That needs a subject.
+
+### Phase 7 — Barcode, demo profiles, documentation ✅
+
+- Barcode lookup by camera or typed number, resolving to product + size
+- Five constructed demonstration bodies. Reference → L, Broad shoulders → XL
+  on an identical 100 cm chest, Long torso → XL on identical girths,
+  Smaller frame → S
+- Six documents, 1,083 lines: architecture, measurement model, fit engine,
+  novelty, limitations, garment protocol
+
 ---
 
 ## In progress
 
-**Phase 3 — Browser capture.** MediaPipe pose + segmentation in the browser,
-feeding the capture contract. Manual measurement entry already covers this path
-end to end, so this adds the photo route rather than unblocking anything.
+Nothing blocking. Remaining work is optional polish and real-data validation.
 
 ---
 
 ## Not started
 
-Barcode/QR scanning (P1) · what-if size comparison (P1) · demo profiles (P1) ·
-personal calibration loop (P2) · validation study (P2).
+Two-garment side-by-side comparison (P1) · personal calibration loop UI, the
+endpoint exists (P2) · validation study against tape measurements (P2) ·
+accounts, female proportions, lower-body garments (P3).
 
 ---
 
@@ -135,10 +156,11 @@ personal calibration loop (P2) · validation study (P2).
 
 ## Waiting on the user
 
-| # | Need | When |
+| # | Need | Why it matters |
 |---|---|---|
-| 1 | Front + side photographs for tuning the measurement pipeline against a real body | Phase 3 (~Tue morning) |
-| 2 | Tape measurements of 2–3 real shirts, and own chest/waist | Phase 2–4 (~Tue midday). A measurement protocol will be provided. |
+| 1 | Front + side photographs | The only untested link. Everything else is verified; the capture path has run against synthetic masks but never a real photo. |
+| 2 | Tape measurements of 2–3 real shirts | Turns the catalogue from `SYNTHETIC_DEMO` to `PHYSICALLY_MEASURED`, and lifts garment-data confidence off zero. See `docs/GARMENT_MEASUREMENT_PROTOCOL.md`. |
+| 3 | One tape measurement of shoulder width | The highest-impact calibration available — the shoulder can veto a size, so its two correction constants matter more than any other. |
 
-Neither blocks development — both phases are built against synthetic fixtures
-first, and the real data refines rather than unblocks them.
+None block development. The system is demonstrable today with manual entry and
+demo profiles; real data makes it defensible rather than merely working.
