@@ -5,6 +5,7 @@ import { Panel } from '@/components/ui/Panel'
 import { StatusDot, type Status } from '@/components/ui/StatusDot'
 import { BodyView } from '@/features/body3d/BodyView'
 import { MeasurementPanel } from '@/features/body/MeasurementPanel'
+import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
@@ -110,6 +111,7 @@ export default function App() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* Controls */}
           <div className="space-y-4">
+            <CapturePanel />
             <MeasurementPanel />
             <GarmentPicker
               selectedId={product?.id ?? null}

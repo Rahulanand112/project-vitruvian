@@ -23,14 +23,14 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'capture',
     label: 'Body capture',
     detail: 'Front + side image, height entry',
-    status: 'planned',
+    status: 'implemented',
     locus: 'browser',
   },
   {
     id: 'landmarks',
     label: 'Landmarks & silhouette',
     detail: 'MediaPipe pose + segmentation (WASM)',
-    status: 'planned',
+    status: 'implemented',
     locus: 'browser',
   },
   {
