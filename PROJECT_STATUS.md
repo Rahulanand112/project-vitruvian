@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-09-08 00:45 IST
+**Last updated:** 2026-09-08 01:05 IST
 **Milestone:** progress demonstration — 2026-09-09 11:30 IST
 **Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
 
@@ -121,6 +121,20 @@ cover the arm-isolation behaviour, which is the crux of the algorithm.
 - **Dev-server reliability**: auto-reload made opt-in after it was caught
   twice serving stale code silently; `/api/health` now reports uptime.
 
+### Phase 9 — Personal calibration loop ✅
+
+One tape measurement corrects several estimates. The discrepancy between the
+elliptical model and a real tape reading is a property of the person, not of
+the site they measured, so the solved coefficient is applied across the stack.
+
+```
+Uncalibrated chest : 99.6 cm    Tape: 103.5 cm    k = 1.0388
+Chest 99.6 -> 103.5   Waist 88.6 -> 92.0   Hip 96.8 -> 100.5
+```
+
+Width and depth are left alone — they came from the silhouette and were not
+what was wrong. Calibrating twice converges rather than compounding.
+
 ---
 
 ## In progress
@@ -131,9 +145,8 @@ Nothing blocking. Remaining work is optional polish and real-data validation.
 
 ## Not started
 
-Two-garment side-by-side comparison (P1) · personal calibration loop UI, the
-endpoint exists (P2) · validation study against tape measurements (P2) ·
-accounts, female proportions, lower-body garments (P3).
+Two-garment side-by-side comparison (P1) · validation study against tape
+measurements (P2) · accounts, female proportions, lower-body garments (P3).
 
 ---
 
