@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-09-07 21:50 IST
+**Last updated:** 2026-09-07 23:55 IST
 **Milestone:** progress demonstration — 2026-09-09 11:30 IST
 **Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
 
@@ -64,19 +64,44 @@ M       86.9   acceptable   Chest +11.0 cm
 S       60.5   acceptable   Chest +5.0 cm
 ```
 
+### Phase 4 — Measurement engine ✅
+
+| Module | Responsibility |
+|---|---|
+| `schemas/capture.py` | Browser contract — landmarks, silhouette profile, dimensions. No field can carry an image. |
+| `measurement/geometry.py` | Scale calibration, Ramanujan ellipse perimeter, shape-coefficient solving |
+| `measurement/anatomy.py` | Landmark names, body levels, shoulder conversion |
+| `measurement/quality.py` | Five observable quality components, weighted geometric combination |
+| `measurement/engine.py` | Orchestration, degradation without a side view |
+
+Round-trip verified: a synthetic body of known dimensions is rendered to a
+silhouette and recovered to within 0.5%.
+
+### Phase 5 — Cross-section body model ✅
+
+`bodymodel/cross_section.py` — the representation the system is built around.
+Measurement, 3D visualisation and fit all read the same object.
+
+### Phase 6 — 3D body, heatmap and interface ✅
+
+React app verified live in the browser: measurement entry with source badges →
+3D cross-section avatar → garment selection → fit analysis with full trace →
+heatmap on the body → cross-brand table.
+
 ---
 
 ## In progress
 
-**Phase 2 — Garment catalogue.** Database schema, provenance-tracked seed
-data, brands and fabrics.
+**Phase 3 — Browser capture.** MediaPipe pose + segmentation in the browser,
+feeding the capture contract. Manual measurement entry already covers this path
+end to end, so this adds the photo route rather than unblocking anything.
 
 ---
 
 ## Not started
 
-Phases 3–12: body capture · measurement engine · 3D cross-section body ·
-recommendation · cross-brand · heatmap · explanation UI · barcode · polish.
+Barcode/QR scanning (P1) · what-if size comparison (P1) · demo profiles (P1) ·
+personal calibration loop (P2) · validation study (P2).
 
 ---
 
