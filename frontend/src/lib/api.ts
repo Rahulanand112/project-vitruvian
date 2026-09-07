@@ -6,6 +6,8 @@
  * at a backend on another host.
  */
 
+import type * as T from '@/lib/types'
+
 const BASE_URL: string = import.meta.env['VITE_API_BASE_URL'] ?? ''
 
 /** An error carrying the HTTP status so callers can branch on it. */
@@ -82,3 +84,46 @@ export interface HealthResponse {
 }
 
 export const getHealth = (): Promise<HealthResponse> => api.get<HealthResponse>('/health')
+
+// ---- Catalogue ----
+
+export const getBrands = (): Promise<T.Brand[]> => api.get<T.Brand[]>('/catalogue/brands')
+
+export const getProducts = (brand?: string): Promise<T.ProductSummary[]> =>
+  api.get<T.ProductSummary[]>(
+    brand ? `/catalogue/products?brand=${encodeURIComponent(brand)}` : '/catalogue/products',
+  )
+
+export const getProduct = (id: number): Promise<T.Product> =>
+  api.get<T.Product>(`/catalogue/products/${id}`)
+
+export const resolveBarcode = (code: string): Promise<T.BarcodeResolution> =>
+  api.get<T.BarcodeResolution>(`/catalogue/barcode/${encodeURIComponent(code)}`)
+
+// ---- Body model ----
+
+export const getBodyModel = (profile: T.BodyProfileInput): Promise<T.BodyModel> =>
+  api.post<T.BodyModel>('/bodymodel/sections', profile)
+
+// ---- Measurement ----
+
+export const estimateMeasurements = (
+  submission: T.CaptureSubmission,
+): Promise<T.MeasurementResult> => api.post<T.MeasurementResult>('/measurement/estimate', submission)
+
+// ---- Fit ----
+
+export const analyseFit = (
+  profile: T.BodyProfileInput,
+  productId: number,
+): Promise<T.AnalyseResponse> =>
+  api.post<T.AnalyseResponse>('/fit/analyse', { profile, product_id: productId })
+
+export const crossBrand = (
+  profile: T.BodyProfileInput,
+  productIds?: number[],
+): Promise<T.CrossBrandTranslation> =>
+  api.post<T.CrossBrandTranslation>('/fit/cross-brand', {
+    profile,
+    product_ids: productIds ?? null,
+  })

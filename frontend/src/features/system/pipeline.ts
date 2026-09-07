@@ -44,14 +44,14 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'confidence',
     label: 'Confidence & review',
     detail: 'Per-measurement confidence, manual correction',
-    status: 'in-progress',
+    status: 'implemented',
     locus: 'backend',
   },
   {
     id: 'bodymodel',
     label: '3D cross-section body',
     detail: 'Measurement-driven parametric geometry',
-    status: 'planned',
+    status: 'implemented',
     locus: 'browser',
   },
   {
@@ -79,7 +79,7 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'explanation',
     label: 'Fit trace & explanation',
     detail: 'Rendered directly from the computation',
-    status: 'planned',
+    status: 'implemented',
     locus: 'browser',
   },
 ] as const

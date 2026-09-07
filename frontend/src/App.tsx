@@ -1,144 +1,193 @@
 import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 
 import { Panel } from '@/components/ui/Panel'
 import { StatusDot, type Status } from '@/components/ui/StatusDot'
-import { PIPELINE, type StageStatus } from '@/features/system/pipeline'
-import { ApiUnreachableError, getHealth } from '@/lib/api'
+import { BodyView } from '@/features/body3d/BodyView'
+import { MeasurementPanel } from '@/features/body/MeasurementPanel'
+import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
+import { FitPanel } from '@/features/fit/FitPanel'
+import { GarmentPicker } from '@/features/garment/GarmentPicker'
+import { analyseFit, ApiUnreachableError, getBodyModel, getHealth } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import type { ProductSummary } from '@/lib/types'
+import { useProfile } from '@/store/profile'
 
-const STAGE_BADGE: Record<StageStatus, { label: string; className: string }> = {
-  implemented: { label: 'built', className: 'text-fit-excellent border-fit-excellent/30 bg-fit-excellent/10' },
-  'in-progress': { label: 'building', className: 'text-fit-borderline border-fit-borderline/30 bg-fit-borderline/10' },
-  planned: { label: 'planned', className: 'text-ink-faint border-border-strong bg-surface-raised' },
-}
-
-function BackendStatus() {
-  const { data, error, isPending } = useQuery({
-    queryKey: ['health'],
-    queryFn: getHealth,
-    refetchInterval: 10_000,
-  })
-
-  const status: Status = isPending ? 'pending' : error ? 'offline' : 'online'
+function BackendBanner() {
+  const { error } = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: 1 })
+  if (!error) return null
 
   return (
-    <Panel
-      title="Backend connection"
-      subtitle="Live check against the FastAPI service"
-      actions={
-        <span className="flex items-center gap-2 text-xs text-ink-muted">
-          <StatusDot status={status} />
-          {isPending ? 'checking' : error ? 'unreachable' : 'connected'}
-        </span>
-      }
-    >
-      {error && (
-        <div className="space-y-2 text-sm">
-          <p className="text-fit-poor">
-            {error instanceof ApiUnreachableError
-              ? 'The backend is not running.'
-              : error.message}
-          </p>
-          <p className="text-ink-muted">Start it with:</p>
-          <code className="block rounded-md border border-border bg-canvas px-3 py-2 font-mono text-xs text-ink-muted">
-            npm run dev:backend
-          </code>
-        </div>
-      )}
-
-      {isPending && <p className="text-sm text-ink-muted">Contacting service&hellip;</p>}
-
-      {data && (
-        <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-          <Field label="Service" value={`${data.service} v${data.version}`} />
-          <Field label="Environment" value={data.environment} />
-          <Field label="Python" value={data.runtime.python_version} mono />
-          <Field label="Architecture" value={data.runtime.machine} mono />
-          <div className="sm:col-span-2">
-            <Field label="Platform" value={data.runtime.platform} mono />
-          </div>
-        </dl>
-      )}
-    </Panel>
-  )
-}
-
-function Field({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wider text-ink-faint">{label}</dt>
-      <dd className={cn('mt-1 text-sm text-ink', mono && 'font-mono text-xs')}>{value}</dd>
+    <div className="mb-4 rounded-panel border border-fit-critical/30 bg-fit-critical/5 px-4 py-3">
+      <p className="text-sm text-fit-poor">
+        {error instanceof ApiUnreachableError
+          ? 'The backend is not running.'
+          : 'The backend returned an error.'}
+      </p>
+      <code className="mt-1.5 block font-mono text-xs text-ink-muted">npm run dev</code>
     </div>
   )
 }
 
-function PipelineOverview() {
+function ViewToggle({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
   return (
-    <Panel
-      title="Processing pipeline"
-      subtitle="Implementation status of each stage"
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-md border px-2.5 py-1 text-xs transition-colors',
+        active
+          ? 'border-accent bg-accent/10 text-accent'
+          : 'border-border text-ink-muted hover:border-border-strong',
+      )}
     >
-      <ol className="space-y-px">
-        {PIPELINE.map((stage, index) => {
-          const badge = STAGE_BADGE[stage.status]
-          return (
-            <li
-              key={stage.id}
-              className="flex items-center gap-4 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-raised"
-            >
-              <span className="tnum w-5 shrink-0 text-right font-mono text-xs text-ink-faint">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-ink">{stage.label}</p>
-                <p className="truncate text-xs text-ink-muted">{stage.detail}</p>
-              </div>
-              <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-faint sm:block">
-                {stage.locus}
-              </span>
-              <span
-                className={cn(
-                  'shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider',
-                  badge.className,
-                )}
-              >
-                {badge.label}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-    </Panel>
+      {children}
+    </button>
   )
 }
 
 export default function App() {
+  const profileState = useProfile()
+  const profile = useMemo(() => profileState.toInput(), [profileState])
+
+  const [product, setProduct] = useState<ProductSummary | null>(null)
+  const [selectedSize, setSelectedSize] = useState<string | null>(null)
+  const [showGarment, setShowGarment] = useState(true)
+  const [showSections, setShowSections] = useState(true)
+
+  const bodyModel = useQuery({
+    queryKey: ['body-model', profile],
+    queryFn: () => getBodyModel(profile),
+  })
+
+  const analysis = useQuery({
+    queryKey: ['analysis', profile, product?.id],
+    queryFn: () => analyseFit(profile, product!.id),
+    enabled: product !== null,
+  })
+
+  const recommendation = analysis.data?.recommendation ?? null
+  const shownFit =
+    recommendation?.all_results.find((r) => r.size_label === selectedSize) ??
+    recommendation?.best_result ??
+    null
+
+  const modelStatus: Status = bodyModel.isPending
+    ? 'pending'
+    : bodyModel.error
+      ? 'offline'
+      : 'online'
+
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-4xl px-6 py-16">
-        <header className="mb-10">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Project Vitruvian
-          </p>
-          <h1 className="mt-3 text-3xl font-light tracking-tight text-ink">
-            Garment&ndash;body compatibility
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
-            One measurement model, shared by the body and the garment &mdash; so fit
-            analysis, 3D visualisation and size recommendation are three views of the
-            same geometry rather than three separate systems.
+      <div className="mx-auto max-w-[1500px] px-6 py-8">
+        <header className="mb-6 flex items-end justify-between gap-6">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+              Project Vitruvian
+            </p>
+            <h1 className="mt-2 text-2xl font-light tracking-tight text-ink">
+              Garment&ndash;body compatibility
+            </h1>
+          </div>
+          <p className="hidden max-w-md text-right text-xs leading-relaxed text-ink-faint lg:block">
+            The body, the garment and the fit are one geometry. The avatar shows the
+            cross-sections the engine actually compares &mdash; change a measurement and
+            it changes.
           </p>
         </header>
 
-        <div className="space-y-4">
-          <BackendStatus />
-          <PipelineOverview />
+        <BackendBanner />
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          {/* Controls */}
+          <div className="space-y-4">
+            <MeasurementPanel />
+            <GarmentPicker
+              selectedId={product?.id ?? null}
+              onSelect={(next) => {
+                setProduct(next)
+                setSelectedSize(null)
+              }}
+            />
+            {recommendation && (
+              <FitPanel
+                recommendation={recommendation}
+                selectedSize={selectedSize}
+                onSelectSize={setSelectedSize}
+              />
+            )}
+            <CrossBrandPanel profile={profile} />
+          </div>
+
+          {/* 3D view */}
+          <div className="lg:sticky lg:top-8">
+            <Panel
+              title="Your body"
+              subtitle={
+                shownFit
+                  ? `${shownFit.brand} ${shownFit.product}, size ${shownFit.size_label}`
+                  : 'Measurement-driven cross-section model'
+              }
+              actions={
+                <div className="flex items-center gap-1.5">
+                  <ViewToggle active={showSections} onClick={() => setShowSections((v) => !v)}>
+                    sections
+                  </ViewToggle>
+                  <ViewToggle
+                    active={showGarment}
+                    onClick={() => setShowGarment((v) => !v)}
+                  >
+                    garment
+                  </ViewToggle>
+                  <StatusDot status={modelStatus} className="ml-1" />
+                </div>
+              }
+            >
+              <div className="h-[clamp(420px,calc(100vh-15rem),780px)] overflow-hidden rounded-md border border-border bg-canvas">
+                {bodyModel.data ? (
+                  <BodyView
+                    model={bodyModel.data}
+                    fit={shownFit}
+                    showGarment={showGarment}
+                    showSections={showSections}
+                    className="h-full w-full"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center">
+                    <p className="text-sm text-ink-faint">
+                      {bodyModel.error ? 'Body model unavailable' : 'Building body model…'}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between text-xs text-ink-faint">
+                <span>Drag to rotate &middot; scroll to zoom</span>
+                {bodyModel.data && (
+                  <span className="tnum font-mono">
+                    {bodyModel.data.sections.length} cross-sections
+                  </span>
+                )}
+              </div>
+            </Panel>
+          </div>
         </div>
 
-        <footer className="mt-10 border-t border-border pt-5">
-          <p className="text-xs leading-relaxed text-ink-faint">
-            Body photographs are processed entirely in the browser. Only derived
-            measurements are sent to the backend &mdash; images are never uploaded or stored.
+        <footer className="mt-8 border-t border-border pt-5">
+          <p className="max-w-3xl text-xs leading-relaxed text-ink-faint">
+            Measurements shown as <span className="text-accent">estimated</span> are derived
+            from a documented geometric model, not physically measured, and are presented with
+            the confidence the system can actually justify. The garment shell is a geometric
+            approximation: no cloth physics is simulated and none is claimed.
           </p>
         </footer>
       </div>

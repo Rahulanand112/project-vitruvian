@@ -1,0 +1,334 @@
+/**
+ * Types mirroring the backend's API schema.
+ *
+ * Hand-written rather than generated: the surface is small, and keeping them
+ * here makes the contract visible to anyone reading the frontend. The backend
+ * publishes OpenAPI at /openapi.json if these ever need checking.
+ */
+
+// ---- Vocabulary (mirrors app/domain/enums.py) ----
+
+export type BodySite =
+  | 'height'
+  | 'neck_girth'
+  | 'shoulder_width'
+  | 'chest_girth'
+  | 'waist_girth'
+  | 'hip_girth'
+  | 'upper_arm_girth'
+  | 'back_width'
+  | 'sleeve_length'
+  | 'torso_length'
+  | 'outseam_to_hip'
+
+export type GarmentDimension =
+  | 'chest_width'
+  | 'waist_width'
+  | 'hem_width'
+  | 'shoulder_width'
+  | 'sleeve_length'
+  | 'body_length'
+  | 'neck_width'
+  | 'armhole_depth'
+  | 'cuff_width'
+
+export type MeasurementSource = 'estimated' | 'user_confirmed' | 'tape_measured'
+
+export type GarmentProvenance =
+  | 'official_size_chart'
+  | 'physically_measured'
+  | 'user_entered'
+  | 'synthetic_demo'
+
+export type FitClassification = 'too_tight' | 'tight' | 'good' | 'loose' | 'too_loose'
+
+export type FitVerdict = 'excellent' | 'good' | 'acceptable' | 'poor' | 'unsuitable'
+
+export type FitIntent = 'slim' | 'regular' | 'relaxed'
+
+export type GarmentClass = 'woven_shirt' | 'knit_top'
+
+export type SleeveStyle = 'long' | 'short' | 'sleeveless'
+
+// ---- Body ----
+
+export interface MeasurementInput {
+  site: BodySite
+  value_cm: number
+  source: MeasurementSource
+  confidence: number
+  method: string
+  note?: string | null
+}
+
+export interface BodyProfileInput {
+  label: string
+  height_cm: number
+  fit_intent: FitIntent
+  measurements: MeasurementInput[]
+}
+
+// ---- Cross-section model ----
+
+export interface CrossSection {
+  site: BodySite
+  label: string
+  height_fraction: number
+  width_cm: number
+  depth_cm: number
+  girth_cm: number
+  source: 'measured' | 'derived'
+}
+
+export interface BodyModel {
+  height_cm: number
+  sections: CrossSection[]
+  shoulder_width_cm: number | null
+  sleeve_length_cm: number | null
+}
+
+// ---- Catalogue ----
+
+export interface Brand {
+  id: number
+  name: string
+  size_system: string
+  notes: string
+}
+
+export interface Fabric {
+  name: string
+  composition: string
+  stretch_pct: number
+  usable_stretch_fraction: number
+  gsm: number | null
+  is_knit: boolean
+  source_note: string
+}
+
+export interface GarmentMeasurement {
+  dimension: GarmentDimension
+  value_cm: number
+  provenance: GarmentProvenance
+  source_url: string | null
+  verified_at: string | null
+  note: string | null
+}
+
+export interface ProductSize {
+  id: number
+  size_label: string
+  barcode: string | null
+  measurements: GarmentMeasurement[]
+}
+
+export interface Product {
+  id: number
+  brand: string
+  name: string
+  garment_class: GarmentClass
+  sleeve_style: SleeveStyle
+  description: string
+  fabric: Fabric
+  sizes: ProductSize[]
+}
+
+export interface ProductSummary {
+  id: number
+  brand: string
+  name: string
+  garment_class: GarmentClass
+  sleeve_style: SleeveStyle
+  description: string
+  fabric_name: string
+  size_labels: string[]
+}
+
+export interface BarcodeResolution {
+  product: Product
+  size_label: string
+}
+
+// ---- Fit ----
+
+export interface FitDimensionResult {
+  dimension: GarmentDimension
+  label: string
+  comparison: 'circumference' | 'linear' | 'length'
+  body_site: BodySite
+  body_value_cm: number
+  body_source: MeasurementSource
+  body_confidence: number
+  garment_value_cm: number
+  garment_equivalent_cm: number
+  garment_provenance: GarmentProvenance
+  raw_ease_cm: number
+  stretch_capability_cm: number
+  stretch_allowance_cm: number
+  effective_ease_cm: number
+  ideal_min_cm: number
+  ideal_max_cm: number
+  score: number
+  weight: number
+  classification: FitClassification
+  is_critical: boolean
+  rationale: string
+  material_note: string
+}
+
+export interface SkippedDimension {
+  dimension: GarmentDimension
+  reason: string
+}
+
+export interface ConfidenceBreakdown {
+  body_measurement_confidence: number
+  garment_data_confidence: number
+  coverage: number
+  overall: number
+}
+
+export interface SizeFitResult {
+  brand: string
+  product: string
+  size_label: string
+  fit_intent: FitIntent
+  dimensions: FitDimensionResult[]
+  skipped: SkippedDimension[]
+  weighted_score: number
+  final_score: number
+  verdict: FitVerdict
+  veto_applied: boolean
+  veto_reason: string | null
+  confidence: ConfidenceBreakdown
+}
+
+export interface RejectedSize {
+  size_label: string
+  score: number
+  verdict: FitVerdict
+  reason: string
+}
+
+export interface SizeRecommendation {
+  brand: string
+  product: string
+  recommended_size: string | null
+  best_result: SizeFitResult | null
+  all_results: SizeFitResult[]
+  rejected: RejectedSize[]
+  headline: string
+}
+
+export interface AnalyseResponse {
+  recommendation: SizeRecommendation
+  results: SizeFitResult[]
+}
+
+export interface BrandEquivalent {
+  brand: string
+  product: string
+  size_label: string | null
+  score: number
+  verdict: FitVerdict
+  chest_ease_cm: number | null
+  note: string
+}
+
+export interface CrossBrandTranslation {
+  equivalents: BrandEquivalent[]
+  explanation: string
+}
+
+// ---- Capture / measurement ----
+
+export interface LandmarkPoint {
+  index: number
+  x: number
+  y: number
+  z: number
+  visibility: number
+  presence: number
+}
+
+export interface ViewCapture {
+  view: 'front' | 'side'
+  image_width_px: number
+  image_height_px: number
+  subject_top_px: number
+  subject_bottom_px: number
+  widths_px: number[]
+  landmarks: LandmarkPoint[]
+}
+
+export interface CaptureSubmission {
+  height_cm: number
+  front: ViewCapture
+  side?: ViewCapture | null
+}
+
+export interface QualityComponent {
+  name: string
+  score: number | null
+  detail: string
+  weight: number
+}
+
+export interface CaptureQuality {
+  components: QualityComponent[]
+  overall: number
+  warnings: string[]
+}
+
+export interface MeasurementEstimate {
+  site: BodySite
+  value_cm: number
+  method: string
+  confidence: number
+  note: string | null
+}
+
+export interface MeasurementResult {
+  height_cm: number
+  estimates: MeasurementEstimate[]
+  quality: CaptureQuality
+  centimetres_per_pixel: number
+  side_view_used: boolean
+}
+
+// ---- Presentation helpers ----
+
+export const SITE_LABELS: Record<BodySite, string> = {
+  height: 'Height',
+  neck_girth: 'Neck',
+  shoulder_width: 'Shoulder width',
+  chest_girth: 'Chest',
+  waist_girth: 'Waist',
+  hip_girth: 'Hip',
+  upper_arm_girth: 'Upper arm',
+  back_width: 'Back width',
+  sleeve_length: 'Sleeve length',
+  torso_length: 'Torso length',
+  outseam_to_hip: 'Shoulder to hip',
+}
+
+export const SOURCE_LABELS: Record<MeasurementSource, string> = {
+  estimated: 'Estimated',
+  user_confirmed: 'Confirmed',
+  tape_measured: 'Tape measured',
+}
+
+export const PROVENANCE_LABELS: Record<GarmentProvenance, string> = {
+  official_size_chart: 'Official size chart',
+  physically_measured: 'Physically measured',
+  user_entered: 'User entered',
+  synthetic_demo: 'Demonstration data',
+}
+
+export const CLASSIFICATION_LABELS: Record<FitClassification, string> = {
+  too_tight: 'Too tight',
+  tight: 'Tight',
+  good: 'Good',
+  loose: 'Loose',
+  too_loose: 'Too loose',
+}

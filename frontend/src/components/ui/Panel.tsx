@@ -8,10 +8,19 @@ interface PanelProps {
   actions?: ReactNode
   children: ReactNode
   className?: string
+  /** Overrides the content padding, for children that manage their own box. */
+  bodyClassName?: string
 }
 
 /** A titled content surface. The base container for every screen region. */
-export function Panel({ title, subtitle, actions, children, className }: PanelProps) {
+export function Panel({
+  title,
+  subtitle,
+  actions,
+  children,
+  className,
+  bodyClassName,
+}: PanelProps) {
   return (
     <section
       className={cn(
@@ -28,7 +37,7 @@ export function Panel({ title, subtitle, actions, children, className }: PanelPr
           {actions}
         </header>
       )}
-      <div className="px-5 py-4">{children}</div>
+      <div className={cn('px-5 py-4', bodyClassName)}>{children}</div>
     </section>
   )
 }
