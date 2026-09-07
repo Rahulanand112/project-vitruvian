@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-09-07 20:35 IST
+**Last updated:** 2026-09-07 21:50 IST
 **Milestone:** progress demonstration — 2026-09-09 11:30 IST
 **Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
 
@@ -35,22 +35,48 @@ backend through the Vite proxy; `/api/health` returns live runtime data.
 - mypy (strict) — clean, 11 source files
 - tsc (strict) + vite build — clean, 258 kB / 81 kB gzipped
 
+### Phase 1 — Fit engine ✅
+
+Pure domain logic, no framework imports, fully testable from numbers.
+
+| Module | Responsibility |
+|---|---|
+| `domain/enums.py` | 11 body sites, 9 garment dimensions, garment class, sleeve style, provenance |
+| `domain/values.py` | Validated scalars — NaN, infinity and negatives rejected at construction |
+| `domain/body.py` | `BodyMeasurement` (source + confidence), frozen `BodyProfile` |
+| `domain/garment.py` | `Fabric`, `GarmentMeasurement` (provenance required), `GarmentSize`, `Garment` |
+| `fit/config.py` | Dimension pairings, ease bands per garment class and fit intent, each with a written rationale |
+| `fit/material.py` | Stretch capability and the relief actually applied |
+| `fit/scoring.py` | Plateau scoring curve, classification, verdict capping |
+| `fit/trace.py` | `FitDimensionResult`, `ConfidenceBreakdown`, `SizeFitResult` |
+| `fit/engine.py` | Orchestration, shoulder veto, confidence assembly |
+
+**Verified:** 40 tests passing, ruff clean, strict mypy clean across 21 files.
+`backend/scripts/demo_fit.py` prints a full analysis for inspection.
+
+Reference body (100 cm chest, 46 cm shoulder) against the reference shirt:
+
+```
+SIZE   SCORE      VERDICT   LIMITING DIMENSION
+L      100.0    excellent   -
+XL      92.0         good   Shoulder +4.0 cm
+M       86.9   acceptable   Chest +11.0 cm
+S       60.5   acceptable   Chest +5.0 cm
+```
+
 ---
 
 ## In progress
 
-**Phase 1 — Fit engine.** Pure-Python domain logic: dimension pairing, ease
-calculation, material stretch adjustment, per-dimension scoring, shoulder veto,
-aggregate scoring, and the `FitTrace` structure that drives all explanation UI.
-Built and tested headless before any UI is attached.
+**Phase 2 — Garment catalogue.** Database schema, provenance-tracked seed
+data, brands and fabrics.
 
 ---
 
 ## Not started
 
-Phases 2–12: garment catalogue · body capture · measurement engine · 3D
-cross-section body · recommendation · cross-brand · heatmap · explanation UI ·
-barcode · polish · docs.
+Phases 3–12: body capture · measurement engine · 3D cross-section body ·
+recommendation · cross-brand · heatmap · explanation UI · barcode · polish.
 
 ---
 
@@ -65,6 +91,10 @@ barcode · polish · docs.
 | **Blue accent colour** | Green/amber/red reserved exclusively for fit semantics, so colour in the UI always means something about fit |
 | **Explicit IPv4 binding** | Vite binds IPv6-only on Windows; macOS prefers IPv4 — the two machines would disagree about reachability |
 | **`ValueError` → HTTP 422** | Domain engines raise `ValueError` for physically impossible input; that is a client error, not a server fault |
+| **Woven and knit scored separately** | A knit borrows ease from its own stretch and is cut far closer; one set of ease targets would oversize every t-shirt by up to two sizes |
+| **Stretch as relief, not inflation** | Fabric stretch is a capability. Adding it unconditionally made well-fitting knits read as oversized |
+| **Verdict capped by worst dimension** | A weighted average called a shirt with a genuinely too-tight chest "excellent" |
+| **Shoulder as a hard constraint** | Ease-based scoring rewards room, so without a veto the largest size always wins |
 
 ---
 
