@@ -186,14 +186,16 @@ _WOVEN_SHIRT_BANDS: dict[GarmentDimension, EaseBand] = {
         ),
     ),
     GarmentDimension.BODY_LENGTH: EaseBand(
-        ideal_min_cm=2.0,
-        ideal_max_cm=12.0,
+        ideal_min_cm=14.0,
+        ideal_max_cm=26.0,
         penalty_per_cm_tight=6.0,
         penalty_per_cm_loose=2.5,
         weight=0.5,
         rationale=(
-            "A shirt intended for tucking needs length past the hip line; too short "
-            "will not stay tucked. Extra length is tolerable when tucked in."
+            "A shirt hangs well below the hip line, so its length exceeds the "
+            "shoulder-to-hip body measurement by a wide margin. One intended for "
+            "tucking needs that length or it will not stay tucked; extra length is "
+            "tolerable when tucked in."
         ),
     ),
     GarmentDimension.NECK_WIDTH: EaseBand(
@@ -260,14 +262,14 @@ _KNIT_TOP_BANDS: dict[GarmentDimension, EaseBand] = {
         ),
     ),
     GarmentDimension.BODY_LENGTH: EaseBand(
-        ideal_min_cm=0.0,
-        ideal_max_cm=10.0,
+        ideal_min_cm=12.0,
+        ideal_max_cm=24.0,
         penalty_per_cm_tight=5.0,
         penalty_per_cm_loose=2.5,
         weight=0.5,
         rationale=(
-            "A t-shirt is worn untucked; it should cover the waistband without "
-            "reaching mid-thigh."
+            "A t-shirt is worn untucked, so it must clear the hip line without "
+            "reaching mid-thigh. Cut slightly shorter than a tucked shirt."
         ),
     ),
     GarmentDimension.CUFF_WIDTH: EaseBand(

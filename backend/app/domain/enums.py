@@ -39,7 +39,16 @@ class BodySite(StrEnum):
     BACK_WIDTH = "back_width"
     SLEEVE_LENGTH = "sleeve_length"  # shoulder point to wrist
     TORSO_LENGTH = "torso_length"  # nape to natural waist
-    OUTSEAM_TO_HIP = "outseam_to_hip"  # nape to hip line, for shirt length
+    OUTSEAM_TO_HIP = "outseam_to_hip"
+    """Vertical distance from the shoulder line down to the hip circumference
+    level (the widest point over the seat), following the body.
+
+    Roughly 55 cm on a 175 cm adult. A shirt is longer than this - it hangs
+    below the hip - so the ease band for garment body length is correspondingly
+    large. Defining this against an anatomical level rather than against where
+    a shirt happens to end keeps the body measurement independent of garment
+    convention.
+    """
 
 
 GIRTH_SITES: frozenset[BodySite] = frozenset(

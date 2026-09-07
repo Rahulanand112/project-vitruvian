@@ -29,7 +29,7 @@ REFERENCE_BODY_CM: dict[BodySite, float] = {
     BodySite.SHOULDER_WIDTH: 46.0,  # across the back
     BodySite.NECK_GIRTH: 39.0,
     BodySite.SLEEVE_LENGTH: 62.0,
-    BodySite.OUTSEAM_TO_HIP: 72.0,
+    BodySite.OUTSEAM_TO_HIP: 55.0,  # shoulder line to hip circumference level
     BodySite.UPPER_ARM_GIRTH: 32.0,
 }
 

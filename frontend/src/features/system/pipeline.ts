@@ -37,14 +37,14 @@ export const PIPELINE: readonly PipelineStage[] = [
     id: 'measurement',
     label: 'Measurement engine',
     detail: 'Scale calibration, elliptical girth model',
-    status: 'planned',
+    status: 'implemented',
     locus: 'backend',
   },
   {
     id: 'confidence',
     label: 'Confidence & review',
     detail: 'Per-measurement confidence, manual correction',
-    status: 'planned',
+    status: 'in-progress',
     locus: 'backend',
   },
   {

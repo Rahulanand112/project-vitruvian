@@ -260,7 +260,7 @@ def test_a_smaller_body_gets_a_smaller_recommendation() -> None:
             BodySite.HIP_GIRTH: 88.0,
             BodySite.SHOULDER_WIDTH: 42.5,
             BodySite.SLEEVE_LENGTH: 59.0,
-            BodySite.OUTSEAM_TO_HIP: 68.0,
+            BodySite.OUTSEAM_TO_HIP: 51.0,
             BodySite.NECK_GIRTH: 36.0,
         }
     )
