@@ -98,6 +98,46 @@ export interface CalibrationResponse {
   explanation: string
 }
 
+// ---- Surfaces (advanced 3D geometry) ----
+
+export interface SurfaceRing {
+  label: string
+  site: BodySite | null
+  height_fraction: number
+  girth_cm: number
+  width_cm: number
+  depth_cm: number
+  origin: 'measured' | 'derived' | 'interpolated'
+  /** Outline samples as [x, z] in centimetres, centred on the body axis. */
+  points: [number, number][]
+}
+
+export interface Surface {
+  height_cm: number
+  rings: SurfaceRing[]
+  angles: number
+}
+
+export interface ClearanceRing {
+  label: string
+  site: BodySite | null
+  height_fraction: number
+  /** Radial garment-minus-body distance at each angle, in centimetres. */
+  clearances_cm: number[]
+}
+
+export interface ClearanceField {
+  rings: ClearanceRing[]
+  angles: number
+}
+
+export interface SurfaceResponse {
+  body: Surface
+  garment: Surface | null
+  clearance: ClearanceField | null
+  note: string | null
+}
+
 export interface BodyModel {
   height_cm: number
   sections: CrossSection[]
@@ -206,6 +246,27 @@ export interface ConfidenceBreakdown {
   overall: number
 }
 
+export interface RegionClearance {
+  label: string
+  minimum_cm: number
+  mean_cm: number
+  maximum_cm: number
+  tightest_direction: string
+  intersects: boolean
+}
+
+/**
+ * Spatial detail behind the eases — where around the body a garment runs
+ * closest. Derived from the same girths the eases come from, so it adds
+ * direction, not magnitude, and never affects the score.
+ */
+export interface ClearanceSummary {
+  regions: RegionClearance[]
+  angles: number
+  tightest_region: string | null
+  any_intersection: boolean
+}
+
 export interface SizeFitResult {
   brand: string
   product: string
@@ -219,6 +280,7 @@ export interface SizeFitResult {
   veto_applied: boolean
   veto_reason: string | null
   confidence: ConfidenceBreakdown
+  clearance: ClearanceSummary | null
 }
 
 export interface RejectedSize {

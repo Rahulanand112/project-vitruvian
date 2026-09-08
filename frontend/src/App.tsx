@@ -13,7 +13,13 @@ import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
 import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
-import { analyseFit, ApiUnreachableError, getBodyModel, getHealth } from '@/lib/api'
+import {
+  analyseFit,
+  ApiUnreachableError,
+  getBodyModel,
+  getHealth,
+  getSurface,
+} from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { ProductSummary } from '@/lib/types'
 import { useProfile } from '@/store/profile'
@@ -89,6 +95,21 @@ export default function App() {
     recommendation?.all_results.find((r) => r.size_label === selectedSize) ??
     recommendation?.best_result ??
     null
+
+  // The surface follows whichever size the fit panel is showing, so the
+  // clearance field always matches the numbers beside it. Falls back to the
+  // recommended size when the user has not picked one.
+  const surfaceSize = shownFit?.size_label ?? null
+
+  const surface = useQuery({
+    queryKey: ['surface', profile, measuredSections, product?.id, surfaceSize],
+    queryFn: () =>
+      getSurface(profile, {
+        measuredSections,
+        productId: product?.id ?? null,
+        sizeLabel: surfaceSize,
+      }),
+  })
 
   const modelStatus: Status = bodyModel.isPending
     ? 'pending'
@@ -184,10 +205,12 @@ export default function App() {
               }
             >
               <div className="h-[clamp(420px,calc(100vh-15rem),780px)] overflow-hidden rounded-md border border-border bg-canvas">
-                {bodyModel.data ? (
+                {bodyModel.data && surface.data ? (
                   <BodyView
                     model={bodyModel.data}
-                    fit={shownFit}
+                    surface={surface.data.body}
+                    garmentSurface={surface.data.garment}
+                    clearance={surface.data.clearance}
                     showGarment={showGarment}
                     showSections={showSections}
                     className="h-full w-full"
@@ -203,9 +226,12 @@ export default function App() {
 
               <div className="mt-3 flex items-center justify-between text-xs text-ink-faint">
                 <span>Drag to rotate &middot; scroll to zoom</span>
-                {bodyModel.data && (
+                {surface.data && (
                   <span className="tnum font-mono">
-                    {bodyModel.data.sections.length} cross-sections
+                    {surface.data.body.rings.length} rings ·{' '}
+                    {surface.data.clearance
+                      ? `${surface.data.clearance.rings.length} clearance levels`
+                      : `${surface.data.body.angles} angles`}
                   </span>
                 )}
               </div>

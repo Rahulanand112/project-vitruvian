@@ -1,6 +1,7 @@
 import { FitBadge, ProvenanceBadge } from '@/components/ui/Badge'
 import { Panel } from '@/components/ui/Panel'
 import { cn } from '@/lib/cn'
+import { clearanceColour } from '@/features/body3d/surfaceGeometry'
 import type { FitDimensionResult, SizeFitResult, SizeRecommendation } from '@/lib/types'
 
 /**
@@ -112,6 +113,65 @@ function DimensionRow({ dimension }: { dimension: FitDimensionResult }) {
     </details>
   )
 }
+
+/**
+ * Where the garment sits closest to the body.
+ *
+ * This is the one thing the ease table cannot say. An ease of +16 cm at the
+ * chest is a single number for a whole circumference; the clearance field
+ * measures the gap at every angle, so it can name the direction in which the
+ * garment runs nearest. It carries no extra information about *how much* room
+ * there is - it is computed from the same girths - which is why it is
+ * reported beside the score rather than folded into it.
+ */
+function ClearanceSection({ result }: { result: SizeFitResult }) {
+  const clearance = result.clearance
+  if (!clearance || clearance.regions.length === 0) return null
+
+  return (
+    <div className="mt-4">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h3 className="text-xs uppercase tracking-wider text-ink-faint">
+          Where it sits closest
+        </h3>
+        <span className="text-[10px] text-ink-faint">
+          {clearance.angles} directions per level
+        </span>
+      </div>
+
+      <div className="space-y-1.5">
+        {clearance.regions.map((region) => (
+          <div key={region.label} className="flex items-baseline gap-2.5 text-xs">
+            <span
+              aria-hidden
+              className="mt-0.5 size-2 shrink-0 rounded-full"
+              style={{ background: `#${clearanceColour(region.minimum_cm).getHexString()}` }}
+            />
+            <span className="w-12 shrink-0 text-ink">{region.label}</span>
+            <span className="tnum w-16 shrink-0 font-mono text-ink-muted">
+              {region.minimum_cm.toFixed(1)} cm
+            </span>
+            <span className="leading-relaxed text-ink-faint">
+              narrowest at {region.tightest_direction}
+              {region.intersects && (
+                <span className="text-fit-poor"> &mdash; the shell passes inside the body</span>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
+        Radial gap between the body surface and the garment shell, measured from the
+        same cross-sections drawn in the 3D view. These are geometric distances, not
+        fabric pressure &mdash; and because they come from the same girths as the ease
+        figures above, they describe <em>where</em> the garment is close, not how well
+        it fits. The score is unchanged by them.
+      </p>
+    </div>
+  )
+}
+
 
 function ConfidenceRow({ result }: { result: SizeFitResult }) {
   const c = result.confidence
@@ -255,6 +315,8 @@ export function FitPanel({
           ))}
         </div>
       )}
+
+      <ClearanceSection result={shown} />
 
       <ConfidenceRow result={shown} />
 
