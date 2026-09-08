@@ -165,6 +165,8 @@ Paste this at the start of a fresh conversation:
 
 ## 10. If you are moving machines
 
+> Step-by-step, with checks at each stage: **`SETUP_ON_NEW_MACHINE.md`**
+
 ```bash
 # on the new machine
 git clone <your repo>          # or unzip the archive
