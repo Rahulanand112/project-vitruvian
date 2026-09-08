@@ -32,9 +32,16 @@ import { join } from 'node:path'
 
 import { REPO_ROOT } from './venv.mjs'
 
+// `--with-history` keeps .git in the archive, so the project can move to
+// another machine with its full commit history intact and no remote needed.
+const WITH_HISTORY = process.argv.includes('--with-history')
+
 const OUT_DIR = join(REPO_ROOT, 'dist')
 const STAGE = join(OUT_DIR, 'project-vitruvian')
-const ARCHIVE = join(OUT_DIR, 'project-vitruvian.zip')
+const ARCHIVE = join(
+  OUT_DIR,
+  WITH_HISTORY ? 'project-vitruvian-full.zip' : 'project-vitruvian.zip',
+)
 
 /**
  * Directory names excluded wherever they appear.
@@ -46,7 +53,7 @@ const ARCHIVE = join(OUT_DIR, 'project-vitruvian.zip')
 const EXCLUDE_NAMES = [
   'node_modules',
   '.venv',
-  '.git',
+  ...(WITH_HISTORY ? [] : ['.git']),
   '__pycache__',
   '.pytest_cache',
   '.mypy_cache',

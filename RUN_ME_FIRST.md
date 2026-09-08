@@ -101,6 +101,7 @@ npm run dev            # backend on :8000, Vite on :5173
 | `npm run check` | lint + type-check + tests, both halves |
 | `npm run test` | pytest (126 tests) + vitest (12) |
 | `npm run package` | rebuild this archive |
+| `npm run package -- --with-history` | rebuild it **with the git history**, for moving machines without a remote |
 
 > **The backend does not auto-reload.** Uvicorn's reloader on this project
 > detects a change, logs `Reloading...`, and then never starts the replacement
