@@ -22,9 +22,69 @@ function ringY(ring: SurfaceRing, heightM: number): number {
   return heightM * (1 - ring.height_fraction)
 }
 
-/** Smootherstep: zero first and second derivatives at both ends. */
-function smootherstep(t: number): number {
-  return t * t * t * (t * (t * 6 - 15) + 10)
+/**
+ * Centripetal Catmull-Rom interpolation, evaluated one coordinate at a time.
+ *
+ * This replaces the per-segment smootherstep that used to sit here.
+ * Smootherstep has a zero derivative at *both* ends of every segment, so the
+ * lofted surface flattened at each control ring and steepened between them.
+ * That rendered as a horizontal terrace at every ring - clearly visible
+ * across the shoulders, where the body widens from a 13 cm neck to a 46 cm
+ * shoulder in about 8 cm of height. A spline is continuous in slope *through*
+ * its control points, so the terracing disappears.
+ *
+ * The centripetal parameterisation is chosen over the uniform one because
+ * uniform Catmull-Rom overshoots when control points are unevenly spaced, and
+ * this stack is exactly that: outlines change by a few millimetres between
+ * waist rings and by centimetres between shoulder rings. An overshoot would
+ * render a bulge no measurement supports.
+ */
+function interpolateAxis(
+  p: [number, number, number, number],
+  k: [number, number, number, number],
+  t: number,
+): number {
+  const lerp = (a: number, b: number, ta: number, tb: number, x: number): number =>
+    tb === ta ? a : a + ((b - a) * (x - ta)) / (tb - ta)
+
+  const x = k[1] + t * (k[2] - k[1])
+  const a1 = lerp(p[0], p[1], k[0], k[1], x)
+  const a2 = lerp(p[1], p[2], k[1], k[2], x)
+  const a3 = lerp(p[2], p[3], k[2], k[3], x)
+  const b1 = lerp(a1, a2, k[0], k[2], x)
+  const b2 = lerp(a2, a3, k[1], k[3], x)
+  return lerp(b1, b2, k[1], k[2], x)
+}
+
+/**
+ * Knot spacing for the centripetal parameterisation.
+ *
+ * Spacing tracks how much the outline actually changes between two rings,
+ * not how far apart they sit on the body, so a fast-changing region gets
+ * proportionally more of the parameter range.
+ */
+function ringKnots(rings: SurfaceRing[]): number[] {
+  const knots = [0]
+  for (let i = 1; i < rings.length; i++) {
+    const a = rings[i - 1]!.points
+    const b = rings[i]!.points
+    const count = Math.min(a.length, b.length)
+
+    let total = 0
+    for (let j = 0; j < count; j++) {
+      const [ax, az] = a[j]!
+      const [bx, bz] = b[j]!
+      total += Math.hypot(bx - ax, bz - az)
+    }
+    const change = count > 0 ? total / count : 0
+    knots.push(knots[i - 1]! + Math.max(Math.sqrt(change), 1e-4))
+  }
+  return knots
+}
+
+/** Clamp an index into a range, so the spline can reuse its end rings. */
+function clampIndex(i: number, length: number): number {
+  return Math.min(Math.max(i, 0), length - 1)
 }
 
 /**
@@ -33,27 +93,49 @@ function smootherstep(t: number): number {
  * The backend already interpolates girths for anatomical plausibility; this
  * is a second, purely visual pass that removes the faceting between adjacent
  * outlines. It interpolates the sampled points directly, so it cannot change
- * any measured girth - it only adds intermediate geometry.
+ * any measured girth - it only adds intermediate geometry between rings the
+ * backend produced.
  */
 export function subdivideSurface(rings: SurfaceRing[], steps = 3): SurfaceRing[] {
   if (rings.length < 2 || steps < 1) return rings
 
+  const knots = ringKnots(rings)
   const dense: SurfaceRing[] = []
+
   for (let i = 0; i < rings.length - 1; i++) {
     const lower = rings[i]!
     const upper = rings[i + 1]!
     dense.push(lower)
 
+    // The spline needs a ring either side of the segment; at the ends the
+    // outermost ring stands in for the missing neighbour, which makes the
+    // first and last segments behave like a natural end condition rather
+    // than curling away from the body.
+    const before = rings[clampIndex(i - 1, rings.length)]!
+    const after = rings[clampIndex(i + 2, rings.length)]!
+    const k: [number, number, number, number] = [
+      knots[clampIndex(i - 1, rings.length)]!,
+      knots[i]!,
+      knots[i + 1]!,
+      knots[clampIndex(i + 2, rings.length)]!,
+    ]
+
     const count = Math.min(lower.points.length, upper.points.length)
     for (let s = 1; s <= steps; s++) {
       const t = s / (steps + 1)
-      const eased = smootherstep(t)
       const points: [number, number][] = []
-      for (let p = 0; p < count; p++) {
-        const [lx, lz] = lower.points[p]!
-        const [ux, uz] = upper.points[p]!
-        points.push([lx + (ux - lx) * eased, lz + (uz - lz) * eased])
+
+      for (let j = 0; j < count; j++) {
+        const b = before.points[j % before.points.length]!
+        const l = lower.points[j]!
+        const u = upper.points[j]!
+        const a = after.points[j % after.points.length]!
+        points.push([
+          interpolateAxis([b[0], l[0], u[0], a[0]], k, t),
+          interpolateAxis([b[1], l[1], u[1], a[1]], k, t),
+        ])
       }
+
       dense.push({
         ...lower,
         label: `${lower.label}~${s}`,
@@ -65,6 +147,7 @@ export function subdivideSurface(rings: SurfaceRing[], steps = 3): SurfaceRing[]
       })
     }
   }
+
   dense.push(rings[rings.length - 1]!)
   return dense
 }

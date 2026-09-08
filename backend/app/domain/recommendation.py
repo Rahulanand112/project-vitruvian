@@ -15,7 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.body import BodyProfile
 from app.domain.enums import FitVerdict, GarmentDimension
-from app.domain.fit.engine import InsufficientFitDataError, analyse_garment
+from app.domain.fit.engine import (
+    ClearanceLookup,
+    InsufficientFitDataError,
+    analyse_garment,
+)
 from app.domain.fit.trace import SizeFitResult
 from app.domain.garment import Garment
 
@@ -89,7 +93,11 @@ def _headline(result: SizeFitResult) -> str:
     )
 
 
-def recommend_size(profile: BodyProfile, garment: Garment) -> SizeRecommendation:
+def recommend_size(
+    profile: BodyProfile,
+    garment: Garment,
+    clearance_for: ClearanceLookup | None = None,
+) -> SizeRecommendation:
     """Choose the best size of one garment for one body.
 
     A size that triggered a critical veto is never recommended, even when it
@@ -98,7 +106,7 @@ def recommend_size(profile: BodyProfile, garment: Garment) -> SizeRecommendation
     the garment does not come in their size is more useful than sending them
     a shirt that will not fit.
     """
-    ranked = analyse_garment(profile, garment)
+    ranked = analyse_garment(profile, garment, clearance_for=clearance_for)
 
     recommendable = [r for r in ranked if r.is_recommendable]
     best = recommendable[0] if recommendable else None
@@ -185,9 +193,7 @@ def _chest_ease(result: SizeFitResult | None) -> float | None:
     return chest.effective_ease_cm if chest else None
 
 
-def translate_across_brands(
-    profile: BodyProfile, garments: list[Garment]
-) -> CrossBrandTranslation:
+def translate_across_brands(profile: BodyProfile, garments: list[Garment]) -> CrossBrandTranslation:
     """Find the best size in each garment, and describe how the labels differ.
 
     This is the answer to "I am a medium - what am I in this other brand?"

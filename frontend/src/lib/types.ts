@@ -246,6 +246,27 @@ export interface ConfidenceBreakdown {
   overall: number
 }
 
+export interface RegionClearance {
+  label: string
+  minimum_cm: number
+  mean_cm: number
+  maximum_cm: number
+  tightest_direction: string
+  intersects: boolean
+}
+
+/**
+ * Spatial detail behind the eases — where around the body a garment runs
+ * closest. Derived from the same girths the eases come from, so it adds
+ * direction, not magnitude, and never affects the score.
+ */
+export interface ClearanceSummary {
+  regions: RegionClearance[]
+  angles: number
+  tightest_region: string | null
+  any_intersection: boolean
+}
+
 export interface SizeFitResult {
   brand: string
   product: string
@@ -259,6 +280,7 @@ export interface SizeFitResult {
   veto_applied: boolean
   veto_reason: string | null
   confidence: ConfidenceBreakdown
+  clearance: ClearanceSummary | null
 }
 
 export interface RejectedSize {

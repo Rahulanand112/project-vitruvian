@@ -24,6 +24,8 @@ and then across dimensions:
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from app.domain.body import BodyProfile
 from app.domain.enums import (
     ComparisonType,
@@ -44,6 +46,7 @@ from app.domain.fit.material import (
 )
 from app.domain.fit.scoring import cap_verdict, classify, dimension_score, verdict_for
 from app.domain.fit.trace import (
+    ClearanceSummary,
     ConfidenceBreakdown,
     FitDimensionResult,
     SizeFitResult,
@@ -73,8 +76,19 @@ def _is_applicable(dimension: GarmentDimension, garment: Garment) -> tuple[bool,
     return True, ""
 
 
-def analyse_size(profile: BodyProfile, garment: Garment, size: GarmentSize) -> SizeFitResult:
-    """Analyse how one size of one garment fits one body."""
+def analyse_size(
+    profile: BodyProfile,
+    garment: Garment,
+    size: GarmentSize,
+    clearance: ClearanceSummary | None = None,
+) -> SizeFitResult:
+    """Analyse how one size of one garment fits one body.
+
+    ``clearance``, when supplied, is carried into the result as spatial detail.
+    It deliberately does not affect the score: it is derived from the same
+    girths the ease figures come from, so scoring it would count the same
+    measurement twice.
+    """
     intent: FitIntent = profile.fit_intent
 
     results: list[FitDimensionResult] = []
@@ -195,25 +209,37 @@ def analyse_size(profile: BodyProfile, garment: Garment, size: GarmentSize) -> S
         skipped=tuple(skipped),
         weighted_score=weighted_score,
         final_score=final_score,
-        verdict=cap_verdict(
-            verdict_for(final_score), [r.classification for r in results]
-        ),
+        verdict=cap_verdict(verdict_for(final_score), [r.classification for r in results]),
         veto_applied=veto_dimension is not None,
         veto_reason=veto_reason,
         confidence=confidence,
+        clearance=clearance,
     )
 
 
-def analyse_garment(profile: BodyProfile, garment: Garment) -> tuple[SizeFitResult, ...]:
+ClearanceLookup = Callable[[GarmentSize], ClearanceSummary | None]
+
+
+def analyse_garment(
+    profile: BodyProfile,
+    garment: Garment,
+    clearance_for: ClearanceLookup | None = None,
+) -> tuple[SizeFitResult, ...]:
     """Analyse every size of a garment, best fit first.
 
     Sizes that cannot be compared at all are omitted rather than reported as
     a bad fit - "we cannot tell" and "it does not fit" are different answers.
+
+    ``clearance_for`` is injected rather than computed here: building a surface
+    needs a body model, and the engine is deliberately free of that dependency
+    so it stays testable from plain numbers. Callers that have the geometry
+    supply it; callers that do not still get a complete fit result.
     """
     analysed: list[SizeFitResult] = []
     for size in garment.sizes:
         try:
-            analysed.append(analyse_size(profile, garment, size))
+            clearance = clearance_for(size) if clearance_for is not None else None
+            analysed.append(analyse_size(profile, garment, size, clearance=clearance))
         except InsufficientFitDataError:
             continue
 

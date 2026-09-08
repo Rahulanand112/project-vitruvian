@@ -188,9 +188,16 @@ export function BodyView({
       >
         <color attach="background" args={['#0a0b0d']} />
 
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[2.5, 3.5, 3]} intensity={1.9} />
-        <directionalLight position={[-3, 1.5, -2.5]} intensity={0.85} color="#7fa8ff" />
+        {/*
+          Lit so the clearance colours read the same from every angle. The
+          back fill used to be less than half the key light and strongly
+          blue, which left the rear of the heatmap dark enough that a red
+          band there was hard to distinguish from a green one - and the
+          camera orbits freely, so that view is one drag away.
+        */}
+        <ambientLight intensity={0.62} />
+        <directionalLight position={[2.5, 3.5, 3]} intensity={1.75} />
+        <directionalLight position={[-3, 1.5, -2.5]} intensity={1.25} color="#a8c4ff" />
         <directionalLight position={[0, -2, 1.5]} intensity={0.25} color="#ffffff" />
 
         <group position={[0, -heightM / 2, 0]}>

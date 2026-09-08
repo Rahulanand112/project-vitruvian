@@ -95,54 +95,58 @@ class SectionShape(BaseModel):
 
 SHAPES: dict[str, SectionShape] = {
     "neck": SectionShape(
-        exponent=2.0, front_ratio=0.50,
+        exponent=2.0,
+        front_ratio=0.50,
         rationale="A neck is close to circular; an ellipse is already a good model.",
     ),
     "shoulder": SectionShape(
-        exponent=2.5, front_ratio=0.50,
+        exponent=2.5,
+        front_ratio=0.50,
         rationale=(
             "The shoulder line is broad and flat across, so the section is "
             "markedly flatter-sided than an ellipse."
         ),
     ),
     "chest": SectionShape(
-        exponent=2.3, front_ratio=0.56,
+        exponent=2.3,
+        front_ratio=0.56,
         rationale=(
             "The chest projects forward of the spine while the back is comparatively "
             "flat, so more of the depth sits in front."
         ),
     ),
     "underbust": SectionShape(
-        exponent=2.35, front_ratio=0.54,
-        rationale=(
-            "Below the chest the section narrows and the forward projection reduces."
-        ),
+        exponent=2.35,
+        front_ratio=0.54,
+        rationale=("Below the chest the section narrows and the forward projection reduces."),
     ),
     "waist": SectionShape(
-        exponent=2.5, front_ratio=0.52,
+        exponent=2.5,
+        front_ratio=0.52,
         rationale=(
-            "The narrowest and flattest-sided trunk section, closest to a rounded "
-            "rectangle."
+            "The narrowest and flattest-sided trunk section, closest to a rounded rectangle."
         ),
     ),
     "abdomen": SectionShape(
-        exponent=2.2, front_ratio=0.58,
+        exponent=2.2,
+        front_ratio=0.58,
         rationale=(
             "The abdomen carries its volume forward, giving the strongest front bias "
             "of any trunk section."
         ),
     ),
     "hip": SectionShape(
-        exponent=2.2, front_ratio=0.47,
+        exponent=2.2,
+        front_ratio=0.47,
         rationale=(
-            "The seat projects behind the axis, so the bias reverses relative to the "
-            "chest."
+            "The seat projects behind the axis, so the bias reverses relative to the chest."
         ),
     ),
 }
 
 GARMENT_SHAPE = SectionShape(
-    exponent=2.1, front_ratio=0.51,
+    exponent=2.1,
+    front_ratio=0.51,
     rationale=(
         "A garment does not conform to the body's flatter back; suspended fabric relaxes "
         "towards a rounder, more symmetric section than the body beneath it."
@@ -441,7 +445,8 @@ def clearance_between(body: Surface, garment: Surface) -> ClearanceField:
     axis, so the comparison is ray by ray: at each angle the body radius is
     subtracted from the garment radius. A negative result means the garment
     outline passes inside the body outline at that angle - an intersection,
-    which the fit engine reads as a hard tightness signal.
+    which is reported to the reader but deliberately not scored: it is a
+    restatement of the same girths the ease figures already use.
 
     Only levels present in both surfaces are compared; a garment has no
     clearance where it has no fabric.
@@ -518,9 +523,7 @@ class GarmentDimensionInput(BaseModel):
     equivalent_girth_cm: float = Field(gt=0)
 
 
-def build_garment_surface(
-    body: Surface, dimensions: list[GarmentDimensionInput]
-) -> Surface:
+def build_garment_surface(body: Surface, dimensions: list[GarmentDimensionInput]) -> Surface:
     """Build a garment surface at the body's own levels.
 
     The garment's size at each level comes from its **own measurements**, not
@@ -544,8 +547,7 @@ def build_garment_surface(
 
     if len(anchors) < 2:
         raise ValueError(
-            "a garment surface needs at least two measured levels; "
-            f"got {len(anchors)}"
+            f"a garment surface needs at least two measured levels; got {len(anchors)}"
         )
 
     anchors.sort(key=lambda a: a[0])

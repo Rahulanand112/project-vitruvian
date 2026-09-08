@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.domain.fit.engine import InsufficientFitDataError
+from app.domain.fit.engine import ClearanceLookup, InsufficientFitDataError
 from app.domain.fit.trace import SizeFitResult
 from app.domain.garment import Garment
 from app.domain.recommendation import (
@@ -24,6 +24,7 @@ from app.domain.recommendation import (
 )
 from app.schemas.body import BodyProfileInput
 from app.services import catalogue as catalogue_service
+from app.services.geometry import clearance_lookup
 
 router = APIRouter(prefix="/fit", tags=["fit"])
 
@@ -55,8 +56,12 @@ def analyse(
     garment = _load_garment(session, request.product_id)
     profile = request.profile.to_domain()
 
+    # Geometry is optional: if a body surface cannot be built from this
+    # profile the fit analysis still runs, just without spatial detail.
+    lookup: ClearanceLookup | None = clearance_lookup(profile)
+
     try:
-        recommendation = recommend_size(profile, garment)
+        recommendation = recommend_size(profile, garment, clearance_for=lookup)
     except InsufficientFitDataError as exc:
         # 422: the request is well-formed, but the measurements supplied do
         # not overlap the garment's recorded dimensions enough to answer.

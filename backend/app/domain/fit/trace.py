@@ -126,6 +126,42 @@ class ConfidenceBreakdown(BaseModel):
         return ConfidenceLevel.LOW
 
 
+class RegionClearance(BaseModel):
+    """Measured garment-to-body distance around one level of the body."""
+
+    model_config = ConfigDict(frozen=True)
+
+    label: str
+    minimum_cm: float
+    mean_cm: float
+    maximum_cm: float
+    tightest_direction: str = Field(
+        description="Where around the body the narrowest gap sits: front, back, left or right."
+    )
+    intersects: bool = Field(
+        description="Whether the garment outline passes inside the body outline."
+    )
+
+
+class ClearanceSummary(BaseModel):
+    """Spatial detail behind the per-dimension eases.
+
+    **This adds *where*, not *how much*.** The clearance field is computed from
+    the same girths the ease figures come from, so it carries no independent
+    information about magnitude - using it to adjust a score would double-count
+    the same measurement. What it does add is direction: an ease of +16 cm at
+    the chest is a single number, while the clearance field can say that the
+    narrowest point of that ease sits at the back rather than the front.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    regions: tuple[RegionClearance, ...]
+    angles: int
+    tightest_region: str | None = None
+    any_intersection: bool = False
+
+
 class SizeFitResult(BaseModel):
     """The complete, traceable verdict for one size of one garment."""
 
@@ -147,6 +183,7 @@ class SizeFitResult(BaseModel):
     veto_reason: str | None = None
 
     confidence: ConfidenceBreakdown
+    clearance: ClearanceSummary | None = None
 
     @property
     def scored_dimension_count(self) -> int:
