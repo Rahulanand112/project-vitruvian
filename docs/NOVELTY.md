@@ -54,7 +54,7 @@ the numbers are computed elsewhere.
 Vitruvian makes them **one object**. A body is a stack of elliptical
 cross-sections, each with a height, width and depth. That single structure is:
 
-- **the measurement** — girth is the ellipse's perimeter
+- **the measurement** — girth is the outline's perimeter
 - **the geometry** — the 3D torso is a surface lofted through the stack
 - **the comparison** — garment rings, built the same way from flat garment
   measurements, are compared ring to ring
@@ -65,6 +65,20 @@ Consequences that follow rather than being engineered:
 - the fit heatmap is per-ring ease, so the colours *are* the calculation
 - changing a measurement visibly changes the body, because it must
 - the garment shell shows real clearance rather than an artistic impression
+
+The representation was later sharpened from ellipses to **asymmetric
+superellipses** — a waist is flatter-sided than an ellipse, a chest projects
+further forward than back — without disturbing any of the above, because
+every outline is still scaled until its perimeter equals the measured girth.
+Shape parameters decide what a section looks like; they never decide how big
+it is.
+
+One honest caveat belongs here rather than in a footnote. The per-angle
+clearance field is a *finer view* of the ease figures, not a second source of
+evidence: mean clearance is ease / 2π. It adds direction — which side of the
+body a garment runs closest to — and the fit score is deliberately unchanged
+by it. Presenting it as independent corroboration would be a claim the
+geometry does not support.
 
 ### 3.2 The trace as the interface
 

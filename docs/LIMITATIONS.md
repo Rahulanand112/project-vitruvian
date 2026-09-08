@@ -95,10 +95,24 @@ cross-section a poorer ellipse.
 
 ## 5. What the visualisation is not
 
-**The garment shell is not cloth simulation.** It is the body's own
-cross-sections scaled to the garment's circumference. There is no draping, no
-gravity, no collision, no material behaviour. What it shows honestly is
-clearance: the visible gap at each level *is* the calculated ease.
+**The garment shell is not cloth simulation.** It is built from the
+garment's own measured circumferences, sampled the same way the body is. There
+is no draping, no gravity, no collision, no material behaviour. Between its
+three anchor levels — chest, waist, hem — it is interpolated and then held
+constant, which is why it renders with straight sides. That is a faithful
+picture of what is known about the garment, not a prediction of how it hangs.
+
+**The clearance field is a distance, not a force.** It reports the radial gap
+between two surfaces in centimetres. It is not strain, pressure, contact
+force, or any physical quantity, and nothing in the system models fabric
+mechanics.
+
+**Clearance adds direction, not evidence.** It is computed from the same
+girths as the ease figures — mean clearance is ease / 2π — so it carries no
+independent information about how well something fits, and the fit score is
+arithmetically identical with and without it. What it genuinely adds is
+*where* around the body a garment runs closest. Reporting it as if it
+corroborated the score would be counting one measurement twice.
 
 **The avatar is not a scan.** It is a parametric model built from estimated
 measurements. It does not represent the user's actual shape beyond the

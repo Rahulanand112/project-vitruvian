@@ -7,12 +7,13 @@ estimator, a 3D avatar (usually a decorative asset), and a fit calculator
 (usually a table lookup). Vitruvian makes them **one object**.
 
 The body is represented as a stack of **anatomical cross-sections** — an
-ellipse at the neck, shoulder, chest, waist and hip, each with a width, a
-depth, and a height along the body. That single structure is used three ways:
+asymmetric superelliptical outline at the neck, shoulder, chest, waist and
+hip, each with a width, a depth, and a height along the body. That single
+structure is used three ways:
 
 | Use | How |
 |---|---|
-| **Measurement** | Girth is the perimeter of the ellipse |
+| **Measurement** | Girth is the perimeter of the outline |
 | **Visualisation** | The 3D torso is a surface lofted through the ring stack |
 | **Fit analysis** | Garment rings, built the same way from flat garment measurements, are compared ring-to-ring |
 
@@ -38,6 +39,7 @@ geometric comparison, and the 3D picture and the numeric result cannot disagree
 │  app/domain/     pure logic, no framework imports             │
 │    measurement/  scale calibration, elliptical girth model    │
 │    bodymodel/    measurements → cross-section stack           │
+│      surface.py  outlines, garment shell, clearance field     │
 │    garment/      catalogue, provenance, fabric properties     │
 │    fit/          ease → material adjustment → score → trace   │
 │    recommendation/ size ranking, cross-brand equivalence      │
@@ -82,6 +84,19 @@ girth, an inverted size range, a garment dimension of zero. `create_app`
 installs a handler mapping these to **HTTP 422**, since they are client
 mistakes rather than server faults. Unhandled exceptions remain 500.
 
+## The surface layer
+
+`bodymodel/surface.py` turns the cross-section stack into sampled outlines,
+builds a garment shell from the garment's own measurements, and measures the
+radial gap between them at every angle of every level. The renderer lofts
+those same outlines, so the shape on screen is exactly the shape the clearance
+was measured against.
+
+The clearance field is reported alongside the fit result but deliberately does
+not affect the score: it is derived from the same girths the ease figures come
+from, so it adds *where* a garment sits close, not *how much* room there is.
+See [BODY_SURFACE.md](BODY_SURFACE.md).
+
 ## Third-party models
 
 | Model | Purpose | Size | Licence |
@@ -95,7 +110,9 @@ no model weights are modified or redistributed. Assets are fetched into
 
 ## What this system does not do
 
-- It does not simulate cloth physics. The garment shell is geometric.
+- It does not simulate cloth physics. The garment shell is geometric, and
+  the clearance field is a distance between two surfaces — not a strain, a
+  pressure, or a contact force.
 - It does not generate photorealistic try-on imagery.
 - It does not train any neural network.
 - It does not claim validated measurement accuracy. Until a study against
