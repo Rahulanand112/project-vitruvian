@@ -131,6 +131,7 @@ Silicon.
 | [LIMITATIONS.md](docs/LIMITATIONS.md) | What is unvalidated, unvalidated constants, scope, future work |
 | [GARMENT_MEASUREMENT_PROTOCOL.md](docs/GARMENT_MEASUREMENT_PROTOCOL.md) | How to tape-measure a real shirt into the catalogue |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | What is built, in progress, and blocked |
+| [HANDOFF.md](HANDOFF.md) | **Start here** when picking the project up on a new machine or with a new assistant |
 
 ---
 
