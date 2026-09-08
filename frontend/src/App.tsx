@@ -9,6 +9,7 @@ import { CalibrationPanel } from '@/features/capture/CalibrationPanel'
 import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
+import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
 import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
@@ -155,6 +156,7 @@ export default function App() {
               </>
             )}
             <CrossBrandPanel profile={profile} />
+            <GarmentComparisonPanel profile={profile} />
           </div>
 
           {/* 3D view */}

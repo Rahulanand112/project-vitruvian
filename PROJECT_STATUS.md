@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-09-08 01:05 IST
+**Last updated:** 2026-09-08 11:05 IST
 **Milestone:** progress demonstration — 2026-09-09 11:30 IST
 **Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
 
@@ -135,11 +135,21 @@ Chest 99.6 -> 103.5   Waist 88.6 -> 92.0   Hip 96.8 -> 100.5
 Width and depth are left alone — they came from the silhouette and were not
 what was wrong. Calibrating twice converges rather than compounding.
 
+### Phase 10 — Two-garment comparison and distribution ✅
+
+- **Compare two garments**: both scored against the same body by the same
+  engine, laid dimension against dimension. Completes the P1 list.
+- **Single-command distribution.** The backend now serves the built frontend
+  when `frontend/dist` is present, so the packaged project runs with
+  `python start.py` and needs only Python 3.11/3.12 — no Node, no build step.
+- `npm run package` produces `dist/project-vitruvian.zip` (18.8 MB),
+  verified by extracting to a clean directory and running it from scratch.
+
 ---
 
 ## In progress
 
-Nothing blocking. Remaining work is optional polish and real-data validation.
+Nothing blocking. Remaining work is real-data validation.
 
 ---
 

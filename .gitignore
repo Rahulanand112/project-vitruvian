@@ -43,3 +43,6 @@ desktop.ini
 !.vscode/extensions.json
 .idea/
 *.swp
+
+# Distributable archive (npm run package)
+/dist/

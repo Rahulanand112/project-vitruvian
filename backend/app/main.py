@@ -8,9 +8,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
-from app.core.config import Settings, get_settings
+from app.core.config import REPO_ROOT, Settings, get_settings
 from app.core.logging import configure_logging, get_logger
 from app.db.session import get_engine
 from app.models.catalogue import Base
@@ -71,6 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(api_router, prefix="/api")
 
+    _mount_frontend(app)
+
     @app.exception_handler(ValueError)
     async def value_error_handler(_: Request, exc: ValueError) -> JSONResponse:
         """Surface domain validation errors as 422 rather than a bare 500.
@@ -83,6 +86,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     return app
+
+
+def _mount_frontend(app: FastAPI) -> None:
+    """Serve the built frontend, when one has been built.
+
+    This is what lets the packaged project run from a single command: with
+    ``frontend/dist`` present the backend serves the interface itself, so the
+    only prerequisite is Python. In development the Vite dev server handles
+    the frontend instead and this directory does not exist, so the mount is
+    simply skipped.
+
+    Mounted last, and only at the root, so every ``/api`` route continues to
+    take precedence.
+    """
+    dist = REPO_ROOT / "frontend" / "dist"
+    if not (dist / "index.html").is_file():
+        logger.info("No built frontend at %s - serving the API only.", dist)
+        return
+
+    app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    logger.info("Serving the built frontend from %s", dist)
 
 
 app = create_app()
