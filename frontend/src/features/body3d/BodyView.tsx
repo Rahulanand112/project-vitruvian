@@ -13,6 +13,7 @@ import {
 import type {
   BodyModel,
   ClearanceField,
+  Seam,
   SleeveGeometry,
   Surface,
   SurfaceRing,
@@ -247,6 +248,56 @@ function TaperedLimb({
   )
 }
 
+/**
+ * The garment's seams, drawn as lines over the shell.
+ *
+ * These are where the panels are joined, and every one is placed by a
+ * measurement the catalogue records — no seam is drawn for the look of it.
+ * They make the shell read as a garment with construction rather than a tube.
+ */
+const SEAM_COLOURS: Record<string, string> = {
+  shoulder: '#9fc9ff',
+  side: '#7fb2ff',
+  armhole: '#c3a3ff',
+  hem: '#8fd8ff',
+  collar: '#4d9fff',
+}
+
+function Seams({ seams, heightM }: { seams: Seam[]; heightM: number }) {
+  const objects = useMemo(
+    () =>
+      seams.map((seam) => {
+        const points = seam.points.map(
+          ([x, z, h]) => new THREE.Vector3(x * 0.01, heightM * (1 - h), z * 0.01),
+        )
+        const geometry = new THREE.BufferGeometry().setFromPoints(points)
+        const material = new THREE.LineBasicMaterial({
+          color: SEAM_COLOURS[seam.kind] ?? '#9fc9ff',
+          transparent: true,
+          opacity: 0.55,
+        })
+        // Closed paths (hem, armhole, collar) loop; seams that run down the
+        // body do not.
+        const closed = seam.kind === 'hem' || seam.kind === 'armhole' || seam.kind === 'collar'
+        return {
+          key: seam.label,
+          object: closed
+            ? new THREE.LineLoop(geometry, material)
+            : new THREE.Line(geometry, material),
+        }
+      }),
+    [seams, heightM],
+  )
+
+  return (
+    <group>
+      {objects.map((o) => (
+        <primitive key={o.key} object={o.object} />
+      ))}
+    </group>
+  )
+}
+
 /** Head, arms and legs: context so the torso reads as a body. */
 function Limbs({ model }: { model: BodyModel }) {
   const s = useMemo(() => buildSkeleton(model), [model])
@@ -351,6 +402,7 @@ export interface BodyViewProps {
   garmentSurface?: Surface | null
   collar?: SurfaceRing | null
   sleeves?: SleeveGeometry[]
+  seams?: Seam[]
   clearance?: ClearanceField | null
   showGarment?: boolean
   showSections?: boolean
@@ -363,6 +415,7 @@ export function BodyView({
   garmentSurface = null,
   collar = null,
   sleeves = [],
+  seams = [],
   clearance = null,
   showGarment = false,
   showSections = false,
@@ -407,6 +460,7 @@ export function BodyView({
             sleeves.map((sleeve) => (
               <Sleeve key={sleeve.side} sleeve={sleeve} heightM={heightM} />
             ))}
+          {showGarment && seams.length > 0 && <Seams seams={seams} heightM={heightM} />}
         </group>
 
         <OrbitControls

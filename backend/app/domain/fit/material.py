@@ -13,6 +13,14 @@ Three rules keep the model honest:
    or to the shoulder span. A jersey does not make a short sleeve reach the
    wrist, and it does not move a shoulder seam back to the shoulder point.
 
+   This holds even though the fabric genuinely does give along its length.
+   The reason is that a garment pulled lengthwise is being dragged off the
+   point it hangs from rather than accommodating the body: stretch a short
+   tee downwards and the shoulder seam slides, it does not gain reach. So
+   the warp figure explains *why no relief is given* rather than supplying
+   any - see :func:`describe_allowance` - and its geometric consequence is
+   ride-up, handled in the deformation pass.
+
 2. **Relief, not rescue.** The allowance can lift a garment that is slightly
    under the ideal band up into it. It is bounded, so a genuinely undersized
    garment cannot be scored as a good fit because its fabric is stretchy.
@@ -84,9 +92,23 @@ def applied_stretch_cm(raw_ease_cm: float, ideal_min_cm: float, capability_cm: f
     return min(capability_cm, shortfall)
 
 
-def describe_allowance(fabric: Fabric, capability_cm: float, applied_cm: float) -> str:
-    """A short human-readable account of the adjustment, for the fit trace."""
+def describe_allowance(
+    fabric: Fabric,
+    capability_cm: float,
+    applied_cm: float,
+    comparison: ComparisonType | None = None,
+) -> str:
+    """A short human-readable account of the adjustment, for the fit trace.
+
+    ``comparison`` lets a length say *why* it gets no relief rather than
+    merely that it gets none. The distinction matters to a reader: "no
+    stretch here" reads like a limitation of the model, while "this fabric
+    gives a fifth as much along its length, and pulling it there would drag
+    the garment off the shoulder" is a property of the cloth.
+    """
     if capability_cm <= 0.0:
+        if comparison is ComparisonType.LINEAR:
+            return _lengthwise_note(fabric)
         return f"{fabric.name} contributes no stretch relief to this dimension."
 
     if applied_cm <= 0.0:
@@ -99,4 +121,22 @@ def describe_allowance(fabric: Fabric, capability_cm: float, applied_cm: float) 
         f"{fabric.name} stretches about {fabric.stretch_pct:.0%}; counting "
         f"{fabric.usable_stretch_fraction:.0%} of that as comfortable, "
         f"{applied_cm:.1f} cm of its {capability_cm:.1f} cm capability is used here."
+    )
+
+
+def _lengthwise_note(fabric: Fabric) -> str:
+    """Why a length dimension is scored without any stretch relief."""
+    if fabric.stretch_pct <= 0.01:
+        return (
+            f"{fabric.name} barely stretches in any direction, so this length is "
+            f"compared as measured."
+        )
+
+    ratio = fabric.warp_stretch_ratio
+    give = "about the same" if ratio >= 0.85 else f"about {ratio:.0%} as much"
+    return (
+        f"{fabric.name} gives {give} along its length as across it, but lengthwise "
+        f"stretch is not counted towards fit: pulling a garment down drags it off "
+        f"the shoulder rather than making it reach further. This length is compared "
+        f"as measured."
     )

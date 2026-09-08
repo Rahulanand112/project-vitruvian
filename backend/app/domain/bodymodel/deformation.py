@@ -63,6 +63,7 @@ __all__ = [
     "RingDeformation",
     "StretchBudget",
     "deform_garment_to_body",
+    "ride_up_cm",
 ]
 
 StretchBudget = Callable[[float], float]
@@ -127,6 +128,14 @@ class DeformationReport(BaseModel):
     effective_stretch: float = 0.0
     recovery: float = 1.0
     stiffness: float = 0.5
+    warp_stretch_ratio: float = Field(
+        default=0.35, description="Lengthwise give as a fraction of the crosswise figure."
+    )
+    ride_up_cm: float = Field(
+        default=0.0,
+        ge=0.0,
+        description="How far the hem is drawn up by stretching the garment around the body.",
+    )
 
     @property
     def any_deformation(self) -> bool:
@@ -169,6 +178,47 @@ class DeformationReport(BaseModel):
         )
 
 
+def ride_up_cm(
+    peak_tension: float,
+    effective_stretch: float,
+    warp_stretch_ratio: float,
+    garment_length_cm: float,
+) -> float:
+    """How far a garment's hem lifts when it is stretched around the body.
+
+    A tight t-shirt rides up. Fabric pulled taut around the chest has to find
+    that extra width somewhere, and where it cannot give lengthwise it takes
+    the length instead.
+
+    The model states one principle rather than fitting a coefficient:
+
+        a fabric that gives equally in both directions need not steal length;
+        one that gives nothing lengthwise gives up all of it.
+
+    So the hem lifts by the fraction the fabric is actually stretched, scaled
+    by how much of that it *cannot* absorb along its own length:
+
+        ride-up = length x (stretch actually used) x (1 - warp ratio)
+
+    Note which way this falls out. Per centimetre of stretch, a high warp
+    ratio rides up less. But a jersey also stretches much further before it
+    reaches the same tension, so in absolute terms a tight tee rides up
+    *more* than a woven shirt of the same size - the woven barely stretches
+    at all, it simply does not fit. On the reference body a size S oxford at
+    full tension lifts 0.6 cm while a size M stretch tee at two-thirds
+    tension lifts 2.6 cm, which matches the garment that actually needs
+    pulling down during the day.
+
+    This is a stated modelling assumption. It is reported, never scored: the
+    fit engine already judges body length against its own measurement, and
+    folding a derived lift into that number would hide it.
+    """
+    if peak_tension <= 0.0 or garment_length_cm <= 0.0:
+        return 0.0
+    strained = effective_stretch * min(1.0, peak_tension)
+    return max(0.0, garment_length_cm * strained * (1.0 - warp_stretch_ratio))
+
+
 def deform_garment_to_body(
     body: Surface,
     garment: Surface,
@@ -178,6 +228,8 @@ def deform_garment_to_body(
     effective_stretch: float = 0.0,
     recovery: float = 1.0,
     stiffness: float = 0.5,
+    warp_stretch_ratio: float = 0.35,
+    garment_length_cm: float = 0.0,
 ) -> tuple[Surface, DeformationReport]:
     """Push the garment out of the body, as far as its fabric allows.
 
@@ -306,6 +358,7 @@ def deform_garment_to_body(
             )
         )
 
+    peak = max((r.tension for r in reports), default=0.0)
     return (
         Surface(height_cm=garment.height_cm, rings=tuple(deformed), angles=garment.angles),
         DeformationReport(
@@ -314,6 +367,10 @@ def deform_garment_to_body(
             effective_stretch=effective_stretch,
             recovery=recovery,
             stiffness=stiffness,
+            warp_stretch_ratio=warp_stretch_ratio,
+            ride_up_cm=ride_up_cm(
+                peak, effective_stretch, warp_stretch_ratio, garment_length_cm
+            ),
         ),
     )
 

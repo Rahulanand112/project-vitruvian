@@ -170,6 +170,35 @@ export interface DeformationReport {
   effective_stretch: number
   recovery: number
   stiffness: number
+  warp_stretch_ratio: number
+  /** How far the hem lifts because the garment is stretched around the body. */
+  ride_up_cm: number
+}
+
+export type SeamKind = 'shoulder' | 'side' | 'armhole' | 'hem' | 'collar'
+
+export interface Seam {
+  kind: SeamKind
+  label: string
+  /** (x, z, height_fraction) in centimetres about the body axis. */
+  points: [number, number, number][]
+  derived_from: string
+}
+
+export interface Panel {
+  name: string
+  start_angle: number
+  end_angle: number
+  ring_labels: string[]
+}
+
+export interface SleeveContact {
+  side: 1 | -1
+  arm_clearance_cm: number
+  grips_arm: boolean
+  /** The armhole join, expected on any set-in sleeve — not a defect. */
+  armhole_overlap_cm: number
+  crosses_axis: boolean
 }
 
 export interface SurfaceResponse {
@@ -178,6 +207,9 @@ export interface SurfaceResponse {
   collar: SurfaceRing | null
   sleeves: SleeveGeometry[]
   hem_height_fraction: number | null
+  panels: Panel[]
+  seams: Seam[]
+  sleeve_contacts: SleeveContact[]
   clearance: ClearanceField | null
   deformation: DeformationReport | null
   notes: string[]
@@ -438,6 +470,38 @@ export interface MeasurementResult {
 }
 
 // ---- Presentation helpers ----
+
+export interface MeasurementObservation {
+  site: BodySite
+  estimated_cm: number
+  reference_cm: number
+  subject_id: string
+}
+
+export interface MetricSummary {
+  site: BodySite
+  count: number
+  mean_absolute_error_cm: number | null
+  bias_cm: number | null
+  spread_cm: number | null
+  largest_absolute_error_cm: number | null
+  mean_absolute_percentage_error: number | null
+}
+
+export interface SizeAgreement {
+  count: number
+  exact_matches: number
+  within_one_size: number
+}
+
+export interface ValidationResponse {
+  status: string
+  has_data: boolean
+  subject_count: number
+  measurement_sites: MetricSummary[]
+  size_agreement: SizeAgreement | null
+  reportable: boolean
+}
 
 export const SITE_LABELS: Record<BodySite, string> = {
   height: 'Height',

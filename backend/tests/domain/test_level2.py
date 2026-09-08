@@ -437,3 +437,77 @@ def test_a_report_with_some_data_still_refuses_to_quote_a_figure_too_early() -> 
     report = build_report([_observation(100.0, 99.0, "a")], [])
     assert report.has_data
     assert "not enough" in report.status or "no site" in report.status
+
+
+# ---------------------------------------------------------------------------
+# Warp axis: explanation and ride-up
+# ---------------------------------------------------------------------------
+
+
+def test_a_length_explains_why_it_gets_no_stretch_relief() -> None:
+    """The warp figure is consumed by the explanation, not by the score."""
+    from app.domain.fit.material import describe_allowance
+
+    knit = Fabric(name="Jersey", stretch_pct=0.2, warp_stretch_ratio=0.6, is_knit=True)
+    note = describe_allowance(knit, 0.0, 0.0, ComparisonType.LINEAR)
+
+    assert "60%" in note
+    assert "not counted towards fit" in note
+    assert "as measured" in note
+
+
+def test_a_rigid_fabric_says_so_plainly_for_a_length() -> None:
+    from app.domain.fit.material import describe_allowance
+
+    woven = Fabric(name="Poplin", stretch_pct=0.005)
+    assert "barely stretches" in describe_allowance(woven, 0.0, 0.0, ComparisonType.LINEAR)
+
+
+def test_a_length_is_still_scored_without_any_stretch_allowance() -> None:
+    """The rule this explanation exists to justify must remain in force."""
+    from app.domain.fit.material import stretch_capability_cm
+
+    knit = Fabric(name="Jersey", stretch_pct=0.3, warp_stretch_ratio=0.9, is_knit=True)
+    assert stretch_capability_cm(70.0, knit, ComparisonType.LINEAR) == 0.0
+
+
+def test_no_tension_means_no_ride_up() -> None:
+    from app.domain.bodymodel.deformation import ride_up_cm
+
+    assert ride_up_cm(0.0, 0.15, 0.5, 74.0) == 0.0
+
+
+def test_ride_up_falls_as_the_fabric_gives_more_along_its_length() -> None:
+    """The principle the model states: a fabric that can give lengthwise
+    does not have to steal the length."""
+    from app.domain.bodymodel.deformation import ride_up_cm
+
+    rigid_warp = ride_up_cm(1.0, 0.15, 0.1, 74.0)
+    free_warp = ride_up_cm(1.0, 0.15, 0.9, 74.0)
+    assert rigid_warp > free_warp
+
+    # A fabric that gives equally in both directions steals nothing.
+    assert ride_up_cm(1.0, 0.15, 1.0, 74.0) == pytest.approx(0.0)
+
+
+def test_ride_up_is_bounded_by_the_stretch_actually_used() -> None:
+    from app.domain.bodymodel.deformation import ride_up_cm
+
+    length = 74.0
+    stretch = 0.15
+    assert ride_up_cm(1.0, stretch, 0.0, length) == pytest.approx(length * stretch)
+    assert ride_up_cm(0.5, stretch, 0.0, length) == pytest.approx(length * stretch * 0.5)
+
+
+def test_a_stretch_tee_rides_up_more_than_a_rigid_shirt_in_absolute_terms() -> None:
+    """Counter-intuitive but correct, and worth pinning down.
+
+    Per centimetre stretched, a high warp ratio rides up less. But a jersey
+    stretches far further before reaching the same tension, so the tee that
+    needs pulling down during the day is the stretchy one.
+    """
+    from app.domain.bodymodel.deformation import ride_up_cm
+
+    woven = ride_up_cm(1.0, 0.01, 0.20, 74.0)
+    jersey = ride_up_cm(0.66, 0.14, 0.60, 74.0)
+    assert jersey > woven

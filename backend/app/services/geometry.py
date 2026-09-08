@@ -167,8 +167,21 @@ def dressed_body(
         effective_stretch=garment.fabric.effective_stretch,
         recovery=garment.fabric.recovery,
         stiffness=garment.fabric.stiffness,
+        warp_stretch_ratio=garment.fabric.warp_stretch_ratio,
+        garment_length_cm=spec.body_length_cm or 0.0,
     )
-    deformed = shell.model_copy(update={"torso": torso})
+
+    # Ride-up shortens the garment, so the hem is reported where the fabric
+    # would actually sit rather than where the tape says the garment is long.
+    # The rings themselves are left alone: they are the garment's measured
+    # outlines, and a derived lift must not overwrite a measurement.
+    hem = shell.hem_height_fraction
+    if report.ride_up_cm > 0 and body.height_cm > 0:
+        hem = max(
+            shell.torso.rings[0].height_fraction,
+            hem - report.ride_up_cm / body.height_cm,
+        )
+    deformed = shell.model_copy(update={"torso": torso, "hem_height_fraction": hem})
 
     return DressedBody(
         body=body,

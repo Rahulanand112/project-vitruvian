@@ -13,8 +13,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.domain.bodymodel.construction import Panel, Seam
 from app.domain.bodymodel.deformation import DeformationReport
-from app.domain.bodymodel.garment_shell import SleeveGeometry
+from app.domain.bodymodel.garment_shell import (
+    SleeveContact,
+    SleeveGeometry,
+    sleeve_contacts,
+)
 from app.domain.bodymodel.surface import (
     DEFAULT_ANGLES,
     ClearanceField,
@@ -62,6 +67,9 @@ class SurfaceResponse(BaseModel):
     collar: SurfaceRing | None = None
     sleeves: list[SleeveGeometry] = Field(default_factory=list)
     hem_height_fraction: float | None = None
+    panels: list[Panel] = Field(default_factory=list)
+    seams: list[Seam] = Field(default_factory=list)
+    sleeve_contacts: list[SleeveContact] = Field(default_factory=list)
     clearance: ClearanceField | None = None
     deformation: DeformationReport | None = None
     notes: list[str] = Field(default_factory=list)
@@ -116,6 +124,11 @@ def surface(
         collar=dressed.shell.collar,
         sleeves=list(dressed.shell.sleeves),
         hem_height_fraction=dressed.shell.hem_height_fraction,
+        panels=list(dressed.shell.panels),
+        seams=list(dressed.shell.seams),
+        sleeve_contacts=list(
+            sleeve_contacts(dressed.shell, upper_arm_girth_of(profile))
+        ),
         clearance=dressed.clearance,
         deformation=dressed.deformation,
         notes=list(dressed.shell.notes),

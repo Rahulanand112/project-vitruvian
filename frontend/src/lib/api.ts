@@ -170,3 +170,20 @@ export const crossBrand = (
     profile,
     product_ids: productIds ?? null,
   })
+
+// ---- Validation ----
+
+/**
+ * Aggregate estimate-versus-tape observations.
+ *
+ * Nothing is persisted server-side; the study of record is a file the
+ * researcher keeps. This turns a list of pairs into error figures, and refuses
+ * to call them reportable below five observations of a site.
+ */
+export const summariseValidation = (
+  measurements: T.MeasurementObservation[],
+): Promise<T.ValidationResponse> =>
+  api.post<T.ValidationResponse>('/validation/summarise', {
+    measurements,
+    recommendations: [],
+  })

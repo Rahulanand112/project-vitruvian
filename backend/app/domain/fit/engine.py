@@ -170,7 +170,9 @@ def analyse_size(
                 classification=classify(effective_ease, band),
                 is_critical=band.is_critical,
                 rationale=band.rationale,
-                material_note=describe_allowance(garment.fabric, capability, allowance),
+                material_note=describe_allowance(
+                    garment.fabric, capability, allowance, pairing.comparison
+                ),
             )
         )
 

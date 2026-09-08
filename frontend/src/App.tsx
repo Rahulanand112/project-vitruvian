@@ -13,6 +13,7 @@ import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
 import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
+import { ValidationPanel } from '@/features/validation/ValidationPanel'
 import {
   analyseFit,
   ApiUnreachableError,
@@ -181,6 +182,7 @@ export default function App() {
             )}
             <CrossBrandPanel profile={profile} />
             <GarmentComparisonPanel profile={profile} />
+            <ValidationPanel />
           </div>
 
           {/* 3D view */}
@@ -215,6 +217,7 @@ export default function App() {
                     garmentSurface={surface.data.garment}
                     collar={surface.data.collar}
                     sleeves={surface.data.sleeves}
+                    seams={surface.data.seams}
                     clearance={surface.data.clearance}
                     showGarment={showGarment}
                     showSections={showSections}

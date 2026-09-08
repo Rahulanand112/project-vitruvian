@@ -27,6 +27,7 @@ import math
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.bodymodel.construction import Panel, Seam, build_seams, split_panels
 from app.domain.bodymodel.surface import (
     GARMENT_SHAPE,
     SHOULDER_HEIGHT_FRACTION,
@@ -107,6 +108,8 @@ class GarmentShell(BaseModel):
     sleeves: tuple[SleeveGeometry, ...] = ()
     hem_height_fraction: float
     notes: tuple[str, ...] = ()
+    panels: tuple[Panel, ...] = ()
+    seams: tuple[Seam, ...] = ()
 
     @property
     def has_sleeves(self) -> bool:
@@ -318,6 +321,17 @@ def build_garment_shell(
         sleeves=sleeves,
         hem_height_fraction=hem_height,
         notes=tuple(notes),
+        panels=split_panels(torso),
+        seams=build_seams(
+            torso,
+            collar=collar,
+            sleeve_origins=tuple(
+                (s.side, s.origin_x_cm, s.origin_height_fraction, s.rings[0].points)
+                for s in sleeves
+            ),
+            has_shoulder_measurement=shoulder_ring is not None,
+            has_body_length=spec.body_length_cm is not None,
+        ),
     )
 
 
@@ -414,3 +428,85 @@ def _build_sleeve(
 def sleeve_clearance_cm(sleeve: SleeveGeometry, upper_arm_girth_cm: float) -> float:
     """Radial gap between the sleeve's upper end and the wearer's arm."""
     return (sleeve.upper_girth_cm - upper_arm_girth_cm) / (2.0 * math.pi)
+
+
+class SleeveContact(BaseModel):
+    """Where a sleeve sits against the arm, and how deeply it is set in.
+
+    Two different questions. Whether the sleeve is too narrow for the arm
+    inside it is a fit problem. How far it laps over the torso is *not* a
+    problem at all - that overlap is the armhole, and a set-in sleeve always
+    has one. An earlier version reported any overlap as a fault and duly
+    flagged every size of a well-fitting shirt.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    side: int
+    arm_clearance_cm: float = Field(
+        description="Radial gap between the sleeve and the wearer's upper arm."
+    )
+    grips_arm: bool = Field(description="Whether the sleeve is tighter than the arm.")
+    armhole_overlap_cm: float = Field(
+        default=0.0,
+        ge=0.0,
+        description=(
+            "How far the sleeve laps over the torso at the shoulder. This is the "
+            "armhole join, expected on any set-in sleeve, not a defect."
+        ),
+    )
+    crosses_axis: bool = Field(
+        default=False,
+        description=(
+            "The one genuine construction fault this can detect: the sleeve "
+            "reaches past the body's centre line, so the two sleeves would "
+            "occupy the same space."
+        ),
+    )
+
+
+def sleeve_contacts(
+    shell: GarmentShell,
+    body_upper_arm_girth_cm: float | None,
+) -> tuple[SleeveContact, ...]:
+    """Check each sleeve against the arm inside it and the torso beside it.
+
+    The torso test is lateral rather than a full mesh intersection: both parts
+    are surfaces of revolution about parallel axes, so their relationship at a
+    given height is settled by comparing extents. Calling this general
+    collision detection would overstate what is computed - it answers how far
+    the sleeve laps the body and whether it has crossed the centre line, and
+    nothing else.
+    """
+    if not shell.sleeves:
+        return ()
+
+    contacts: list[SleeveContact] = []
+    for sleeve in shell.sleeves:
+        clearance = (
+            sleeve_clearance_cm(sleeve, body_upper_arm_girth_cm)
+            if body_upper_arm_girth_cm
+            else 0.0
+        )
+
+        # The torso ring at the height the sleeve leaves the body.
+        nearest = min(
+            shell.torso.rings,
+            key=lambda r: abs(r.height_fraction - sleeve.origin_height_fraction),
+        )
+        torso_edge = max(abs(x) for x, _ in nearest.points)
+        sleeve_inner = abs(sleeve.origin_x_cm) - max(abs(x) for x, _ in sleeve.rings[0].points)
+
+        contacts.append(
+            SleeveContact(
+                side=sleeve.side,
+                arm_clearance_cm=clearance,
+                grips_arm=bool(body_upper_arm_girth_cm) and clearance < 0.0,
+                armhole_overlap_cm=max(0.0, torso_edge - sleeve_inner),
+                # Signed: the sleeve's inner edge has passed the body axis.
+                crosses_axis=(sleeve_inner * sleeve.side) < 0.0
+                if sleeve.side > 0
+                else (sleeve_inner * -sleeve.side) < 0.0,
+            )
+        )
+    return tuple(contacts)
