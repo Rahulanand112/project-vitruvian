@@ -121,6 +121,7 @@ export interface Surface {
 export interface ClearanceRing {
   label: string
   origin?: 'measured' | 'derived' | 'interpolated'
+  states?: ContactState[]
   site: BodySite | null
   height_fraction: number
   /** Radial garment-minus-body distance at each angle, in centimetres. */
@@ -146,6 +147,9 @@ export interface SleeveGeometry {
 export interface RingDeformation {
   label: string
   origin: 'measured' | 'derived' | 'interpolated'
+  max_displacement_cm: number
+  tension: number
+  residual_cm: number
   height_fraction: number
   intersected_before: boolean
   intersecting_after: boolean
@@ -164,6 +168,8 @@ export interface DeformationReport {
   rings: RingDeformation[]
   fabric_name: string
   effective_stretch: number
+  recovery: number
+  stiffness: number
 }
 
 export interface SurfaceResponse {
@@ -200,6 +206,12 @@ export interface Fabric {
   composition: string
   stretch_pct: number
   usable_stretch_fraction: number
+  /** Lengthwise stretch as a fraction of the crosswise figure. */
+  warp_stretch_ratio: number
+  /** How completely the fabric returns to shape after stretching. */
+  recovery: number
+  /** Resistance to being pulled into a shape: 0 drapes, 1 holds form. */
+  stiffness: number
   gsm: number | null
   is_knit: boolean
   source_note: string
@@ -287,6 +299,8 @@ export interface ConfidenceBreakdown {
   overall: number
 }
 
+export type ContactState = 'intersecting' | 'contact' | 'close' | 'normal' | 'loose'
+
 export interface RegionClearance {
   label: string
   minimum_cm: number
@@ -294,6 +308,11 @@ export interface RegionClearance {
   maximum_cm: number
   tightest_direction: string
   intersects: boolean
+  state: ContactState
+  tight_fraction: number
+  loose_fraction: number
+  deformed: boolean
+  tension: number
 }
 
 /**

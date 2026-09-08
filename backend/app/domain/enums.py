@@ -157,6 +157,53 @@ class GarmentProvenance(StrEnum):
     SYNTHETIC_DEMO = "synthetic_demo"
     """Constructed for demonstration. Never presented as a real product."""
 
+    @property
+    def tier(self) -> int:
+        """How much a measurement from this source can be relied on.
+
+        3 is a garment someone put a tape around; 0 is a number this project
+        made up for a demonstration. The ordering exists so confidence is
+        computed from the *source* of the data rather than from whether it
+        happens to be present, and so the interface can sort and badge by it.
+        """
+        return _PROVENANCE_TIER[self]
+
+    @property
+    def weight(self) -> float:
+        """Confidence contribution, in [0, 1].
+
+        ``SYNTHETIC_DEMO`` contributes exactly zero. That is why this project
+        honestly reports 0% garment-data confidence on its own seeded
+        catalogue instead of a comfortable-looking number.
+        """
+        return _PROVENANCE_WEIGHT[self]
+
+    @property
+    def is_real_world(self) -> bool:
+        """Whether this describes a garment that exists outside the demo."""
+        return self is not GarmentProvenance.SYNTHETIC_DEMO
+
+
+_PROVENANCE_TIER: dict[GarmentProvenance, int] = {
+    GarmentProvenance.PHYSICALLY_MEASURED: 3,
+    GarmentProvenance.OFFICIAL_SIZE_CHART: 2,
+    GarmentProvenance.USER_ENTERED: 1,
+    GarmentProvenance.SYNTHETIC_DEMO: 0,
+}
+
+_PROVENANCE_WEIGHT: dict[GarmentProvenance, float] = {
+    # A tape on the actual garment is the reference the whole system compares
+    # against, so it is the only source that scores full marks.
+    GarmentProvenance.PHYSICALLY_MEASURED: 1.0,
+    # A published chart describes the pattern, not the garment; cutting and
+    # finishing move real dimensions away from it.
+    GarmentProvenance.OFFICIAL_SIZE_CHART: 0.8,
+    # Someone measured something, but nothing here verified how.
+    GarmentProvenance.USER_ENTERED: 0.4,
+    # Invented for a demonstration. Contributes nothing, by design.
+    GarmentProvenance.SYNTHETIC_DEMO: 0.0,
+}
+
 
 class FitClassification(StrEnum):
     """Qualitative verdict for a single dimension."""

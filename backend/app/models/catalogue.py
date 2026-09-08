@@ -55,6 +55,10 @@ class FabricRow(Base):
 
     stretch_pct: Mapped[float] = mapped_column(Float, default=0.0)
     usable_stretch_fraction: Mapped[float] = mapped_column(Float, default=0.5)
+    # Normalised modelling parameters, not measured physical constants.
+    warp_stretch_ratio: Mapped[float] = mapped_column(Float, default=0.35)
+    recovery: Mapped[float] = mapped_column(Float, default=0.85)
+    stiffness: Mapped[float] = mapped_column(Float, default=0.5)
     gsm: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_knit: Mapped[bool] = mapped_column(default=False)
     source_note: Mapped[str] = mapped_column(String(500), default="")

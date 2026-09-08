@@ -33,6 +33,9 @@ class FabricOut(BaseModel):
     composition: str
     stretch_pct: float
     usable_stretch_fraction: float
+    warp_stretch_ratio: float
+    recovery: float
+    stiffness: float
     gsm: float | None
     is_knit: bool
     source_note: str
@@ -91,6 +94,9 @@ def _to_product_out(row: ProductRow) -> ProductOut:
             composition=row.fabric.composition,
             stretch_pct=row.fabric.stretch_pct,
             usable_stretch_fraction=row.fabric.usable_stretch_fraction,
+            warp_stretch_ratio=row.fabric.warp_stretch_ratio,
+            recovery=row.fabric.recovery,
+            stiffness=row.fabric.stiffness,
             gsm=row.fabric.gsm,
             is_knit=row.fabric.is_knit,
             source_note=row.fabric.source_note,

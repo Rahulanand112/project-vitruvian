@@ -164,32 +164,114 @@ function Sleeve({ sleeve, heightM }: { sleeve: SleeveGeometry; heightM: number }
   )
 }
 
+/**
+ * A limb as a tapered tube through a few radii, rather than one capsule.
+ *
+ * A uniform capsule is the wrong shape for an arm or a leg: both narrow
+ * markedly towards the wrist and ankle, and an arm has an elbow. The radii
+ * come from measurements where measurements exist — the upper-arm girth sets
+ * the bicep, the hip section sets the thigh — and the taper towards the
+ * extremity is a stated proportion, because nothing measures a wrist here.
+ */
+function TaperedLimb({
+  x,
+  topY,
+  length,
+  radii,
+  lean = 0,
+  capTop = true,
+}: {
+  x: number
+  topY: number
+  length: number
+  radii: number[]
+  lean?: number
+  /** False when the limb starts inside the torso, which covers its opening. */
+  capTop?: boolean
+}) {
+  const geometry = useMemo(() => {
+    const segments = 20
+    const positions: number[] = []
+    const indices: number[] = []
+
+    for (let r = 0; r < radii.length; r++) {
+      const t = r / (radii.length - 1)
+      const y = topY - length * t
+      const cx = x + lean * t
+      for (let s = 0; s < segments; s++) {
+        const theta = (2 * Math.PI * s) / segments
+        positions.push(
+          cx + radii[r]! * Math.cos(theta),
+          y,
+          radii[r]! * Math.sin(theta),
+        )
+      }
+    }
+
+    for (let r = 0; r < radii.length - 1; r++) {
+      const base = r * segments
+      const next = (r + 1) * segments
+      for (let s = 0; s < segments; s++) {
+        const s2 = (s + 1) % segments
+        indices.push(base + s, next + s, base + s2)
+        indices.push(base + s2, next + s, next + s2)
+      }
+    }
+
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    return g
+  }, [x, topY, length, radii, lean])
+
+  return (
+    <>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial color={NEUTRAL_BODY} roughness={0.62} />
+      </mesh>
+      {/* Rounded caps so the tube does not end in an open disc. The top cap
+          is skipped where the torso already closes it — drawn there it reads
+          as a ball floating beside the shoulder. */}
+      {capTop && (
+        <mesh position={[x, topY, 0]}>
+          <sphereGeometry args={[radii[0]!, 16, 12]} />
+          <meshStandardMaterial color={NEUTRAL_BODY} roughness={0.62} />
+        </mesh>
+      )}
+      <mesh position={[x + lean, topY - length, 0]}>
+        <sphereGeometry args={[radii[radii.length - 1]!, 16, 12]} />
+        <meshStandardMaterial color={NEUTRAL_BODY} roughness={0.62} />
+      </mesh>
+    </>
+  )
+}
+
 /** Head, arms and legs: context so the torso reads as a body. */
 function Limbs({ model }: { model: BodyModel }) {
   const s = useMemo(() => buildSkeleton(model), [model])
-  const material = <meshStandardMaterial color={NEUTRAL_BODY} roughness={0.62} />
 
-  const arm = (side: 1 | -1) => (
-    <mesh
-      key={`arm-${side}`}
-      position={[
-        side * (s.shoulderHalfSpan + s.upperArmRadius * 0.4),
-        s.shoulderY - s.armLength / 2,
-        0,
-      ]}
-      rotation={[0, 0, side * 0.06]}
-    >
-      <capsuleGeometry args={[s.upperArmRadius, s.armLength * 0.86, 4, 16]} />
-      {material}
-    </mesh>
-  )
-
-  const leg = (side: 1 | -1) => (
-    <mesh key={`leg-${side}`} position={[side * s.hipHalfSpan, s.legLength / 2, 0]}>
-      <capsuleGeometry args={[s.thighRadius, s.legLength * 0.82, 4, 16]} />
-      {material}
-    </mesh>
-  )
+  // Arm: bicep from the measured girth, narrowing through the elbow to the
+  // wrist. The proportions below the bicep are stated assumptions — no
+  // measurement in this system describes a forearm or a wrist.
+  const armRadii = [
+    s.upperArmRadius * 1.02,
+    s.upperArmRadius * 0.92,
+    s.upperArmRadius * 0.8,
+    s.upperArmRadius * 0.78,
+    s.upperArmRadius * 0.66,
+    s.upperArmRadius * 0.52,
+  ]
+  // A leg narrows from thigh to knee, then far less to the ankle. Tapering
+  // smoothly all the way down instead made it read as a spindle.
+  const legRadii = [
+    s.thighRadius * 1.04,
+    s.thighRadius * 0.94,
+    s.thighRadius * 0.74,
+    s.thighRadius * 0.62,
+    s.thighRadius * 0.55,
+    s.thighRadius * 0.5,
+  ]
 
   return (
     <group>
@@ -197,10 +279,33 @@ function Limbs({ model }: { model: BodyModel }) {
         <sphereGeometry args={[s.headRadius, 32, 24]} />
         <meshStandardMaterial color={NEUTRAL_BODY} roughness={0.62} />
       </mesh>
-      {arm(1)}
-      {arm(-1)}
-      {leg(1)}
-      {leg(-1)}
+      {[1, -1].map((side) => (
+        <TaperedLimb
+          key={`arm-${side}`}
+          // Tucked slightly inside the shoulder line and started above it,
+          // so the open top of the tube is hidden inside the shoulder mass.
+          // Sitting it outside and below left a visible flat cut at the
+          // armhole; capping it instead put a ball beside the shoulder.
+          x={side * (s.shoulderHalfSpan - s.upperArmRadius * 0.18)}
+          topY={s.shoulderY + s.upperArmRadius * 0.35}
+          length={s.armLength + s.upperArmRadius * 0.35}
+          radii={armRadii}
+          lean={side * s.upperArmRadius * 0.5}
+          capTop={false}
+        />
+      ))}
+      {[1, -1].map((side) => (
+        <TaperedLimb
+          key={`leg-${side}`}
+          x={side * s.hipHalfSpan}
+          // Overlapped into the hip for the same reason as the arms.
+          topY={s.legLength + s.thighRadius * 0.8}
+          length={s.legLength + s.thighRadius * 0.8}
+          radii={legRadii}
+          lean={-side * s.hipHalfSpan * 0.1}
+          capTop={false}
+        />
+      ))}
     </group>
   )
 }

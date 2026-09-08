@@ -9,7 +9,6 @@
     "design_intent": "The three woven brands deliberately disagree about what a size label means, so that cross-brand translation has something real to translate. Meridian is the reference; Northfield is cut roughly one size narrower; Kestrel is cut roughly one size fuller.",
     "units": "centimetres, measured flat"
   },
-
   "fabrics": [
     {
       "name": "Cotton oxford",
@@ -18,7 +17,10 @@
       "usable_stretch_fraction": 0.5,
       "gsm": 140.0,
       "is_knit": false,
-      "source_note": "Project default for a rigid woven. Stretch figure is a modelling assumption, not a measured fabric property."
+      "source_note": "Project default for a rigid woven. Stretch figures are normalised modelling parameters, not measured fabric properties: a plain weave gives a little across the weft and very little along the warp, holds its shape well, and is crisp.",
+      "warp_stretch_ratio": 0.2,
+      "recovery": 0.92,
+      "stiffness": 0.78
     },
     {
       "name": "Cotton poplin",
@@ -27,7 +29,10 @@
       "usable_stretch_fraction": 0.5,
       "gsm": 120.0,
       "is_knit": false,
-      "source_note": "Project default for a rigid woven."
+      "source_note": "Project default for a rigid woven, crisper and lighter than the oxford. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.2,
+      "recovery": 0.93,
+      "stiffness": 0.85
     },
     {
       "name": "Cotton-elastane twill",
@@ -36,7 +41,10 @@
       "usable_stretch_fraction": 0.5,
       "gsm": 165.0,
       "is_knit": false,
-      "source_note": "Project default for a woven with a small elastane content."
+      "source_note": "Project default for a woven with a small elastane content. The elastane lifts weft stretch and recovery over a plain woven but the warp stays comparatively stable. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.3,
+      "recovery": 0.88,
+      "stiffness": 0.6
     },
     {
       "name": "Cotton jersey",
@@ -45,7 +53,10 @@
       "usable_stretch_fraction": 0.5,
       "gsm": 180.0,
       "is_knit": true,
-      "source_note": "Project default for a plain knit."
+      "source_note": "Project default for a plain knit. Knitted loops stretch in both directions, so the warp ratio is far higher than any woven, and undyed cotton jersey recovers least of the five - it is the fabric that bags at the elbows. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.55,
+      "recovery": 0.72,
+      "stiffness": 0.25
     },
     {
       "name": "Cotton-elastane jersey",
@@ -54,10 +65,12 @@
       "usable_stretch_fraction": 0.5,
       "gsm": 190.0,
       "is_knit": true,
-      "source_note": "Project default for a stretch knit."
+      "source_note": "Project default for a stretch knit. Stretches most and recovers nearly fully, which is what elastane is for. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.6,
+      "recovery": 0.9,
+      "stiffness": 0.2
     }
   ],
-
   "brands": [
     {
       "name": "Meridian",
@@ -71,14 +84,62 @@
           "fabric": "Cotton oxford",
           "description": "Regular-fit button-down in a rigid woven.",
           "sizes": [
-            { "label": "S", "sort_order": 1, "barcode": "8901234500011",
-              "measurements": { "chest_width": 52.0, "waist_width": 49.0, "hem_width": 51.0, "shoulder_width": 43.0, "sleeve_length": 60.0, "body_length": 70.0, "neck_width": 19.0 } },
-            { "label": "M", "sort_order": 2, "barcode": "8901234500028",
-              "measurements": { "chest_width": 55.0, "waist_width": 52.0, "hem_width": 54.0, "shoulder_width": 44.5, "sleeve_length": 61.5, "body_length": 73.0, "neck_width": 20.0 } },
-            { "label": "L", "sort_order": 3, "barcode": "8901234500035",
-              "measurements": { "chest_width": 58.0, "waist_width": 55.0, "hem_width": 57.0, "shoulder_width": 46.5, "sleeve_length": 63.0, "body_length": 76.0, "neck_width": 20.5 } },
-            { "label": "XL", "sort_order": 4, "barcode": "8901234500042",
-              "measurements": { "chest_width": 61.0, "waist_width": 58.0, "hem_width": 60.0, "shoulder_width": 48.5, "sleeve_length": 64.5, "body_length": 79.0, "neck_width": 21.5 } }
+            {
+              "label": "S",
+              "sort_order": 1,
+              "barcode": "8901234500011",
+              "measurements": {
+                "chest_width": 52.0,
+                "waist_width": 49.0,
+                "hem_width": 51.0,
+                "shoulder_width": 43.0,
+                "sleeve_length": 60.0,
+                "body_length": 70.0,
+                "neck_width": 19.0
+              }
+            },
+            {
+              "label": "M",
+              "sort_order": 2,
+              "barcode": "8901234500028",
+              "measurements": {
+                "chest_width": 55.0,
+                "waist_width": 52.0,
+                "hem_width": 54.0,
+                "shoulder_width": 44.5,
+                "sleeve_length": 61.5,
+                "body_length": 73.0,
+                "neck_width": 20.0
+              }
+            },
+            {
+              "label": "L",
+              "sort_order": 3,
+              "barcode": "8901234500035",
+              "measurements": {
+                "chest_width": 58.0,
+                "waist_width": 55.0,
+                "hem_width": 57.0,
+                "shoulder_width": 46.5,
+                "sleeve_length": 63.0,
+                "body_length": 76.0,
+                "neck_width": 20.5
+              }
+            },
+            {
+              "label": "XL",
+              "sort_order": 4,
+              "barcode": "8901234500042",
+              "measurements": {
+                "chest_width": 61.0,
+                "waist_width": 58.0,
+                "hem_width": 60.0,
+                "shoulder_width": 48.5,
+                "sleeve_length": 64.5,
+                "body_length": 79.0,
+                "neck_width": 21.5
+              }
+            }
           ]
         },
         {
@@ -88,17 +149,52 @@
           "fabric": "Cotton-elastane twill",
           "description": "Same block as the Oxford, cut in a fabric with a little give.",
           "sizes": [
-            { "label": "M", "sort_order": 2, "barcode": "8901234500059",
-              "measurements": { "chest_width": 54.0, "waist_width": 51.0, "hem_width": 53.0, "shoulder_width": 44.5, "sleeve_length": 61.5, "body_length": 73.0, "neck_width": 20.0 } },
-            { "label": "L", "sort_order": 3, "barcode": "8901234500066",
-              "measurements": { "chest_width": 57.0, "waist_width": 54.0, "hem_width": 56.0, "shoulder_width": 46.5, "sleeve_length": 63.0, "body_length": 76.0, "neck_width": 20.5 } },
-            { "label": "XL", "sort_order": 4, "barcode": "8901234500073",
-              "measurements": { "chest_width": 60.0, "waist_width": 57.0, "hem_width": 59.0, "shoulder_width": 48.5, "sleeve_length": 64.5, "body_length": 79.0, "neck_width": 21.5 } }
+            {
+              "label": "M",
+              "sort_order": 2,
+              "barcode": "8901234500059",
+              "measurements": {
+                "chest_width": 54.0,
+                "waist_width": 51.0,
+                "hem_width": 53.0,
+                "shoulder_width": 44.5,
+                "sleeve_length": 61.5,
+                "body_length": 73.0,
+                "neck_width": 20.0
+              }
+            },
+            {
+              "label": "L",
+              "sort_order": 3,
+              "barcode": "8901234500066",
+              "measurements": {
+                "chest_width": 57.0,
+                "waist_width": 54.0,
+                "hem_width": 56.0,
+                "shoulder_width": 46.5,
+                "sleeve_length": 63.0,
+                "body_length": 76.0,
+                "neck_width": 20.5
+              }
+            },
+            {
+              "label": "XL",
+              "sort_order": 4,
+              "barcode": "8901234500073",
+              "measurements": {
+                "chest_width": 60.0,
+                "waist_width": 57.0,
+                "hem_width": 59.0,
+                "shoulder_width": 48.5,
+                "sleeve_length": 64.5,
+                "body_length": 79.0,
+                "neck_width": 21.5
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "Northfield",
       "size_system": "alpha",
@@ -111,21 +207,80 @@
           "fabric": "Cotton poplin",
           "description": "Slim-cut poplin shirt.",
           "sizes": [
-            { "label": "S", "sort_order": 1, "barcode": "8907654300014",
-              "measurements": { "chest_width": 49.0, "waist_width": 46.0, "hem_width": 48.0, "shoulder_width": 41.0, "sleeve_length": 58.5, "body_length": 68.0, "neck_width": 18.5 } },
-            { "label": "M", "sort_order": 2, "barcode": "8907654300021",
-              "measurements": { "chest_width": 52.0, "waist_width": 49.0, "hem_width": 51.0, "shoulder_width": 43.0, "sleeve_length": 60.0, "body_length": 71.0, "neck_width": 19.5 } },
-            { "label": "L", "sort_order": 3, "barcode": "8907654300038",
-              "measurements": { "chest_width": 55.0, "waist_width": 52.0, "hem_width": 54.0, "shoulder_width": 44.5, "sleeve_length": 61.5, "body_length": 74.0, "neck_width": 20.0 } },
-            { "label": "XL", "sort_order": 4, "barcode": "8907654300045",
-              "measurements": { "chest_width": 58.0, "waist_width": 55.0, "hem_width": 57.0, "shoulder_width": 46.5, "sleeve_length": 63.0, "body_length": 77.0, "neck_width": 20.5 } },
-            { "label": "XXL", "sort_order": 5, "barcode": "8907654300052",
-              "measurements": { "chest_width": 61.0, "waist_width": 58.0, "hem_width": 60.0, "shoulder_width": 48.5, "sleeve_length": 64.5, "body_length": 80.0, "neck_width": 21.0 } }
+            {
+              "label": "S",
+              "sort_order": 1,
+              "barcode": "8907654300014",
+              "measurements": {
+                "chest_width": 49.0,
+                "waist_width": 46.0,
+                "hem_width": 48.0,
+                "shoulder_width": 41.0,
+                "sleeve_length": 58.5,
+                "body_length": 68.0,
+                "neck_width": 18.5
+              }
+            },
+            {
+              "label": "M",
+              "sort_order": 2,
+              "barcode": "8907654300021",
+              "measurements": {
+                "chest_width": 52.0,
+                "waist_width": 49.0,
+                "hem_width": 51.0,
+                "shoulder_width": 43.0,
+                "sleeve_length": 60.0,
+                "body_length": 71.0,
+                "neck_width": 19.5
+              }
+            },
+            {
+              "label": "L",
+              "sort_order": 3,
+              "barcode": "8907654300038",
+              "measurements": {
+                "chest_width": 55.0,
+                "waist_width": 52.0,
+                "hem_width": 54.0,
+                "shoulder_width": 44.5,
+                "sleeve_length": 61.5,
+                "body_length": 74.0,
+                "neck_width": 20.0
+              }
+            },
+            {
+              "label": "XL",
+              "sort_order": 4,
+              "barcode": "8907654300045",
+              "measurements": {
+                "chest_width": 58.0,
+                "waist_width": 55.0,
+                "hem_width": 57.0,
+                "shoulder_width": 46.5,
+                "sleeve_length": 63.0,
+                "body_length": 77.0,
+                "neck_width": 20.5
+              }
+            },
+            {
+              "label": "XXL",
+              "sort_order": 5,
+              "barcode": "8907654300052",
+              "measurements": {
+                "chest_width": 61.0,
+                "waist_width": 58.0,
+                "hem_width": 60.0,
+                "shoulder_width": 48.5,
+                "sleeve_length": 64.5,
+                "body_length": 80.0,
+                "neck_width": 21.0
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "Kestrel",
       "size_system": "alpha",
@@ -138,19 +293,66 @@
           "fabric": "Cotton oxford",
           "description": "Deliberately roomy cut.",
           "sizes": [
-            { "label": "S", "sort_order": 1, "barcode": "8905555100017",
-              "measurements": { "chest_width": 55.0, "waist_width": 53.0, "hem_width": 55.0, "shoulder_width": 45.0, "sleeve_length": 61.0, "body_length": 72.0, "neck_width": 20.0 } },
-            { "label": "M", "sort_order": 2, "barcode": "8905555100024",
-              "measurements": { "chest_width": 58.0, "waist_width": 56.0, "hem_width": 58.0, "shoulder_width": 46.5, "sleeve_length": 62.5, "body_length": 75.0, "neck_width": 20.5 } },
-            { "label": "L", "sort_order": 3, "barcode": "8905555100031",
-              "measurements": { "chest_width": 61.5, "waist_width": 59.0, "hem_width": 61.0, "shoulder_width": 48.5, "sleeve_length": 64.0, "body_length": 78.0, "neck_width": 21.5 } },
-            { "label": "XL", "sort_order": 4, "barcode": "8905555100048",
-              "measurements": { "chest_width": 65.0, "waist_width": 62.0, "hem_width": 64.0, "shoulder_width": 50.5, "sleeve_length": 65.5, "body_length": 81.0, "neck_width": 22.0 } }
+            {
+              "label": "S",
+              "sort_order": 1,
+              "barcode": "8905555100017",
+              "measurements": {
+                "chest_width": 55.0,
+                "waist_width": 53.0,
+                "hem_width": 55.0,
+                "shoulder_width": 45.0,
+                "sleeve_length": 61.0,
+                "body_length": 72.0,
+                "neck_width": 20.0
+              }
+            },
+            {
+              "label": "M",
+              "sort_order": 2,
+              "barcode": "8905555100024",
+              "measurements": {
+                "chest_width": 58.0,
+                "waist_width": 56.0,
+                "hem_width": 58.0,
+                "shoulder_width": 46.5,
+                "sleeve_length": 62.5,
+                "body_length": 75.0,
+                "neck_width": 20.5
+              }
+            },
+            {
+              "label": "L",
+              "sort_order": 3,
+              "barcode": "8905555100031",
+              "measurements": {
+                "chest_width": 61.5,
+                "waist_width": 59.0,
+                "hem_width": 61.0,
+                "shoulder_width": 48.5,
+                "sleeve_length": 64.0,
+                "body_length": 78.0,
+                "neck_width": 21.5
+              }
+            },
+            {
+              "label": "XL",
+              "sort_order": 4,
+              "barcode": "8905555100048",
+              "measurements": {
+                "chest_width": 65.0,
+                "waist_width": 62.0,
+                "hem_width": 64.0,
+                "shoulder_width": 50.5,
+                "sleeve_length": 65.5,
+                "body_length": 81.0,
+                "neck_width": 22.0
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "Aria",
       "size_system": "alpha",
@@ -163,14 +365,58 @@
           "fabric": "Cotton jersey",
           "description": "Plain short-sleeve jersey tee.",
           "sizes": [
-            { "label": "S", "sort_order": 1, "barcode": "8903333200010",
-              "measurements": { "chest_width": 49.0, "waist_width": 47.0, "hem_width": 48.0, "shoulder_width": 43.5, "body_length": 69.0, "cuff_width": 17.5 } },
-            { "label": "M", "sort_order": 2, "barcode": "8903333200027",
-              "measurements": { "chest_width": 52.0, "waist_width": 50.0, "hem_width": 51.0, "shoulder_width": 45.5, "body_length": 72.0, "cuff_width": 19.0 } },
-            { "label": "L", "sort_order": 3, "barcode": "8903333200034",
-              "measurements": { "chest_width": 55.0, "waist_width": 53.0, "hem_width": 54.0, "shoulder_width": 47.0, "body_length": 75.0, "cuff_width": 20.5 } },
-            { "label": "XL", "sort_order": 4, "barcode": "8903333200041",
-              "measurements": { "chest_width": 58.0, "waist_width": 56.0, "hem_width": 57.0, "shoulder_width": 48.5, "body_length": 78.0, "cuff_width": 21.5 } }
+            {
+              "label": "S",
+              "sort_order": 1,
+              "barcode": "8903333200010",
+              "measurements": {
+                "chest_width": 49.0,
+                "waist_width": 47.0,
+                "hem_width": 48.0,
+                "shoulder_width": 43.5,
+                "body_length": 69.0,
+                "cuff_width": 17.5
+              }
+            },
+            {
+              "label": "M",
+              "sort_order": 2,
+              "barcode": "8903333200027",
+              "measurements": {
+                "chest_width": 52.0,
+                "waist_width": 50.0,
+                "hem_width": 51.0,
+                "shoulder_width": 45.5,
+                "body_length": 72.0,
+                "cuff_width": 19.0
+              }
+            },
+            {
+              "label": "L",
+              "sort_order": 3,
+              "barcode": "8903333200034",
+              "measurements": {
+                "chest_width": 55.0,
+                "waist_width": 53.0,
+                "hem_width": 54.0,
+                "shoulder_width": 47.0,
+                "body_length": 75.0,
+                "cuff_width": 20.5
+              }
+            },
+            {
+              "label": "XL",
+              "sort_order": 4,
+              "barcode": "8903333200041",
+              "measurements": {
+                "chest_width": 58.0,
+                "waist_width": 56.0,
+                "hem_width": 57.0,
+                "shoulder_width": 48.5,
+                "body_length": 78.0,
+                "cuff_width": 21.5
+              }
+            }
           ]
         },
         {
@@ -180,12 +426,45 @@
           "fabric": "Cotton-elastane jersey",
           "description": "Close-cut tee relying on fabric stretch rather than ease.",
           "sizes": [
-            { "label": "M", "sort_order": 2, "barcode": "8903333200058",
-              "measurements": { "chest_width": 49.0, "waist_width": 47.0, "hem_width": 48.0, "shoulder_width": 44.5, "body_length": 71.0, "cuff_width": 17.0 } },
-            { "label": "L", "sort_order": 3, "barcode": "8903333200065",
-              "measurements": { "chest_width": 52.0, "waist_width": 50.0, "hem_width": 51.0, "shoulder_width": 46.0, "body_length": 74.0, "cuff_width": 18.5 } },
-            { "label": "XL", "sort_order": 4, "barcode": "8903333200072",
-              "measurements": { "chest_width": 55.0, "waist_width": 53.0, "hem_width": 54.0, "shoulder_width": 47.5, "body_length": 77.0, "cuff_width": 20.0 } }
+            {
+              "label": "M",
+              "sort_order": 2,
+              "barcode": "8903333200058",
+              "measurements": {
+                "chest_width": 49.0,
+                "waist_width": 47.0,
+                "hem_width": 48.0,
+                "shoulder_width": 44.5,
+                "body_length": 71.0,
+                "cuff_width": 17.0
+              }
+            },
+            {
+              "label": "L",
+              "sort_order": 3,
+              "barcode": "8903333200065",
+              "measurements": {
+                "chest_width": 52.0,
+                "waist_width": 50.0,
+                "hem_width": 51.0,
+                "shoulder_width": 46.0,
+                "body_length": 74.0,
+                "cuff_width": 18.5
+              }
+            },
+            {
+              "label": "XL",
+              "sort_order": 4,
+              "barcode": "8903333200072",
+              "measurements": {
+                "chest_width": 55.0,
+                "waist_width": 53.0,
+                "hem_width": 54.0,
+                "shoulder_width": 47.5,
+                "body_length": 77.0,
+                "cuff_width": 20.0
+              }
+            }
           ]
         }
       ]

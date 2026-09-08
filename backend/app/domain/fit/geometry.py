@@ -14,12 +14,22 @@ from __future__ import annotations
 
 import math
 
-from app.domain.bodymodel.surface import ClearanceField, ClearanceRing
+from app.domain.bodymodel.deformation import DeformationReport, RingDeformation
+from app.domain.bodymodel.surface import ClearanceField, ClearanceRing, ContactState
 from app.domain.fit.trace import ClearanceSummary, RegionClearance
 
 # Where each angle sits on the body. The outline sampler places +z forward and
 # +x to the wearer's left (theta = 2*pi*i/angles, x = cos, z = sin), so the
 # cardinal directions fall at quarter turns.
+_TIGHT_STATES = frozenset(
+    {
+        ContactState.INTERSECTING.value,
+        ContactState.CONTACT.value,
+        ContactState.CLOSE.value,
+    }
+)
+"""States that count as the garment being felt at that point."""
+
 _DIRECTIONS: tuple[tuple[float, str], ...] = (
     (0.0, "the wearer's left side"),
     (0.5 * math.pi, "the front"),
@@ -42,9 +52,22 @@ def direction_at(index: int, angles: int) -> str:
     return min(_DIRECTIONS, key=lambda d: separation(d[0]))[1]
 
 
-def summarise_ring(ring: ClearanceRing, angles: int) -> RegionClearance:
-    """Reduce one level's clearances to the figures a report can carry."""
+def summarise_ring(
+    ring: ClearanceRing,
+    angles: int,
+    deformation: RingDeformation | None = None,
+) -> RegionClearance:
+    """Reduce one level's clearances to the figures a report can carry.
+
+    ``deformation`` is the record for this same level, when the fabric had to
+    stretch onto the body here. It is carried through rather than recomputed
+    so the region's account of itself and the geometry agree.
+    """
     tightest_index = min(range(len(ring.clearances_cm)), key=lambda i: ring.clearances_cm[i])
+    states = ring.states
+    tight = sum(1 for s in states if s in _TIGHT_STATES)
+    loose = sum(1 for s in states if s == ContactState.LOOSE.value)
+
     return RegionClearance(
         label=ring.label,
         minimum_cm=ring.minimum_cm,
@@ -52,10 +75,17 @@ def summarise_ring(ring: ClearanceRing, angles: int) -> RegionClearance:
         maximum_cm=ring.maximum_cm,
         tightest_direction=direction_at(tightest_index, angles),
         intersects=ring.intersects,
+        state=ring.dominant_state,
+        tight_fraction=tight / len(states),
+        loose_fraction=loose / len(states),
+        deformed=bool(deformation and deformation.stretch_used_cm > 1e-6),
+        tension=deformation.tension if deformation else 0.0,
     )
 
 
-def summarise_clearance(field: ClearanceField) -> ClearanceSummary:
+def summarise_clearance(
+    field: ClearanceField, deformation: DeformationReport | None = None
+) -> ClearanceSummary:
     """Reduce a full clearance field to a per-level summary.
 
     Measured and derived levels are reported; interpolated ones are not. The
@@ -68,7 +98,12 @@ def summarise_clearance(field: ClearanceField) -> ClearanceSummary:
     be tight, and the shoulder in particular is where a shirt fails first.
     """
     measured = [ring for ring in field.rings if ring.origin in ("measured", "derived")]
-    regions = tuple(summarise_ring(ring, field.angles) for ring in measured)
+    by_label = (
+        {r.label: r for r in deformation.rings} if deformation is not None else {}
+    )
+    regions = tuple(
+        summarise_ring(ring, field.angles, by_label.get(ring.label)) for ring in measured
+    )
 
     tightest = min(regions, key=lambda r: r.minimum_cm) if regions else None
     return ClearanceSummary(

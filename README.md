@@ -130,6 +130,7 @@ Silicon.
 | [BODY_SURFACE.md](docs/BODY_SURFACE.md) | Superelliptical sections, the garment shell, the clearance field, rendering |
 | [SMPL_INVESTIGATION.md](docs/SMPL_INVESTIGATION.md) | Whether to adopt SMPL-X: licensing, compute, and why the answer is no |
 | [ADVANCEMENT_REPORT.md](docs/ADVANCEMENT_REPORT.md) | The 3D upgrade: what changed, defects fixed, tests, benchmarks, next steps |
+| [VALIDATION.md](docs/VALIDATION.md) | How accuracy would be measured, and why no figure is quoted yet |
 | [NOVELTY.md](docs/NOVELTY.md) | What is and is not claimed, comparison with existing systems, references |
 | [LIMITATIONS.md](docs/LIMITATIONS.md) | What is unvalidated, unvalidated constants, scope, future work |
 | [GARMENT_MEASUREMENT_PROTOCOL.md](docs/GARMENT_MEASUREMENT_PROTOCOL.md) | How to tape-measure a real shirt into the catalogue |

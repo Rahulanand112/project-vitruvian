@@ -165,6 +165,8 @@ def dressed_body(
         stretch_budget_for=budget,
         fabric_name=garment.fabric.name,
         effective_stretch=garment.fabric.effective_stretch,
+        recovery=garment.fabric.recovery,
+        stiffness=garment.fabric.stiffness,
     )
     deformed = shell.model_copy(update={"torso": torso})
 
@@ -198,7 +200,7 @@ def clearance_lookup(
         )
         if dressed is None:
             return None
-        return summarise_clearance(dressed.clearance)
+        return summarise_clearance(dressed.clearance, dressed.deformation)
 
     return lookup
 

@@ -96,6 +96,25 @@ class RingDeformation(BaseModel):
     girth_before_cm: float
     girth_after_cm: float
     angles_moved: int
+    max_displacement_cm: float = Field(
+        default=0.0, description="Furthest any single point on this ring travelled."
+    )
+    tension: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Share of the fabric's available give this level consumed. 1.0 means "
+            "the fabric is at the limit the model allows and still may not clear."
+        ),
+    )
+    residual_cm: float = Field(
+        default=0.0,
+        description=(
+            "Girth the fabric would not give back, from its recovery figure. "
+            "Reported, never scored."
+        ),
+    )
 
 
 class DeformationReport(BaseModel):
@@ -106,6 +125,8 @@ class DeformationReport(BaseModel):
     rings: tuple[RingDeformation, ...] = ()
     fabric_name: str = ""
     effective_stretch: float = 0.0
+    recovery: float = 1.0
+    stiffness: float = 0.5
 
     @property
     def any_deformation(self) -> bool:
@@ -114,6 +135,24 @@ class DeformationReport(BaseModel):
     @property
     def total_stretch_used_cm(self) -> float:
         return sum(r.stretch_used_cm for r in self.rings)
+
+    @property
+    def peak_tension(self) -> float:
+        return max((r.tension for r in self.rings), default=0.0)
+
+    @property
+    def total_residual_cm(self) -> float:
+        """Girth this fabric would not fully give back after being worn."""
+        return sum(r.residual_cm for r in self.rings)
+
+    @property
+    def strained_levels(self) -> tuple[str, ...]:
+        """Named levels working at or near the fabric's limit."""
+        return tuple(
+            r.label
+            for r in self.rings
+            if r.tension >= 0.85 and r.origin != "interpolated"
+        )
 
     @property
     def still_intersecting(self) -> tuple[str, ...]:
@@ -137,6 +176,8 @@ def deform_garment_to_body(
     stretch_budget_for: StretchBudget,
     fabric_name: str = "",
     effective_stretch: float = 0.0,
+    recovery: float = 1.0,
+    stiffness: float = 0.5,
 ) -> tuple[Surface, DeformationReport]:
     """Push the garment out of the body, as far as its fabric allows.
 
@@ -158,9 +199,15 @@ def deform_garment_to_body(
         body_radii = reference.radii
         garment_radii = ring.radii
 
-        deficits = [
+        raw_deficits = [
             max(0.0, b + CONTACT_GAP_CM - g) for b, g in zip(body_radii, garment_radii, strict=True)
         ]
+        # A stiff fabric will not follow a sharp change in the body's outline;
+        # it bridges across it. A soft one conforms closely. Smoothing the
+        # deficit profile around the ring by an amount set by `stiffness` is
+        # what makes a crisp poplin sit differently from a soft jersey at the
+        # same measurements, rather than both shrink-wrapping identically.
+        deficits = _relax(raw_deficits, stiffness)
         if not any(d > 1e-9 for d in deficits):
             deformed.append(ring)
             reports.append(
@@ -175,6 +222,9 @@ def deform_garment_to_body(
                     girth_before_cm=ring.girth_cm,
                     girth_after_cm=ring.girth_cm,
                     angles_moved=0,
+                    max_displacement_cm=0.0,
+                    tension=0.0,
+                    residual_cm=0.0,
                 )
             )
             continue
@@ -195,8 +245,22 @@ def deform_garment_to_body(
             # Bisect for the largest share the budget covers. Perimeter grows
             # monotonically with the share, so this converges cleanly and
             # lands under the bound rather than over it.
+            #
+            # Seeded with the linear estimate: growth is very nearly
+            # proportional to the share, so the first bracket is already close
+            # and twelve halvings then leave the share accurate to about one
+            # part in four thousand - far finer than a centimetre of fabric.
+            # The seed and the iteration count together cost roughly a third
+            # of what a cold 24-step bisection did, on a path that runs once
+            # per ring per size.
+            guess = min(1.0, max(0.0, budget / full_growth)) if full_growth > 0 else 0.0
             low, high = 0.0, 1.0
-            for _ in range(24):
+            if polygon_perimeter(_push(ring.points, deficits, guess)) - ring.girth_cm <= budget:
+                low = guess
+            else:
+                high = guess
+
+            for _ in range(12):
                 mid = (low + high) / 2.0
                 if polygon_perimeter(_push(ring.points, deficits, mid)) - ring.girth_cm <= budget:
                     low = mid
@@ -207,6 +271,10 @@ def deform_garment_to_body(
         after_radii = [math.hypot(x, z) for x, z in moved]
         still = any(a < b - 1e-6 for a, b in zip(after_radii, body_radii, strict=True))
         girth_after = polygon_perimeter(moved)
+        used = max(0.0, girth_after - ring.girth_cm)
+        displacement = max(
+            (a - g for a, g in zip(after_radii, garment_radii, strict=True)), default=0.0
+        )
 
         xs = [p[0] for p in moved]
         zs = [p[1] for p in moved]
@@ -228,10 +296,13 @@ def deform_garment_to_body(
                 intersected_before=True,
                 intersecting_after=still,
                 stretch_budget_cm=budget,
-                stretch_used_cm=max(0.0, girth_after - ring.girth_cm),
+                stretch_used_cm=used,
                 girth_before_cm=ring.girth_cm,
                 girth_after_cm=girth_after,
                 angles_moved=sum(1 for d in deficits if d > 1e-9),
+                max_displacement_cm=displacement,
+                tension=min(1.0, used / budget) if budget > 1e-9 else 1.0,
+                residual_cm=used * (1.0 - recovery),
             )
         )
 
@@ -241,6 +312,8 @@ def deform_garment_to_body(
             rings=tuple(reports),
             fabric_name=fabric_name,
             effective_stretch=effective_stretch,
+            recovery=recovery,
+            stiffness=stiffness,
         ),
     )
 
@@ -264,3 +337,41 @@ def _push(
         scale = 1.0 + (deficit * share) / radius
         moved.append((x * scale, z * scale))
     return moved
+
+
+def _relax(deficits: list[float], stiffness: float) -> list[float]:
+    """Smooth a ring's deficit profile according to how stiff the fabric is.
+
+    A soft jersey follows the body closely, so its deficits are used almost as
+    measured. A crisp poplin spans local hollows instead of dipping into them,
+    so its profile is blurred around the ring and it ends up sitting further
+    off the body at the tight spots and closer at the slack ones.
+
+    Implemented as a circular moving average whose width grows with
+    ``stiffness``. That is a geometric analogy for bending resistance, not a
+    bending model: no stiffness modulus exists here and none is implied.
+    """
+    count = len(deficits)
+    if count < 3 or stiffness <= 0.0:
+        return list(deficits)
+
+    # Up to about a fifth of the ring at maximum stiffness.
+    half = max(1, round(stiffness * count * 0.10))
+    if half * 2 + 1 >= count:
+        mean = sum(deficits) / count
+        return [mean] * count
+
+    relaxed: list[float] = []
+    window = half * 2 + 1
+    for index in range(count):
+        total = 0.0
+        for offset in range(-half, half + 1):
+            total += deficits[(index + offset) % count]
+        relaxed.append(total / window)
+
+    # Stiffness blends towards the smoothed profile rather than replacing it,
+    # so a fabric is never smoothed further than its stiffness warrants.
+    return [
+        raw + (smooth - raw) * stiffness
+        for raw, smooth in zip(deficits, relaxed, strict=True)
+    ]

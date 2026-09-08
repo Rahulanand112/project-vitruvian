@@ -1,7 +1,10 @@
 import { FitBadge, ProvenanceBadge } from '@/components/ui/Badge'
 import { Panel } from '@/components/ui/Panel'
 import { cn } from '@/lib/cn'
-import { clearanceColour } from '@/features/body3d/surfaceGeometry'
+import {
+  CONTACT_STATES,
+  contactStateColour,
+} from '@/features/body3d/surfaceGeometry'
 import type {
   DeformationReport,
   FitDimensionResult,
@@ -183,6 +186,14 @@ function DeformationSection({ report }: { report: DeformationReport | null }) {
           {joinLevels(stuck.map((r) => r.label))}.
         </p>
       )}
+
+      {report.recovery < 0.85 && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+          This fabric recovers about {(report.recovery * 100).toFixed(0)}% of what it
+          stretches, so a garment worn at this tension is likely to stay slightly
+          stretched rather than return to its measured size.
+        </p>
+      )}
     </div>
   )
 }
@@ -203,24 +214,47 @@ function ClearanceSection({ result }: { result: SizeFitResult }) {
       </div>
 
       <div className="space-y-1.5">
-        {clearance.regions.map((region) => (
-          <div key={region.label} className="flex items-baseline gap-2.5 text-xs">
+        {clearance.regions.map((region) => {
+          const state = CONTACT_STATES.find((s) => s.state === region.state)
+          return (
+            <div key={region.label} className="flex items-baseline gap-2.5 text-xs">
+              <span
+                aria-hidden
+                className="mt-0.5 size-2 shrink-0 rounded-full"
+                style={{ background: `#${contactStateColour(region.state).getHexString()}` }}
+              />
+              <span className="w-16 shrink-0 text-ink">{region.label}</span>
+              <span className="tnum w-16 shrink-0 font-mono text-ink-muted">
+                {region.minimum_cm.toFixed(1)} cm
+              </span>
+              <span className="w-28 shrink-0 text-ink-muted">{state?.label ?? region.state}</span>
+              <span className="leading-relaxed text-ink-faint">
+                narrowest at {region.tightest_direction}
+                {region.tight_fraction > 0.02 && (
+                  <span> &middot; {(region.tight_fraction * 100).toFixed(0)}% of the way round</span>
+                )}
+                {region.deformed && (
+                  <span className="text-ink-muted"> &middot; fabric stretched here</span>
+                )}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* One legend for the whole system: the 3D surface, these rows and the
+          written report all use these colours at these distances. */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {CONTACT_STATES.map((s) => (
+          <span key={s.state} className="flex items-center gap-1 text-[10px] text-ink-faint">
             <span
               aria-hidden
-              className="mt-0.5 size-2 shrink-0 rounded-full"
-              style={{ background: `#${clearanceColour(region.minimum_cm).getHexString()}` }}
+              className="size-1.5 rounded-full"
+              style={{ background: `#${s.colour.getHexString()}` }}
             />
-            <span className="w-12 shrink-0 text-ink">{region.label}</span>
-            <span className="tnum w-16 shrink-0 font-mono text-ink-muted">
-              {region.minimum_cm.toFixed(1)} cm
-            </span>
-            <span className="leading-relaxed text-ink-faint">
-              narrowest at {region.tightest_direction}
-              {region.intersects && (
-                <span className="text-fit-poor"> &mdash; the shell passes inside the body</span>
-              )}
-            </span>
-          </div>
+            {s.label}
+            {s.upTo !== null && <span className="tnum font-mono"> &lt;{s.upTo}cm</span>}
+          </span>
         ))}
       </div>
 

@@ -179,3 +179,67 @@ that a prettier renderer does not.
 - [Average GPU usage? — smplify-x issue #97](https://github.com/vchoutas/smplify-x/issues/97)
 - [SMPL-Anthropometry — measuring the SMPL body model](https://github.com/DavidBoja/SMPL-Anthropometry)
 - [SMPLer-X: Scaling Up Expressive Human Pose and Shape Estimation](https://arxiv.org/pdf/2309.17448)
+
+---
+
+# Re-evaluation at Level 2
+
+The Level 1 recommendation was to keep the measurement-driven model. The body
+has since gained an abdomen and an underbust level, blended section profiles,
+tapered measurement-driven limbs, and a garment with a shoulder yoke, sleeves,
+a collar and a real hem. That changes the comparison enough to be worth
+redoing rather than assuming the earlier answer still holds.
+
+## What changed on our side
+
+| | Level 1 | Level 2 |
+|---|---|---|
+| Trunk levels | 13 rings, 4 measured | 19 rings, 4 measured + 3 derived |
+| Section profile | per level, stepped | per level, blended between levels |
+| Limbs | uniform capsules, chest heuristic | tapered tubes from measured arm girth |
+| Garment | torso tube, chest→hip | yoke, sleeves, collar, hem from body length |
+| Material effect | scalar score only | moves vertices, direction- and stiffness-aware |
+| Cost of a full analysis | 9.6 ms | 19.1 ms |
+
+## Does that close the gap SMPL-X would have filled?
+
+Partly, and precisely in the places that mattered.
+
+**Surface plausibility** — largely closed. The remaining visible gap is the
+shoulder/armhole junction and the fact that limbs are separate primitives
+rather than part of one continuous surface. Both are sectioning problems.
+
+**Pose** — not closed, and not closeable this way. SMPL-X remains the only
+serious answer if the project ever needs a body that is not standing in an
+A-stance. Nothing at Level 2 needs one.
+
+**Interop with the literature** — not closed. Still the strongest argument
+for adopting it, and still not a reason on its own.
+
+## The decision, unchanged and for the same reason
+
+**Do not adopt SMPL-X as the body representation.**
+
+The argument was never that our model looked better. It was that this system's
+claim is that it compares *measured* quantities, and fitting a learned shape
+space replaces a measured girth with a regressed one. Level 2 strengthens that
+argument rather than weakening it, because the measurability invariant now
+carries more: seven trunk levels, a garment anchored at six dimensions, and a
+deformation budget spent against a measured girth. Every one of those would
+become an estimate downstream of `β`.
+
+The licensing position is unchanged — non-commercial research and education
+only, model files not redistributable — and now applies to more of the system
+than it would have at Level 1.
+
+## What was actually built instead, and why it was the better use of the effort
+
+The 9.5 ms this level added buys a garment that responds to its own
+measurements and its material. SMPL-X would have bought a better-looking body
+and **no** improvement to the garment side at all, which is half the system
+and the half a fitting service actually sells.
+
+If pose becomes a requirement, the Level 1 recommendation stands: add SMPL-X as
+an optional renderer, fitted under the constraint that its girths match the
+measured ones, labelled as a visualisation rather than a reconstruction, and
+never read by the fit engine.

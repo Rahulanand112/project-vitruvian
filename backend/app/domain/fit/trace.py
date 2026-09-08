@@ -142,6 +142,33 @@ class RegionClearance(BaseModel):
         description="Whether the garment outline passes inside the body outline."
     )
 
+    state: str = Field(
+        default="normal",
+        description="Tightest contact state around this level: intersecting to loose.",
+    )
+    tight_fraction: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Share of the level's angles in contact or tighter.",
+    )
+    loose_fraction: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Share of the level's angles with more room than the class expects.",
+    )
+    deformed: bool = Field(
+        default=False,
+        description="Whether the fabric had to stretch onto the body at this level.",
+    )
+    tension: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Share of the fabric's give consumed here. 0 when nothing stretched.",
+    )
+
 
 class ClearanceSummary(BaseModel):
     """Spatial detail behind the per-dimension eases.
@@ -160,6 +187,21 @@ class ClearanceSummary(BaseModel):
     angles: int
     tightest_region: str | None = None
     any_intersection: bool = False
+
+    @property
+    def tight_regions(self) -> tuple[str, ...]:
+        """Levels where the garment is in contact or tighter."""
+        return tuple(
+            r.label for r in self.regions if r.state in ("intersecting", "contact", "close")
+        )
+
+    @property
+    def loose_regions(self) -> tuple[str, ...]:
+        return tuple(r.label for r in self.regions if r.state == "loose")
+
+    @property
+    def deformed_regions(self) -> tuple[str, ...]:
+        return tuple(r.label for r in self.regions if r.deformed)
 
 
 class SizeFitResult(BaseModel):

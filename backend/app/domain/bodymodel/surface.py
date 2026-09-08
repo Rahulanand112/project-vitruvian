@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from enum import StrEnum
+from functools import lru_cache
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -173,6 +175,38 @@ def polygon_perimeter(points: list[tuple[float, float]]) -> float:
     return total
 
 
+@lru_cache(maxsize=4096)
+def _unit_outline(
+    depth_to_width: float,
+    exponent: float,
+    front_ratio: float,
+    angles: int,
+) -> tuple[tuple[float, float], ...]:
+    """A cached outline of unit width, before it is scaled to a girth.
+
+    Almost every outline in the system is built the same way: sample a unit
+    shape, then scale it until its perimeter equals a measured girth. The
+    sampling is pure and expensive - two fractional powers per angle - and the
+    same handful of shapes recur across every ring of every size. Caching the
+    unit form turned the dominant cost of a fit analysis into a dictionary
+    lookup.
+
+    Cached on the shape parameters only. The girth is applied afterwards, so
+    the measurability invariant is untouched: a cached shape is still scaled
+    to whatever this particular level measured.
+    """
+    semi_width = 0.5
+    front_depth = depth_to_width * front_ratio
+    back_depth = depth_to_width * (1.0 - front_ratio)
+
+    points: list[tuple[float, float]] = []
+    for index in range(angles):
+        theta = 2.0 * math.pi * index / angles
+        semi_depth = front_depth if math.sin(theta) >= 0 else back_depth
+        points.append(superellipse_point(semi_width, semi_depth, exponent, theta))
+    return tuple(points)
+
+
 def section_outline(
     width_cm: float,
     depth_cm: float,
@@ -190,16 +224,18 @@ def section_outline(
     if angles < 8:
         raise ValueError("an outline needs at least eight angular samples")
 
-    semi_width = width_cm / 2.0
-    front_depth = depth_cm * shape.front_ratio
-    back_depth = depth_cm * (1.0 - shape.front_ratio)
-
-    points: list[tuple[float, float]] = []
-    for index in range(angles):
-        theta = 2.0 * math.pi * index / angles
-        semi_depth = front_depth if math.sin(theta) >= 0 else back_depth
-        points.append(superellipse_point(semi_width, semi_depth, shape.exponent, theta))
-    return points
+    # Rounded so that near-identical shapes share a cache entry. Five decimal
+    # places on a ratio is far finer than any difference the render or the
+    # clearance field could show.
+    unit = _unit_outline(
+        round(depth_cm / width_cm, 5),
+        round(shape.exponent, 4),
+        round(shape.front_ratio, 4),
+        angles,
+    )
+    # A fresh list every time: callers store these on frozen models, and a
+    # shared mutable list would be a trap for whoever edits this next.
+    return [(x * width_cm, z * width_cm) for x, z in unit]
 
 
 def scale_outline_to_girth(
@@ -276,11 +312,39 @@ Kept as constants rather than read from the model so the derivation stays
 well defined even when a profile is missing one of them.
 """
 
+UNDERBUST_HEIGHT_FRACTION = 0.295
+"""Where the underbust level sits, between the chest and the waist.
+
+The trunk narrows fastest just below the chest, and a single straight run from
+chest to waist renders that as a flat taper. This level is derived the same
+way the abdomen is - interpolated girth, its own section profile - so the
+narrowing happens where it actually happens.
+"""
+
 ABDOMEN_HEIGHT_FRACTION = 0.435
 """Where the abdomen level sits, as a fraction of stature from the crown.
 
 Between the waist (0.38) and the hip (0.50), around the navel.
 """
+
+
+def interpolate_girth(
+    lower_girth_cm: float,
+    lower_height: float,
+    upper_girth_cm: float,
+    upper_height: float,
+    at_height: float,
+) -> float:
+    """Girth at a height between two measured levels.
+
+    Used for every derived trunk level. Linear and deliberately so: any curve
+    would be inventing a circumference between two that were measured.
+    """
+    span = upper_height - lower_height
+    if span <= 0:
+        return lower_girth_cm
+    t = (at_height - lower_height) / span
+    return lower_girth_cm + t * (upper_girth_cm - lower_girth_cm)
 
 
 def abdomen_girth_cm(waist_girth_cm: float, hip_girth_cm: float) -> float:
@@ -373,29 +437,40 @@ def build_body_surface(
             )
         )
 
-    # An abdomen level, derived from the two measured levels either side of it.
-    # It adds no girth the system did not already have - the perimeter is the
-    # waist-to-hip interpolation - but it redistributes that perimeter through
-    # the abdomen's own forward-biased profile, so the trunk projects forward
-    # through this region instead of passing straight from waist to hip.
-    waist = next((s for s in model.sections if s.site is BodySite.WAIST_GIRTH), None)
-    hip = next((s for s in model.sections if s.site is BodySite.HIP_GIRTH), None)
-    if waist and hip:
-        shape = shape_for("abdomen")
-        girth = abdomen_girth_cm(waist.girth_cm, hip.girth_cm)
-        span = hip.height_fraction - waist.height_fraction
-        t_ab = (
-            (ABDOMEN_HEIGHT_FRACTION - waist.height_fraction) / span if span > 0 else 0.5
-        )
-        waist_ratio = waist.depth_cm / waist.width_cm
-        hip_ratio = hip.depth_cm / hip.width_cm
+    # Derived trunk levels, each interpolated between the two measured levels
+    # either side of it. They add no girth the system did not already have -
+    # the perimeter is the interpolation - but each redistributes that
+    # perimeter through its own section profile, so the trunk narrows and
+    # projects where a body actually does instead of running straight between
+    # measurements.
+    derived_levels = (
+        ("Underbust", UNDERBUST_HEIGHT_FRACTION, BodySite.CHEST_GIRTH, BodySite.WAIST_GIRTH),
+        ("Abdomen", ABDOMEN_HEIGHT_FRACTION, BodySite.WAIST_GIRTH, BodySite.HIP_GIRTH),
+    )
+    for label, height, lower_site, upper_site in derived_levels:
+        lower_section = next((s for s in model.sections if s.site is lower_site), None)
+        upper_section = next((s for s in model.sections if s.site is upper_site), None)
+        if lower_section is None or upper_section is None:
+            continue
+
+        span = upper_section.height_fraction - lower_section.height_fraction
+        share = (height - lower_section.height_fraction) / span if span > 0 else 0.5
+        lower_ratio = lower_section.depth_cm / lower_section.width_cm
+        upper_ratio = upper_section.depth_cm / upper_section.width_cm
+
         controls.append(
             Control(
-                label="Abdomen",
-                height_fraction=ABDOMEN_HEIGHT_FRACTION,
-                girth_cm=girth,
-                depth_to_width=waist_ratio + t_ab * (hip_ratio - waist_ratio),
-                shape=shape,
+                label=label,
+                height_fraction=height,
+                girth_cm=interpolate_girth(
+                    lower_section.girth_cm,
+                    lower_section.height_fraction,
+                    upper_section.girth_cm,
+                    upper_section.height_fraction,
+                    height,
+                ),
+                depth_to_width=lower_ratio + share * (upper_ratio - lower_ratio),
+                shape=shape_for(label),
                 origin="derived",
                 site=None,
             )
@@ -479,6 +554,22 @@ class ClearanceRing(BaseModel):
     origin: SectionOrigin = "measured"
     height_fraction: float
     clearances_cm: list[float]
+
+    @property
+    def states(self) -> list[str]:
+        """Contact state at every angle, in the same order as the samples."""
+        return [contact_state(c).value for c in self.clearances_cm]
+
+    @property
+    def dominant_state(self) -> str:
+        """The tightest state present, which is the one worth reporting.
+
+        A level that is loose almost all the way round but intersecting at one
+        angle is not a loose level; it is a level with a problem.
+        """
+        order = [s.value for _, s in CONTACT_THRESHOLDS_CM] + [ContactState.LOOSE.value]
+        present = set(self.states)
+        return next(s for s in order if s in present)
 
     @property
     def minimum_cm(self) -> float:
@@ -586,3 +677,57 @@ class GarmentDimensionInput(BaseModel):
 
     dimension: str
     equivalent_girth_cm: float = Field(gt=0)
+
+
+# ---------------------------------------------------------------------------
+# Contact states
+# ---------------------------------------------------------------------------
+
+
+class ContactState(StrEnum):
+    """What the garment is doing at one point on the body.
+
+    Bands over a measured radial gap, not fit verdicts - the fit engine decides
+    what fits. They exist so the interface can say *where* a garment is doing
+    something, and so the renderer and the report can agree on the words.
+    """
+
+    INTERSECTING = "intersecting"
+    """The shell passes inside the body: it could not be worn as measured."""
+
+    CONTACT = "contact"
+    """Touching. The fabric is against the skin here."""
+
+    CLOSE = "close"
+    """Very little room; the garment will be felt at this point."""
+
+    NORMAL = "normal"
+    """Comfortable clearance."""
+
+    LOOSE = "loose"
+    """More room than the garment class would usually be cut with."""
+
+
+CONTACT_THRESHOLDS_CM: tuple[tuple[float, ContactState], ...] = (
+    (0.0, ContactState.INTERSECTING),
+    (0.4, ContactState.CONTACT),
+    (1.2, ContactState.CLOSE),
+    (5.0, ContactState.NORMAL),
+)
+"""Upper bound of each state, in centimetres of radial gap.
+
+Anything above the last bound is :attr:`ContactState.LOOSE`. These are
+presentation bands over a measured distance. They were chosen so that
+``CONTACT`` covers the range a garment drawn onto the body occupies (the
+deformation pass leaves a 0.15 cm contact gap), and so ``NORMAL`` spans the
+radial equivalent of roughly 7 to 31 cm of girth ease - the range shirts are
+actually cut in.
+"""
+
+
+def contact_state(clearance_cm: float) -> ContactState:
+    """Classify one radial gap."""
+    for bound, state in CONTACT_THRESHOLDS_CM:
+        if clearance_cm < bound:
+            return state
+    return ContactState.LOOSE

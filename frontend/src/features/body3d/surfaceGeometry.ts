@@ -229,6 +229,34 @@ export const CLEARANCE_STOPS: { cm: number; colour: THREE.Color }[] = [
 const UNKNOWN = new THREE.Color('#6b7683')
 
 /**
+ * The named contact states, and the colour each is anchored at.
+ *
+ * The continuous ramp above is what the surface is actually painted with —
+ * banding reads as features of the body rather than of the scale. These
+ * anchors exist so the legend and the written report use the same colours the
+ * gradient passes through at those distances, rather than a second palette
+ * that could drift from it.
+ */
+export const CONTACT_STATES: {
+  state: string
+  label: string
+  upTo: number | null
+  colour: THREE.Color
+}[] = [
+  { state: 'intersecting', label: 'Cannot close', upTo: 0.0, colour: clearanceColour(-0.6) },
+  { state: 'contact', label: 'Against the body', upTo: 0.4, colour: clearanceColour(0.2) },
+  { state: 'close', label: 'Very close', upTo: 1.2, colour: clearanceColour(0.8) },
+  { state: 'normal', label: 'Comfortable', upTo: 5.0, colour: clearanceColour(3.0) },
+  { state: 'loose', label: 'Roomy', upTo: null, colour: clearanceColour(7.0) },
+]
+
+/** Colour for a named contact state, for legends and per-region badges. */
+export function contactStateColour(state: string): THREE.Color {
+  const found = CONTACT_STATES.find((s) => s.state === state)
+  return (found ? found.colour : UNKNOWN).clone()
+}
+
+/**
  * Colour for one radial clearance value, on a continuous ramp.
  *
  * Discrete bands were tried first and produced visible stair-stepping across

@@ -292,8 +292,10 @@ def _confidence(results: list[FitDimensionResult], expected: int) -> ConfidenceB
 
     body_confidence = _weighted_mean([r.body_confidence for r in results], weights)
 
-    verified = sum(1 for r in results if r.garment_provenance.name in _VERIFIED_PROVENANCE)
-    garment_confidence = verified / len(results)
+    # Weighted by where each measurement came from, not by whether it merely
+    # exists. A published size chart is worth less than a tape on the garment,
+    # and a demonstration figure is worth nothing at all.
+    garment_confidence = sum(r.garment_provenance.weight for r in results) / len(results)
 
     coverage = min(1.0, len(results) / expected) if expected > 0 else 0.0
 
@@ -310,5 +312,3 @@ def _confidence(results: list[FitDimensionResult], expected: int) -> ConfidenceB
         overall=overall,
     )
 
-
-_VERIFIED_PROVENANCE = frozenset({"OFFICIAL_SIZE_CHART", "PHYSICALLY_MEASURED"})
