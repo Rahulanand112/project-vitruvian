@@ -7,11 +7,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.routes import bodymodel, catalogue, fit, health, measurement
+from app.api.routes import bodymodel, catalogue, fit, health, measurement, surface
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(catalogue.router)
 api_router.include_router(measurement.router)
 api_router.include_router(bodymodel.router)
+api_router.include_router(surface.router)
 api_router.include_router(fit.router)

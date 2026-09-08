@@ -125,3 +125,97 @@ def polyline_length(points: list[tuple[float, float]]) -> float:
     return sum(
         distance_2d(*points[index], *points[index + 1]) for index in range(len(points) - 1)
     )
+
+
+# ---------------------------------------------------------------------------
+# Superelliptical cross-sections
+#
+# A pure ellipse is a poor model of a torso: it is symmetric front-to-back,
+# where a real trunk has a flatter back and a fuller front, and its sides are
+# rounder than a human waist. A superellipse
+#
+#     |x/a|^n + |z/b|^n = 1
+#
+# recovers both. n = 2 is the ellipse; n > 2 flattens the sides towards a
+# rounded rectangle, which is closer to a waist or an abdomen.
+#
+# There is no closed form for a superellipse perimeter, so it is integrated
+# numerically. The cost is trivial - a few hundred additions per section - and
+# it buys a shape that can still be held to a measured girth exactly, which is
+# the property that matters: the model must stay *measurable*.
+# ---------------------------------------------------------------------------
+
+SUPERELLIPSE_SAMPLES = 720
+"""Angular samples used when integrating a superellipse perimeter.
+
+At this resolution the integration error is far below a tenth of a millimetre
+on a human-sized section - well under the error of the measurements feeding
+it - while remaining cheap enough to run per section per request.
+"""
+
+
+def superellipse_point(
+    semi_width: float, semi_depth: float, exponent: float, theta: float
+) -> tuple[float, float]:
+    """A point on a superellipse at parametric angle ``theta``.
+
+    Uses the signed-power parameterisation, which traces the curve smoothly
+    for any exponent rather than only for integer ones.
+    """
+    if exponent <= 0:
+        raise ValueError("superellipse exponent must be positive")
+
+    cos_t, sin_t = math.cos(theta), math.sin(theta)
+    power = 2.0 / exponent
+    x = semi_width * math.copysign(abs(cos_t) ** power, cos_t)
+    z = semi_depth * math.copysign(abs(sin_t) ** power, sin_t)
+    return x, z
+
+
+def superellipse_perimeter(
+    semi_width: float, semi_depth: float, exponent: float, samples: int = SUPERELLIPSE_SAMPLES
+) -> float:
+    """Perimeter of a superellipse, by numerical integration.
+
+    Reduces to :func:`ellipse_perimeter` within integration error when
+    ``exponent`` is 2, which is asserted by a test rather than assumed.
+    """
+    if semi_width <= 0 or semi_depth <= 0:
+        raise ValueError("superellipse semi-axes must be positive")
+    if samples < 8:
+        raise ValueError("too few samples to integrate a perimeter")
+
+    total = 0.0
+    previous = superellipse_point(semi_width, semi_depth, exponent, 0.0)
+    for index in range(1, samples + 1):
+        theta = 2.0 * math.pi * index / samples
+        current = superellipse_point(semi_width, semi_depth, exponent, theta)
+        total += math.hypot(current[0] - previous[0], current[1] - previous[1])
+        previous = current
+    return total
+
+
+def solve_superellipse_axes(
+    girth_cm: float, depth_to_width: float, exponent: float
+) -> tuple[float, float]:
+    """Find the width and depth of a superellipse with a given girth.
+
+    The shape is fixed by ``depth_to_width`` and ``exponent``; only its size is
+    unknown. Perimeter scales linearly with size, so the unit shape is measured
+    once and scaled - no iteration, and the result matches the requested girth
+    to within integration error.
+
+    This is what keeps the richer cross-section *measurable*: whatever shape is
+    used, the section still has exactly the circumference that was measured.
+    """
+    if girth_cm <= 0:
+        raise ValueError("girth must be positive")
+    if depth_to_width <= 0:
+        raise ValueError("depth-to-width ratio must be positive")
+
+    unit = superellipse_perimeter(0.5, depth_to_width / 2.0, exponent)
+    if unit <= 0:  # pragma: no cover - unreachable for positive input
+        raise ValueError("degenerate cross-section")
+
+    width = girth_cm / unit
+    return width, width * depth_to_width

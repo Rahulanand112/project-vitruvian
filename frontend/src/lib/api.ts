@@ -113,6 +113,21 @@ export const getBodyModel = (
     measured_sections: measuredSections,
   })
 
+export const getSurface = (
+  profile: T.BodyProfileInput,
+  options: {
+    measuredSections?: T.CrossSection[]
+    productId?: number | null
+    sizeLabel?: string | null
+  } = {},
+): Promise<T.SurfaceResponse> =>
+  api.post<T.SurfaceResponse>('/bodymodel/surface', {
+    profile,
+    measured_sections: options.measuredSections ?? [],
+    product_id: options.productId ?? null,
+    size_label: options.sizeLabel ?? null,
+  })
+
 // ---- Measurement ----
 
 export const estimateMeasurements = (
