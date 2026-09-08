@@ -107,6 +107,26 @@ between two surfaces in centimetres. It is not strain, pressure, contact
 force, or any physical quantity, and nothing in the system models fabric
 mechanics.
 
+**Deformation is geometric, not physical.** Where the shell would pass through
+the body it is pushed out to meet it, limited by the same stretch allowance
+the fit engine scores with. That is all it is. There is no drape, gravity,
+collision response or weave mechanics, and no physical constant of any kind —
+no Young's modulus is used, assumed, or implied. The shell is drawn taut where
+a stretchy garment would be taut, and left inside the body where a rigid one
+genuinely would not close.
+
+**The abdomen level is derived, not measured.** Its girth is the plain
+waist-to-hip interpolation; no bulge factor is applied, because how far a
+given abdomen exceeds that line is exactly what a measurement would have told
+us and nothing measures it. What the level adds is a forward-biased shape, not
+a circumference.
+
+**The sleeve's upper girth is derived.** No garment dimension describes a
+bicep circumference, so it is the wearer's upper-arm girth scaled by the room
+the garment allows at the chest — one stated assumption over two measured
+quantities. Without a recorded cuff width the sleeve is drawn straight rather
+than tapered.
+
 **Clearance adds direction, not evidence.** It is computed from the same
 girths as the ease figures — mean clearance is ease / 2π — so it carries no
 independent information about how well something fits, and the fit score is

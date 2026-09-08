@@ -2,7 +2,12 @@ import { FitBadge, ProvenanceBadge } from '@/components/ui/Badge'
 import { Panel } from '@/components/ui/Panel'
 import { cn } from '@/lib/cn'
 import { clearanceColour } from '@/features/body3d/surfaceGeometry'
-import type { FitDimensionResult, SizeFitResult, SizeRecommendation } from '@/lib/types'
+import type {
+  DeformationReport,
+  FitDimensionResult,
+  SizeFitResult,
+  SizeRecommendation,
+} from '@/lib/types'
 
 /**
  * The fit result and its explanation.
@@ -124,6 +129,64 @@ function DimensionRow({ dimension }: { dimension: FitDimensionResult }) {
  * there is - it is computed from the same girths - which is why it is
  * reported beside the score rather than folded into it.
  */
+/**
+ * What the fabric had to do to get on.
+ *
+ * Shown only when the shell actually moved. A garment measured smaller than
+ * the body cannot pass through it, so where it would, it is pushed out — as
+ * far as the fabric's own stretch allows and no further. Rigid cloth
+ * therefore stays visibly inside the body where it is badly undersized, which
+ * is the honest picture of a garment that does not fit.
+ */
+/** "a", "a and b", "a, b and c" — so the generated sentences read as prose. */
+function joinLevels(labels: string[]): string {
+  const names = labels.map((l) => l.toLowerCase())
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+function DeformationSection({ report }: { report: DeformationReport | null }) {
+  if (!report) return null
+
+  // Interpolated rings keep the surface smooth; naming one would present a
+  // rendering artefact as a place the shirt does not fit.
+  const named = report.rings.filter((r) => r.origin !== 'interpolated')
+  const moved = named.filter((r) => r.stretch_used_cm > 0.01)
+  if (moved.length === 0) return null
+
+  const stuck = named.filter((r) => r.intersecting_after)
+  const used = report.rings.reduce((sum, r) => sum + r.stretch_used_cm, 0)
+
+  return (
+    <div className="mt-3 rounded-md border border-border bg-canvas px-3 py-2.5">
+      <div className="flex items-baseline justify-between">
+        <span className="text-xs uppercase tracking-wider text-ink-faint">
+          How the fabric sits
+        </span>
+        <span className="tnum font-mono text-xs text-ink-muted">
+          {used.toFixed(1)} cm taken up
+        </span>
+      </div>
+
+      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+        This size is narrower than the body at the{' '}
+        <span className="text-ink-muted">{joinLevels(moved.map((r) => r.label))}</span>, so
+        the shell is drawn stretched onto the body rather than passing through it.{' '}
+        {report.fabric_name} is treated as giving{' '}
+        {(report.effective_stretch * 100).toFixed(0)}% of its girth comfortably — the
+        same figure the score above uses.
+      </p>
+
+      {stuck.length > 0 && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-fit-poor">
+          Even fully stretched it does not clear the body at the{' '}
+          {joinLevels(stuck.map((r) => r.label))}.
+        </p>
+      )}
+    </div>
+  )
+}
+
 function ClearanceSection({ result }: { result: SizeFitResult }) {
   const clearance = result.clearance
   if (!clearance || clearance.regions.length === 0) return null
@@ -216,10 +279,12 @@ export function FitPanel({
   recommendation,
   selectedSize,
   onSelectSize,
+  deformation = null,
 }: {
   recommendation: SizeRecommendation
   selectedSize: string | null
   onSelectSize: (size: string) => void
+  deformation?: DeformationReport | null
 }) {
   const shown =
     recommendation.all_results.find((r) => r.size_label === selectedSize) ??
@@ -317,6 +382,8 @@ export function FitPanel({
       )}
 
       <ClearanceSection result={shown} />
+
+      <DeformationSection report={deformation} />
 
       <ConfidenceRow result={shown} />
 

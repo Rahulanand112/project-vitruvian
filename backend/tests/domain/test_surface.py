@@ -11,14 +11,18 @@ import math
 
 import pytest
 from app.domain.bodymodel.cross_section import model_from_profile
+from app.domain.bodymodel.garment_shell import (
+    GarmentShellInput,
+    build_garment_shell,
+)
 from app.domain.bodymodel.surface import (
     DEFAULT_ANGLES,
     GARMENT_SHAPE,
     SHAPES,
     GarmentDimensionInput,
     SectionShape,
+    abdomen_girth_cm,
     build_body_surface,
-    build_garment_surface,
     clearance_between,
     polygon_perimeter,
     scale_outline_to_girth,
@@ -162,12 +166,30 @@ def test_rings_are_ordered_down_the_body() -> None:
     assert heights == sorted(heights)
 
 
-def test_the_garment_surface_has_no_shoulder_ring() -> None:
-    """Shoulder is a span, not a girth - it cannot form a clearance ring."""
+def test_a_shoulder_span_never_becomes_a_girth_anchor() -> None:
+    """Regression: the ballooned shoulder.
+
+    A shoulder measurement is seam-to-seam across the top of the garment, not
+    a circumference. Feeding it in as a girth once inflated the shell across
+    the whole upper torso. The shell may now carry a shoulder ring, but that
+    ring is built from a width and a depth and takes its girth from its own
+    outline - never from the garment's girth list.
+    """
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
-    assert garment.ring("shoulder") is None
-    # ...but the body still has one, for silhouette.
+
+    # Without a shoulder width there is simply no shoulder ring.
+    assert _garment(body).ring("shoulder") is None
+
+    # With one, the ring exists and is exactly as wide as the measurement.
+    shell = _shell(body, shoulder_width_cm=46.5)
+    shoulder = shell.torso.ring("shoulder")
+    assert shoulder is not None
+    assert shoulder.width_cm == pytest.approx(46.5)
+
+    # And it is nowhere near the girth a 46.5 cm circumference would give.
+    assert shoulder.girth_cm > 100.0
+
+    # The body still has its own shoulder ring, for silhouette.
     assert body.ring("shoulder") is not None
 
 
@@ -233,7 +255,7 @@ def _garment_dimensions(chest=116.0, waist=110.0, hem=114.0):
     """Girth-based garment dimensions only.
 
     Shoulder width is a seam-to-seam span rather than a circumference, so it
-    has no place in a clearance surface - see the note in surface.py.
+    never joins this list - see the note in garment_shell.py.
     """
     return [
         GarmentDimensionInput(dimension="chest_width", equivalent_girth_cm=chest),
@@ -242,10 +264,23 @@ def _garment_dimensions(chest=116.0, waist=110.0, hem=114.0):
     ]
 
 
+def _shell(body, *, chest=116.0, waist=110.0, hem=114.0, **extra):
+    """Build a garment shell against a body surface."""
+    return build_garment_shell(
+        body,
+        GarmentShellInput(girths=_garment_dimensions(chest, waist, hem), **extra),
+    )
+
+
+def _garment(body, *, chest=116.0, waist=110.0, hem=114.0, **extra):
+    """Just the torso of a shell, which is what most of these tests compare."""
+    return _shell(body, chest=chest, waist=waist, hem=hem, **extra).torso
+
+
 def test_the_garment_takes_its_size_from_its_own_measurements() -> None:
     """Not from scaling the body - that would hide a straight side seam."""
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
+    garment = _garment(body)
 
     chest = garment.ring("chest")
     assert chest is not None
@@ -257,7 +292,7 @@ def test_a_straight_sided_garment_does_not_follow_the_body_waist() -> None:
     """The body narrows at the waist; a straight garment does not."""
     body = build_body_surface(_body())
     # Same girth at chest and waist: a tube.
-    garment = build_garment_surface(body, _garment_dimensions(chest=116.0, waist=116.0))
+    garment = _garment(body, chest=116.0, waist=116.0)
 
     assert garment.ring("chest").girth_cm == pytest.approx(  # type: ignore[union-attr]
         garment.ring("waist").girth_cm  # type: ignore[union-attr]
@@ -268,7 +303,7 @@ def test_a_straight_sided_garment_does_not_follow_the_body_waist() -> None:
 
 def test_garment_levels_without_a_measurement_are_interpolated_and_marked() -> None:
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
+    garment = _garment(body)
 
     origins = {r.origin for r in garment.rings}
     assert "interpolated" in origins and "measured" in origins
@@ -278,7 +313,7 @@ def test_the_garment_does_not_extend_beyond_its_measured_range() -> None:
     """A shirt has no fabric below its hem; inventing some would create
     clearance readings with nothing behind them."""
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
+    garment = _garment(body)
 
     lowest_garment = max(r.height_fraction for r in garment.rings)
     lowest_body = max(r.height_fraction for r in body.rings)
@@ -288,8 +323,15 @@ def test_the_garment_does_not_extend_beyond_its_measured_range() -> None:
 def test_too_few_garment_dimensions_is_refused() -> None:
     body = build_body_surface(_body())
     with pytest.raises(ValueError, match="at least two measured levels"):
-        build_garment_surface(
-            body, [GarmentDimensionInput(dimension="chest_width", equivalent_girth_cm=110.0)]
+        build_garment_shell(
+            body,
+            GarmentShellInput(
+                girths=[
+                    GarmentDimensionInput(
+                        dimension="chest_width", equivalent_girth_cm=110.0
+                    )
+                ]
+            ),
         )
 
 
@@ -300,7 +342,7 @@ def test_too_few_garment_dimensions_is_refused() -> None:
 
 def test_a_roomy_garment_clears_the_body_everywhere() -> None:
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
+    garment = _garment(body)
     field = clearance_between(body, garment)
 
     assert field.rings
@@ -311,9 +353,7 @@ def test_a_roomy_garment_clears_the_body_everywhere() -> None:
 def test_a_garment_smaller_than_the_body_intersects_it() -> None:
     """Negative clearance is the geometric signal of a garment that cannot fit."""
     body = build_body_surface(_body())
-    tight = build_garment_surface(
-        body, _garment_dimensions(chest=80.0, waist=78.0, hem=80.0)
-    )
+    tight = _garment(body, chest=80.0, waist=78.0, hem=80.0)
     field = clearance_between(body, tight)
 
     assert field.intersecting_rings
@@ -323,10 +363,10 @@ def test_a_garment_smaller_than_the_body_intersects_it() -> None:
 
 def test_clearance_shrinks_as_the_garment_shrinks() -> None:
     body = build_body_surface(_body())
-    loose = clearance_between(body, build_garment_surface(body, _garment_dimensions()))
+    loose = clearance_between(body, _garment(body))
     snug = clearance_between(
         body,
-        build_garment_surface(body, _garment_dimensions(chest=104.0, waist=98.0, hem=102.0)),
+        _garment(body, chest=104.0, waist=98.0, hem=102.0),
     )
 
     assert snug.ring("chest").mean_cm < loose.ring("chest").mean_cm  # type: ignore[union-attr]
@@ -334,7 +374,7 @@ def test_clearance_shrinks_as_the_garment_shrinks() -> None:
 
 def test_the_field_reports_one_value_per_angle() -> None:
     body = build_body_surface(_body())
-    field = clearance_between(body, build_garment_surface(body, _garment_dimensions()))
+    field = clearance_between(body, _garment(body))
 
     assert field.angles == DEFAULT_ANGLES
     for ring in field.rings:
@@ -345,7 +385,7 @@ def test_clearance_varies_around_a_level() -> None:
     """A uniform value would mean the shapes are identical, which they are not:
     the garment relaxes towards a rounder section than the body."""
     body = build_body_surface(_body())
-    field = clearance_between(body, build_garment_surface(body, _garment_dimensions()))
+    field = clearance_between(body, _garment(body))
     chest = field.ring("chest")
     assert chest is not None
     assert chest.maximum_cm - chest.minimum_cm > 0.1
@@ -361,7 +401,7 @@ def test_mismatched_angular_resolution_is_refused() -> None:
 def test_levels_the_garment_does_not_cover_are_omitted() -> None:
     """Clearance is only reported where there is fabric."""
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
+    garment = _garment(body)
     field = clearance_between(body, garment)
 
     assert len(field.rings) == len(garment.rings)
@@ -399,25 +439,134 @@ def test_the_shoulder_sits_between_the_neck_and_the_chest() -> None:
     assert heights["neck"] < heights["shoulder"] < heights["chest"]
 
 
-def test_the_garment_surface_starts_at_the_chest_not_the_collar() -> None:
+def test_the_collar_never_enters_the_torso_loft() -> None:
     """Regression: the red band over the shoulders.
 
     A collar is an opening around the neck, not a cross-section of the torso
     tube. Including it made the garment surface interpolate from ~41 cm at the
     collar to ~116 cm at the chest, passing through the shoulders where the
     body is widest - a false intersection across the whole upper torso.
+
+    The shell now draws a collar, but as a ring of its own. No torso ring may
+    carry the collar's girth, and the torso may not start above the shoulder.
     """
     body = build_body_surface(_body())
-    garment = build_garment_surface(body, _garment_dimensions())
+    shell = _shell(body, shoulder_width_cm=46.5, collar_girth_cm=41.0)
 
-    assert garment.ring("neck") is None
-    assert garment.ring("shoulder") is None
+    assert shell.collar is not None
+    assert shell.collar.girth_cm == pytest.approx(41.0)
 
-    highest = min(r.height_fraction for r in garment.rings)
-    chest = body.ring("chest")
-    assert chest is not None
-    assert highest >= chest.height_fraction
+    # The collar's girth appears nowhere in the torso.
+    assert all(r.girth_cm > 60.0 for r in shell.torso.rings)
+    assert shell.torso.ring("neck") is None
+
+    highest = min(r.height_fraction for r in shell.torso.rings)
+    shoulder = body.ring("shoulder")
+    assert shoulder is not None
+    assert highest >= shoulder.height_fraction
 
     # And nothing intersects for a garment that comfortably clears the body.
-    field = clearance_between(body, garment)
-    assert not field.intersecting_rings
+    assert not clearance_between(body, shell.torso).intersecting_rings
+
+# ---------------------------------------------------------------------------
+# The abdomen level
+# ---------------------------------------------------------------------------
+
+
+def test_the_abdomen_is_a_real_level_in_the_stack() -> None:
+    surface = build_body_surface(_body())
+    abdomen = surface.ring("Abdomen")
+
+    assert abdomen is not None
+    assert abdomen.origin == "derived"
+    waist = surface.ring("Waist")
+    hip = surface.ring("Hip")
+    assert waist.height_fraction < abdomen.height_fraction < hip.height_fraction
+
+
+def test_the_abdomen_girth_is_the_waist_to_hip_interpolation() -> None:
+    """No invented bulge.
+
+    How far a given abdomen exceeds the waist-to-hip line is exactly what a
+    measurement would have told us, and nothing measures it. So the girth is
+    the interpolation and nothing more; what the level contributes is shape.
+    """
+    surface = build_body_surface(_body())
+    waist = surface.ring("Waist")
+    hip = surface.ring("Hip")
+    abdomen = surface.ring("Abdomen")
+
+    span = hip.height_fraction - waist.height_fraction
+    t = (abdomen.height_fraction - waist.height_fraction) / span
+    expected = waist.girth_cm + t * (hip.girth_cm - waist.girth_cm)
+
+    assert abdomen.girth_cm == pytest.approx(expected)
+    assert abdomen.girth_cm == pytest.approx(
+        abdomen_girth_cm(waist.girth_cm, hip.girth_cm), rel=1e-3
+    )
+
+
+def test_the_abdomen_measurability_invariant_holds() -> None:
+    """Like every other level, its outline measures the girth it claims."""
+    surface = build_body_surface(_body())
+    abdomen = surface.ring("Abdomen")
+    assert polygon_perimeter(abdomen.points) == pytest.approx(abdomen.girth_cm, rel=1e-3)
+
+
+def test_the_abdomen_projects_further_forward_than_a_plain_interpolation() -> None:
+    """The whole point of the level: it changes the geometry, not the size.
+
+    The same perimeter is redistributed through a forward-biased profile, so
+    the trunk bulges forward through this region instead of running straight
+    from waist to hip.
+    """
+    surface = build_body_surface(_body())
+    waist = surface.ring("Waist")
+    hip = surface.ring("Hip")
+    abdomen = surface.ring("Abdomen")
+
+    def forward(ring) -> float:
+        return max(z for _, z in ring.points)
+
+    span = hip.height_fraction - waist.height_fraction
+    t = (abdomen.height_fraction - waist.height_fraction) / span
+    straight_line = forward(waist) + t * (forward(hip) - forward(waist))
+
+    assert forward(abdomen) > straight_line + 1.0
+
+
+def test_the_abdomen_needs_both_levels_it_is_derived_between() -> None:
+    """Without a hip measurement there is nothing to interpolate towards."""
+    profile = fixtures.body_profile(
+        only={BodySite.HEIGHT, BodySite.CHEST_GIRTH, BodySite.WAIST_GIRTH}
+    )
+    surface = build_body_surface(model_from_profile(profile))
+    assert surface.ring("Abdomen") is None
+
+
+def test_the_section_shape_is_blended_between_levels() -> None:
+    """Regression: the crease below the abdomen.
+
+    Interpolated rings used to inherit the upper control's profile outright,
+    so the forward bias stepped from 0.58 at the abdomen to 0.47 at the ring
+    immediately below it and creased the surface.
+    """
+    surface = build_body_surface(_body())
+
+    def front_share(ring) -> float:
+        front = max(z for _, z in ring.points)
+        back = -min(z for _, z in ring.points)
+        return front / (front + back)
+
+    steps = [
+        abs(front_share(b) - front_share(a))
+        for a, b in zip(surface.rings, surface.rings[1:], strict=False)
+    ]
+    assert max(steps) < 0.06
+
+
+def test_the_abdomen_reaches_the_clearance_field() -> None:
+    """A derived anatomical level is a place a garment can be tight."""
+    body = build_body_surface(_body())
+    field = clearance_between(body, _garment(body))
+    assert field.ring("Abdomen") is not None

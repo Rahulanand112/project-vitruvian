@@ -150,8 +150,17 @@ export const calibrate = (
 export const analyseFit = (
   profile: T.BodyProfileInput,
   productId: number,
+  measuredSections: T.CrossSection[] = [],
 ): Promise<T.AnalyseResponse> =>
-  api.post<T.AnalyseResponse>('/fit/analyse', { profile, product_id: productId })
+  // The sections travel with the request so the clearance reported in the fit
+  // panel is measured against the same body the 3D view draws. Without them
+  // the server rebuilds the body from population proportions and the two
+  // disagree — by 0.45 cm on a deep-chested subject, which is visible.
+  api.post<T.AnalyseResponse>('/fit/analyse', {
+    profile,
+    product_id: productId,
+    measured_sections: measuredSections,
+  })
 
 export const crossBrand = (
   profile: T.BodyProfileInput,

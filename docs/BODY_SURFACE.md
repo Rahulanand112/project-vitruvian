@@ -73,10 +73,29 @@ The stack combines:
 
 - **Measured** levels — neck, chest, waist, hip — one per body measurement
   actually supplied.
-- **One derived** level — the shoulder, placed at 19% of body height, its
-  width from the shoulder measurement and its depth at 86% of the chest's.
+- **Derived** levels — the shoulder, placed at 19% of body height, its width
+  from the shoulder measurement and its depth at 86% of the chest's; and the
+  abdomen at 43.5%, between the waist and the hip.
 - **Interpolated** levels — inserted between the above, two per gap, so the
   lofted surface has something to follow.
+
+### The abdomen
+
+Its girth is the plain waist-to-hip interpolation. **No bulge factor is
+applied**, because how far a given abdomen exceeds that line is exactly what a
+measurement would have told us, and nothing measures it.
+
+What the level contributes is shape, not size. The same perimeter is
+redistributed through the abdomen's own profile, whose forward bias (0.58) is
+stronger than the waist above (0.52) or the hip below (0.47). On the reference
+body that pushes the trunk 2.2 cm further forward at that height than a
+straight waist-to-hip run would, which is visible in the clearance field at
+the front of a shirt.
+
+Section shape is interpolated between levels rather than inherited from the
+one above. Inheriting it stepped the forward bias from 0.58 to 0.47 across a
+single ring below the abdomen and creased the surface; blending drops the
+largest step from 0.110 to 0.037.
 
 Interpolation happens **over the combined stack, after sorting by height**.
 That ordering was a bug once: interpolating only between measured sections and
@@ -84,30 +103,81 @@ then inserting the shoulder produced the girth sequence 39 → 59 → **115** �
 79 → 100 down the body, which rendered as a disc. `test_surface.py` now
 asserts that no ring's girth exceeds both of its neighbours.
 
-## 4. The garment surface
+## 4. The garment shell
 
-Built by `build_garment_surface` from the garment's **own** measurements, not
-by scaling the body. A shirt cut with a straight side seam does not follow the
+Built by `build_garment_shell` from the garment's **own** measurements, not by
+scaling the body. A shirt cut with a straight side seam does not follow the
 wearer's waist, and the render shows that.
 
-Only three dimensions anchor it: chest, waist and hem. Two exclusions are
-deliberate and were both mistakes at some point:
+| Dimension recorded | What it shapes |
+|---|---|
+| chest / waist / hem width | the torso's girth at those levels |
+| shoulder width | the width of the torso's top ring |
+| body length | where the hem sits down the body |
+| collar (neck width) | a ring at the neck opening |
+| sleeve length | how far the sleeve runs down the arm |
+| cuff width | the sleeve's girth at the wrist |
 
-- **Shoulder width is a span, not a circumference.** Feeding it in as a girth
-  made the shell balloon across the shoulders.
-- **Collar is a girth, but a neck girth.** Including it interpolated 41 cm at
-  the collar up to 116 cm at the chest straight through the shoulder region,
-  painting a false red band across a garment that fits. There is a regression
-  test named after exactly this.
+Two rules keep the shell honest.
 
-Between and beyond those anchors the shell is interpolated and then held
-constant, which is why it renders with straight sides. That is a faithful
-picture of what is known, not a simulation of drape — see
-[LIMITATIONS.md](LIMITATIONS.md).
+**A span is not a girth.** The shoulder measurement sets the *width* of a ring
+built from a width and a depth; its girth is then whatever its own outline
+measures. Feeding it into the girth anchors once ballooned the shell across
+the whole upper torso.
+
+**A collar is an opening, not a cross-section.** It is drawn as a ring of its
+own and never enters the torso loft. Interpolating it once ran the shell from
+41 cm at the neck to 116 cm at the chest straight through the shoulders,
+painting a false red band across a garment that fits. Both mistakes have
+regression tests named after them.
+
+The one derived quantity is the sleeve's upper girth: no garment dimension
+describes a bicep, so it is the wearer's own upper-arm girth scaled by the
+room the garment allows at the chest. A shirt cut 16% larger than the chest
+gets a sleeve 16% larger than the arm. Without a recorded cuff width the
+sleeve is drawn straight rather than tapered, because a taper constant would
+be geometry the catalogue does not support.
+
+Below the lowest measured girth the shell keeps that girth down to the hem,
+which is why it renders with straight sides. That is a faithful picture of
+what is known, not a simulation of drape — see [LIMITATIONS.md](LIMITATIONS.md).
+
+## 4a. Material-aware deformation
+
+A garment measured smaller than the body cannot actually pass through it.
+Drawn as rigid geometry it does, and the picture then shows an impossible
+object. So where the shell would intersect the body it is pushed out to meet
+it — as far as the fabric could actually go, and no further.
+
+The budget is not a new model. It is the same
+`stretch_capability_cm(body_girth, fabric)` the fit engine already used to
+decide how much shortfall a fabric absorbs, ceiling included. One material
+model now drives both the arithmetic and the geometry.
+
+Three consequences:
+
+- **Only intersections deform.** A loose shirt does not inflate because it
+  happens to be jersey.
+- **The budget is finite and per level.** On the reference body a rigid poplin
+  gives about 1 cm of girth and a jersey about 8 cm, so the poplin stays
+  visibly inside the body where it is badly undersized — the honest picture of
+  a garment that does not fit.
+- **Deformation never touches the score.** The fit engine reads measurements.
+  What moves here is the drawing and the clearance reported with it.
+
+The girth a push actually costs is **measured on the outline, not estimated**.
+An earlier version priced it as `mean radial deficit × 2π`, which is exact
+only for a circle and only when every angle moves; on a superellipse a uniform
+0.5 cm push adds about 3.05 cm rather than 3.14, so the estimate could
+authorise spending more than the fabric had.
+
+There is no cloth simulation here: no drape, no gravity, no collision
+response, no weave mechanics, and no physical constant. No Young's modulus is
+used, assumed, or implied.
 
 ## 5. The clearance field
 
-`clearance_between` samples both surfaces at the same angular resolution about
+`clearance_between` samples both surfaces (the garment after deformation) at the same angular resolution about
 the same axis and subtracts, ray by ray:
 
 ```

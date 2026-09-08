@@ -39,7 +39,9 @@ geometric comparison, and the 3D picture and the numeric result cannot disagree
 │  app/domain/     pure logic, no framework imports             │
 │    measurement/  scale calibration, elliptical girth model    │
 │    bodymodel/    measurements → cross-section stack           │
-│      surface.py  outlines, garment shell, clearance field     │
+│      surface.py     body outlines and the clearance field     │
+│      garment_shell  torso, collar and sleeve from dimensions  │
+│      deformation    material-aware push out of the body       │
 │    garment/      catalogue, provenance, fabric properties     │
 │    fit/          ease → material adjustment → score → trace   │
 │    recommendation/ size ranking, cross-brand equivalence      │
@@ -86,11 +88,26 @@ mistakes rather than server faults. Unhandled exceptions remain 500.
 
 ## The surface layer
 
-`bodymodel/surface.py` turns the cross-section stack into sampled outlines,
-builds a garment shell from the garment's own measurements, and measures the
-radial gap between them at every angle of every level. The renderer lofts
-those same outlines, so the shape on screen is exactly the shape the clearance
-was measured against.
+`bodymodel/surface.py` turns the cross-section stack into sampled outlines and
+measures the radial gap between two surfaces. `garment_shell.py` builds the
+garment — torso, collar and sleeves — from the garment's own measurements, and
+`deformation.py` pushes it out of the body as far as its fabric allows.
+
+**`services/geometry.py` is the single pipeline.** Both the surface endpoint
+(which the 3D view draws) and the fit endpoint (which the panel reports) call
+`dressed_body`, so the geometry behind the picture and the geometry behind the
+numbers are the same objects, built once:
+
+```
+body measurements  -> body surface
+garment dimensions -> garment shell (torso, collar, sleeves)
+material           -> deformation
+body + shell       -> clearance field -> fit result, heatmap, explanation
+```
+
+They did not always share it, and the two disagreed by up to 0.45 cm on a
+deep-chested subject. A test now asserts the routes return identical
+clearance.
 
 The clearance field is reported alongside the fit result but deliberately does
 not affect the score: it is derived from the same girths the ease figures come

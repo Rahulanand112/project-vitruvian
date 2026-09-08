@@ -13,24 +13,19 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.domain.bodymodel.cross_section import (
-    model_from_measured_sections,
-    model_from_profile,
-)
+from app.domain.bodymodel.deformation import DeformationReport
+from app.domain.bodymodel.garment_shell import SleeveGeometry
 from app.domain.bodymodel.surface import (
     DEFAULT_ANGLES,
     ClearanceField,
     CrossSection,
-    GarmentDimensionInput,
     Surface,
+    SurfaceRing,
     build_body_surface,
-    build_garment_surface,
-    clearance_between,
 )
-from app.domain.enums import ComparisonType
-from app.domain.fit.config import PAIRINGS
 from app.schemas.body import BodyProfileInput
 from app.services.catalogue import ProductNotFoundError, load_garment
+from app.services.geometry import body_model_for, dressed_body, upper_arm_girth_of
 
 router = APIRouter(prefix="/bodymodel", tags=["body model"])
 
@@ -56,11 +51,20 @@ class SurfaceResponse(BaseModel):
     ``clearance`` is a geometric distance between two surfaces - not a strain,
     a pressure, or any physical quantity. It is present only when a garment was
     requested and could be built.
+
+    ``deformation`` records where the shell was pushed out of the body and how
+    much of the fabric's give that took. It moves geometry only; no score
+    depends on it.
     """
 
     body: Surface
     garment: Surface | None = None
+    collar: SurfaceRing | None = None
+    sleeves: list[SleeveGeometry] = Field(default_factory=list)
+    hem_height_fraction: float | None = None
     clearance: ClearanceField | None = None
+    deformation: DeformationReport | None = None
+    notes: list[str] = Field(default_factory=list)
     note: str | None = None
 
 
@@ -70,11 +74,7 @@ def surface(
 ) -> SurfaceResponse:
     profile = request.profile.to_domain()
 
-    model = (
-        model_from_measured_sections(profile, tuple(request.measured_sections))
-        if request.measured_sections
-        else model_from_profile(profile)
-    )
+    model = body_model_for(profile, request.measured_sections)
 
     try:
         body = build_body_surface(model, angles=request.angles)
@@ -96,29 +96,27 @@ def surface(
             detail=f"{garment.brand} {garment.name} has no size {request.size_label}",
         )
 
-    # Flat widths describe half a circumference; the surface builder wants the
-    # girth they imply, which is the same conversion the fit engine applies.
-    dimensions: list[GarmentDimensionInput] = []
-    for dimension, measurement in size.dimensions.items():
-        pairing = PAIRINGS.get(dimension)
-        if pairing is None or pairing.comparison is not ComparisonType.CIRCUMFERENCE:
-            continue
-        dimensions.append(
-            GarmentDimensionInput(
-                dimension=dimension.value,
-                equivalent_girth_cm=measurement.value_cm * 2.0,
-            )
-        )
-
-    try:
-        garment_surface = build_garment_surface(body, dimensions)
-    except ValueError as exc:
+    dressed = dressed_body(
+        body, garment, size, upper_arm_girth_cm=upper_arm_girth_of(profile)
+    )
+    if dressed is None:
         # A garment with too few girth dimensions still has a valid body
         # surface; returning it with a note beats failing the whole request.
-        return SurfaceResponse(body=body, note=str(exc))
+        return SurfaceResponse(
+            body=body,
+            note=(
+                f"{garment.brand} {garment.name} size {size.size_label} records too few "
+                f"circumference measurements to build a garment shell."
+            ),
+        )
 
     return SurfaceResponse(
         body=body,
-        garment=garment_surface,
-        clearance=clearance_between(body, garment_surface),
+        garment=dressed.shell.torso,
+        collar=dressed.shell.collar,
+        sleeves=list(dressed.shell.sleeves),
+        hem_height_fraction=dressed.shell.hem_height_fraction,
+        clearance=dressed.clearance,
+        deformation=dressed.deformation,
+        notes=list(dressed.shell.notes),
     )

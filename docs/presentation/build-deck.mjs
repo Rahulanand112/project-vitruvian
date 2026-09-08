@@ -559,7 +559,7 @@ function shot(s, { name, x, y, w, h, caption }) {
       'a promise; and it removes mediapipe and opencv from the Python side, which are the two ' +
       'least portable packages across Windows and Apple Silicon.\n' +
       'Because the backend receives numbers, its tests need fixtures rather than images — which ' +
-      'is why there are 126 of them.',
+      'is why there are 182 of them.',
   )
 }
 
@@ -918,9 +918,9 @@ function shot(s, { name, x, y, w, h, caption }) {
     x: M + 6.35, y: 1.5, w: 5.75, h: 2.2,
     head: 'Generated, not imported',
     body:
-      'There is no rigged human mesh. The torso is a surface lofted through the same elliptical ' +
-      'cross-sections the fit engine compares garments against, with smootherstep subdivision ' +
-      'between measured rings.',
+      'There is no rigged human mesh. The torso is a surface lofted through the same ' +
+      'cross-sections the fit engine compares garments against, subdivided with a ' +
+      'centripetal Catmull-Rom spline so the surface stays smooth through every ring.',
     headColor: C.accent,
   })
   textCard(s, {
@@ -943,6 +943,120 @@ function shot(s, { name, x, y, w, h, caption }) {
       'It deliberately does not look photorealistic. A stylised but correct model reads as ' +
       'engineering; an almost-human avatar reads as a failed attempt at something else. And it ' +
       'contains no generated imagery, which is a claim we can defend.',
+  )
+}
+
+// ===========================================================================
+// 14b — The section shape
+// ===========================================================================
+{
+  const s = newSlide({
+    kicker: 'Cross-section model',
+    title: 'A waist is not an ellipse',
+  })
+
+  textCard(s, {
+    x: M, y: 1.5, w: 3.85, h: 2.3,
+    head: 'Superelliptical',
+    body:
+      '|x/a|^n + |z/b|^n = 1\n\n' +
+      'n = 2 is an ellipse. Higher n flattens the sides. The waist uses 2.5, ' +
+      'the chest 2.3, the neck 2.0.',
+    headColor: C.accent,
+  })
+  textCard(s, {
+    x: M + 4.0, y: 1.5, w: 3.85, h: 2.3,
+    head: 'Front/back asymmetric',
+    body:
+      'Each level splits its depth about the body axis. The chest puts 56% of ' +
+      'its depth in front; the abdomen 58%; the hip 47%.',
+    headColor: C.accent,
+  })
+  textCard(s, {
+    x: M + 8.0, y: 1.5, w: 4.1, h: 2.3,
+    head: 'Numerically integrated',
+    body:
+      'A superellipse has no closed-form perimeter, so girth is integrated over ' +
+      '720 samples and the axes solved to hit the measured value.',
+    headColor: C.accent,
+  })
+
+  textCard(s, {
+    x: M, y: 4.05, w: 12.1, h: 2.05,
+    head: 'The invariant that makes any of this safe',
+    body:
+      'Every outline is scaled until its perimeter equals the measured girth. So the shape ' +
+      'parameters decide what a section LOOKS like — they never decide how BIG it is. A chest ' +
+      'measured at 100 cm renders as an outline of perimeter 100 cm, whatever the exponents say. ' +
+      'That is why the representation could be sharpened without revalidating a single fit result.',
+    headColor: C.good,
+  })
+
+  s.addNotes(
+    'This is the slide to linger on if the panel asks what is actually new in the geometry.\n' +
+      'Be honest about the exponents if asked: they are reasoned choices with written ' +
+      'rationales, not values fitted to scan data — we had none. They change what the body ' +
+      'looks like, never a measured girth, so they cannot corrupt a fit result.\n' +
+      'The invariant is the real point. It is what let us change the representation late ' +
+      'without touching the fit engine.',
+  )
+}
+
+// ===========================================================================
+// 14c — Clearance field
+// ===========================================================================
+{
+  const s = newSlide({
+    kicker: 'Body ↔ garment',
+    title: 'Where the garment sits closest',
+  })
+
+  s.addImage({
+    path: img('fit-analysis'),
+    x: M, y: 1.5, w: 4.3, h: 4.6,
+    sizing: { type: 'contain', w: 4.3, h: 4.6 },
+  })
+
+  textCard(s, {
+    x: M + 4.55, y: 1.5, w: 7.55, h: 1.95,
+    head: 'What it measures',
+    body:
+      'Both surfaces are sampled at 64 angles about the same axis. At each angle the body ' +
+      'radius is subtracted from the garment radius. A negative value means the shell passes ' +
+      'inside the body. It is a distance between two surfaces — not strain, not pressure.',
+    headColor: C.accent,
+  })
+
+  textCard(s, {
+    x: M + 4.55, y: 3.6, w: 7.55, h: 2.5,
+    head: 'And what we refuse to claim about it',
+    body:
+      'Mean clearance equals ease / 2π. It is computed from the same girths as the ease ' +
+      'figures, so it carries NO independent evidence about how well something fits — using ' +
+      'it to adjust the score would count one measurement twice while looking like ' +
+      'corroboration.\n\n' +
+      'What it genuinely adds is direction: +16 cm of chest ease is one number for a whole ' +
+      'circumference; the field can say the narrowest part is 1.7 cm and faces the front.',
+    headColor: C.warn,
+  })
+
+  s.addText(
+    'The fit score is arithmetically identical with and without it — asserted by a test',
+    {
+      x: M, y: 6.25, w: 12.1, h: 0.3,
+      fontFace: F.body, fontSize: 10.5, color: C.faint, italic: true,
+      align: 'center', isTextBox: true, margin: 0,
+    },
+  )
+
+  s.addNotes(
+    'If there is one slide that shows engineering judgement rather than engineering effort, ' +
+      'it is this one.\n' +
+      'The easy thing would have been to feed clearance into the score and call it a ' +
+      'physics-informed fit model. It would have looked more impressive and meant nothing, ' +
+      'because the number is a restatement of the ease we already had.\n' +
+      'So it is reported and not scored, the interface says so in plain words, and a test ' +
+      'holds the scores identical with and without it.',
   )
 }
 
@@ -1492,16 +1606,18 @@ function shot(s, { name, x, y, w, h, caption }) {
 {
   const s = newSlide({ kicker: 'Engineering quality', title: 'What is actually verified' })
 
-  stat(s, { x: M, y: 1.7, w: 2.8, value: '126', label: 'backend tests\n(pytest)', color: C.good })
-  stat(s, { x: M + 3.05, y: 1.7, w: 2.8, value: '12', label: 'frontend specs\n(vitest)', color: C.good })
+  stat(s, { x: M, y: 1.7, w: 2.8, value: '182', label: 'backend tests\n(pytest)', color: C.good })
+  stat(s, { x: M + 3.05, y: 1.7, w: 2.8, value: '20', label: 'frontend specs\n(vitest)', color: C.good })
   stat(s, { x: M + 6.1, y: 1.7, w: 2.8, value: '0', label: 'lint / type errors\nacross both halves', color: C.good })
-  stat(s, { x: M + 9.15, y: 1.7, w: 2.95, value: '10', label: 'API endpoints\nlive and exercised', color: C.accent })
+  stat(s, { x: M + 9.15, y: 1.7, w: 2.95, value: '11', label: 'API endpoints\nlive and exercised', color: C.accent })
 
   const checks = [
     ['Fit engine', 'Ease arithmetic, scoring curve, shoulder veto, verdict capping, cross-brand'],
     ['Measurement', 'Round-trip: a body of known dimensions rendered to a silhouette and recovered'],
     ['Silhouette extraction', 'Torso isolated from arms on hand-built masks, with and without an arm gap'],
     ['Calibration', 'Solving, applying, and that calibrating twice converges rather than compounds'],
+    ['Surface model', 'No ring spikes above both neighbours; the collar never enters the shell'],
+    ['Clearance', 'Mean gap equals ease / 2pi, and attaching it leaves every score unchanged'],
     ['Edge cases', 'Missing measurements, upside-down subjects, unsuitable garments, NaN rejection'],
   ]
   let y = 3.55
@@ -1517,7 +1633,7 @@ function shot(s, { name, x, y, w, h, caption }) {
     y += 0.55
   }
   s.addNotes(
-    'Verified immediately before building this deck — 126 and 12 are current, not remembered.\n' +
+    'Verified immediately before building this deck — 182 and 20 are current, not remembered.\n' +
       'The round-trip test is the one to explain if pressed: a synthetic body of known dimensions ' +
       'is rendered into a silhouette and the engine must recover the dimensions that went in, to ' +
       'within 0.5%. That tests the geometry itself rather than checking output has not changed.',

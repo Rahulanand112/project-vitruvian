@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.domain.bodymodel.cross_section import CrossSection
 from app.domain.fit.engine import ClearanceLookup, InsufficientFitDataError
 from app.domain.fit.trace import SizeFitResult
 from app.domain.garment import Garment
@@ -32,6 +33,14 @@ router = APIRouter(prefix="/fit", tags=["fit"])
 class AnalyseRequest(BaseModel):
     profile: BodyProfileInput
     product_id: int
+    measured_sections: list[CrossSection] = Field(
+        default_factory=list,
+        description=(
+            "Cross-sections a capture measured, if any. Supplied so the "
+            "clearance reported here is computed against the same body the 3D "
+            "view renders, rather than one rebuilt from population proportions."
+        ),
+    )
 
 
 class AnalyseResponse(BaseModel):
@@ -58,7 +67,9 @@ def analyse(
 
     # Geometry is optional: if a body surface cannot be built from this
     # profile the fit analysis still runs, just without spatial detail.
-    lookup: ClearanceLookup | None = clearance_lookup(profile)
+    lookup: ClearanceLookup | None = clearance_lookup(
+        profile, garment, request.measured_sections
+    )
 
     try:
         recommendation = recommend_size(profile, garment, clearance_for=lookup)
@@ -75,6 +86,7 @@ def analyse(
 
 class CrossBrandRequest(BaseModel):
     profile: BodyProfileInput
+    measured_sections: list[CrossSection] = Field(default_factory=list)
     product_ids: list[int] | None = Field(
         default=None,
         description="Products to compare. Omit to compare the whole catalogue.",

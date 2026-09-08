@@ -58,12 +58,16 @@ def summarise_ring(ring: ClearanceRing, angles: int) -> RegionClearance:
 def summarise_clearance(field: ClearanceField) -> ClearanceSummary:
     """Reduce a full clearance field to a per-level summary.
 
-    Only levels that correspond to a real body site are reported. The field
-    also contains rings interpolated between them, which exist to keep the
-    rendered surface smooth; naming one of those in a written explanation
-    would present a rendering artefact as an anatomical finding.
+    Measured and derived levels are reported; interpolated ones are not. The
+    field also contains rings inserted purely to keep the rendered surface
+    smooth, and naming one of those in a written explanation would present a
+    rendering artefact as an anatomical finding.
+
+    Derived levels - the shoulder and the abdomen - do belong here. Neither
+    has a girth anyone measured, but both are anatomical places a garment can
+    be tight, and the shoulder in particular is where a shirt fails first.
     """
-    measured = [ring for ring in field.rings if ring.site is not None]
+    measured = [ring for ring in field.rings if ring.origin in ("measured", "derived")]
     regions = tuple(summarise_ring(ring, field.angles) for ring in measured)
 
     tightest = min(regions, key=lambda r: r.minimum_cm) if regions else None

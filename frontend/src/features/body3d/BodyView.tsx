@@ -10,7 +10,13 @@ import {
   subdivideSurface,
   surfaceHeightM,
 } from '@/features/body3d/surfaceGeometry'
-import type { BodyModel, ClearanceField, Surface } from '@/lib/types'
+import type {
+  BodyModel,
+  ClearanceField,
+  SleeveGeometry,
+  Surface,
+  SurfaceRing,
+} from '@/lib/types'
 
 /**
  * The 3D body.
@@ -61,6 +67,88 @@ function GarmentShell({ surface }: { surface: Surface }) {
     () => loftSurface(subdivideSurface(surface.rings, 3), surfaceHeightM(surface)),
     [surface],
   )
+
+  return (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial
+        color={GARMENT_TINT}
+        transparent
+        opacity={0.2}
+        roughness={0.9}
+        side={THREE.DoubleSide}
+        depthWrite={false}
+      />
+    </mesh>
+  )
+}
+
+/**
+ * The collar, drawn as its own ring rather than lofted into the torso.
+ *
+ * A collar is an opening around the neck, not a cross-section of the shirt.
+ * Interpolating it into the torso once made the shell run from ~41 cm at the
+ * neck to ~116 cm at the chest straight through the shoulders, painting a
+ * false intersection across the whole upper body.
+ */
+function Collar({ ring, heightM }: { ring: SurfaceRing; heightM: number }) {
+  const object = useMemo(() => {
+    const y = heightM * (1 - ring.height_fraction)
+    const points = ring.points.map(([x, z]) => new THREE.Vector3(x * 0.01, y, z * 0.01))
+    points.push(points[0]!.clone())
+    const geometry = new THREE.BufferGeometry().setFromPoints(points)
+    return new THREE.LineLoop(
+      geometry,
+      new THREE.LineBasicMaterial({ color: GARMENT_TINT, transparent: true, opacity: 0.85 }),
+    )
+  }, [ring, heightM])
+
+  return <primitive object={object} />
+}
+
+/**
+ * A sleeve, lofted down the arm from the shoulder point.
+ *
+ * Its length is the garment's measured sleeve length and its cuff girth the
+ * measured cuff where one is recorded. The upper girth is derived — no
+ * garment dimension describes a bicep — so a sleeve is only drawn when the
+ * wearer's upper-arm girth is known to derive it from.
+ */
+function Sleeve({ sleeve, heightM }: { sleeve: SleeveGeometry; heightM: number }) {
+  const geometry = useMemo(() => {
+    const positions: number[] = []
+    const indices: number[] = []
+    const segments = sleeve.rings[0]!.points.length
+
+    // The sleeve hangs down and slightly outward from the shoulder point.
+    const originX = sleeve.origin_x_cm * 0.01
+    const drift = sleeve.side * 0.055
+
+    sleeve.rings.forEach((ring, r) => {
+      const t = r / Math.max(1, sleeve.rings.length - 1)
+      const y = heightM * (1 - ring.height_fraction)
+      const cx = originX + drift * t
+      for (let s = 0; s < segments; s++) {
+        const [x, z] = ring.points[s % ring.points.length]!
+        positions.push(cx + x * 0.01, y, z * 0.01)
+      }
+    })
+
+    for (let r = 0; r < sleeve.rings.length - 1; r++) {
+      const base = r * segments
+      const next = (r + 1) * segments
+      for (let s = 0; s < segments; s++) {
+        const s2 = (s + 1) % segments
+        indices.push(base + s, next + s, base + s2)
+        indices.push(base + s2, next + s, next + s2)
+      }
+    }
+
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    return g
+  }, [sleeve, heightM])
 
   return (
     <mesh geometry={geometry}>
@@ -156,6 +244,8 @@ export interface BodyViewProps {
   model: BodyModel
   surface: Surface
   garmentSurface?: Surface | null
+  collar?: SurfaceRing | null
+  sleeves?: SleeveGeometry[]
   clearance?: ClearanceField | null
   showGarment?: boolean
   showSections?: boolean
@@ -166,6 +256,8 @@ export function BodyView({
   model,
   surface,
   garmentSurface = null,
+  collar = null,
+  sleeves = [],
   clearance = null,
   showGarment = false,
   showSections = false,
@@ -205,6 +297,11 @@ export function BodyView({
           <Limbs model={model} />
           {showSections && <SectionRings surface={surface} />}
           {showGarment && garmentSurface && <GarmentShell surface={garmentSurface} />}
+          {showGarment && collar && <Collar ring={collar} heightM={heightM} />}
+          {showGarment &&
+            sleeves.map((sleeve) => (
+              <Sleeve key={sleeve.side} sleeve={sleeve} heightM={heightM} />
+            ))}
         </group>
 
         <OrbitControls

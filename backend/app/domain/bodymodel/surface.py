@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from itertools import pairwise
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -46,7 +45,6 @@ __all__ = [
     "Surface",
     "SurfaceRing",
     "build_body_surface",
-    "build_garment_surface",
     "clearance_between",
 ]
 from app.domain.enums import BodySite
@@ -270,6 +268,49 @@ SHOULDER_DEPTH_OF_CHEST = 0.86
 The shoulder girdle is broad but shallow relative to the chest below it.
 """
 
+WAIST_HEIGHT_FRACTION = 0.38
+HIP_HEIGHT_FRACTION = 0.50
+"""The measured levels the abdomen is derived between.
+
+Kept as constants rather than read from the model so the derivation stays
+well defined even when a profile is missing one of them.
+"""
+
+ABDOMEN_HEIGHT_FRACTION = 0.435
+"""Where the abdomen level sits, as a fraction of stature from the crown.
+
+Between the waist (0.38) and the hip (0.50), around the navel.
+"""
+
+
+def abdomen_girth_cm(waist_girth_cm: float, hip_girth_cm: float) -> float:
+    """Girth at the abdomen level, interpolated between waist and hip.
+
+    **This is a derivation, not a measurement.** No abdomen circumference is
+    captured by the CV pipeline and none is asked for, so the girth here is
+    simply the linear interpolation between the two measured levels either
+    side of it, at this level's height.
+
+    Deliberately no "belly" bulge factor is applied. Adding one would invent a
+    circumference the system never measured, and it would be indefensible: how
+    far a given person's abdomen exceeds the waist-to-hip line is exactly what
+    a measurement would have told us.
+
+    What the abdomen level *does* contribute is shape rather than size. The
+    same interpolated perimeter is redistributed through the abdomen's own
+    section profile, which carries a stronger forward bias (front_ratio 0.58)
+    than the waist above it (0.52) or the hip below it (0.47). So the trunk
+    projects forward through this region instead of passing straight from one
+    to the other, which is both anatomically right and visible in the
+    clearance field at the front of a garment.
+    """
+    span = HIP_HEIGHT_FRACTION - WAIST_HEIGHT_FRACTION
+    if span <= 0:
+        return waist_girth_cm
+    t = (ABDOMEN_HEIGHT_FRACTION - WAIST_HEIGHT_FRACTION) / span
+    return waist_girth_cm + t * (hip_girth_cm - waist_girth_cm)
+
+
 
 def build_body_surface(
     model: BodyModel, angles: int = DEFAULT_ANGLES, interpolate: int = 2
@@ -322,11 +363,39 @@ def build_body_surface(
         )
         controls.append(
             Control(
-                label="shoulder",
+                label="Shoulder",
                 height_fraction=SHOULDER_HEIGHT_FRACTION,
                 girth_cm=polygon_perimeter(outline),
                 depth_to_width=shoulder_depth / model.shoulder_width_cm,
                 shape=shape_for("shoulder"),
+                origin="derived",
+                site=None,
+            )
+        )
+
+    # An abdomen level, derived from the two measured levels either side of it.
+    # It adds no girth the system did not already have - the perimeter is the
+    # waist-to-hip interpolation - but it redistributes that perimeter through
+    # the abdomen's own forward-biased profile, so the trunk projects forward
+    # through this region instead of passing straight from waist to hip.
+    waist = next((s for s in model.sections if s.site is BodySite.WAIST_GIRTH), None)
+    hip = next((s for s in model.sections if s.site is BodySite.HIP_GIRTH), None)
+    if waist and hip:
+        shape = shape_for("abdomen")
+        girth = abdomen_girth_cm(waist.girth_cm, hip.girth_cm)
+        span = hip.height_fraction - waist.height_fraction
+        t_ab = (
+            (ABDOMEN_HEIGHT_FRACTION - waist.height_fraction) / span if span > 0 else 0.5
+        )
+        waist_ratio = waist.depth_cm / waist.width_cm
+        hip_ratio = hip.depth_cm / hip.width_cm
+        controls.append(
+            Control(
+                label="Abdomen",
+                height_fraction=ABDOMEN_HEIGHT_FRACTION,
+                girth_cm=girth,
+                depth_to_width=waist_ratio + t_ab * (hip_ratio - waist_ratio),
+                shape=shape,
                 origin="derived",
                 site=None,
             )
@@ -351,7 +420,22 @@ def build_body_surface(
                     girth_cm=control.girth_cm + t_step * (upper.girth_cm - control.girth_cm),
                     depth_to_width=control.depth_to_width
                     + t_step * (upper.depth_to_width - control.depth_to_width),
-                    shape=upper.shape,
+                    # The shape is interpolated too, not inherited from the
+                    # upper control. Inheriting it stepped the forward bias at
+                    # every level boundary - most visibly below the abdomen,
+                    # where front_ratio dropped from 0.58 to 0.47 across a
+                    # single ring and creased the surface. Blending the two
+                    # profiles lets the bias reverse gradually, which is what
+                    # a trunk actually does between the navel and the seat.
+                    shape=SectionShape(
+                        exponent=control.shape.exponent
+                        + t_step * (upper.shape.exponent - control.shape.exponent),
+                        front_ratio=control.shape.front_ratio
+                        + t_step * (upper.shape.front_ratio - control.shape.front_ratio),
+                        rationale=(
+                            f"Blended {control.label.lower()} to {upper.label.lower()}."
+                        ),
+                    ),
                     origin="interpolated",
                     site=None,
                 )
@@ -392,6 +476,7 @@ class ClearanceRing(BaseModel):
 
     label: str
     site: BodySite | None = None
+    origin: SectionOrigin = "measured"
     height_fraction: float
     clearances_cm: list[float]
 
@@ -471,6 +556,7 @@ def clearance_between(body: Surface, garment: Surface) -> ClearanceField:
             ClearanceRing(
                 label=body_ring.label,
                 site=body_ring.site,
+                origin=body_ring.origin,
                 height_fraction=body_ring.height_fraction,
                 clearances_cm=[g - b for b, g in zip(body_radii, garment_radii, strict=True)],
             )
@@ -483,30 +569,9 @@ def clearance_between(body: Surface, garment: Surface) -> ClearanceField:
 # Garment surface
 # ---------------------------------------------------------------------------
 
-# Which garment dimension supplies the girth at each body level. The values are
-# GarmentDimension names rather than the enum, to keep this module independent
-# of the fit package's import graph.
-#
-# **Shoulder and neck are deliberately absent**, for two different reasons.
-#
-# A garment's shoulder measurement is a seam-to-seam span, not a
-# circumference, so it cannot supply a girth at all.
-#
-# A collar *is* a circumference, but it is an opening around the neck rather
-# than a cross-section of the torso tube. Treating it as one makes the garment
-# surface interpolate from roughly 41 cm at the collar to 116 cm at the chest,
-# passing through the shoulders - where the body is at its widest and a shirt's
-# yoke is wide, not narrow. The result was a false intersection across the
-# whole upper torso, rendered as a red band over the shoulders.
-#
-# Both dimensions are still assessed: they are linear and circumference
-# comparisons in the fit engine, where they already work correctly. The
-# clearance surface covers the torso tube the garment actually wraps.
-_LEVEL_TO_GARMENT_DIMENSION: dict[str, str] = {
-    "chest": "chest_width",
-    "waist": "waist_width",
-    "hip": "hem_width",
-}
+# The mapping from body level to garment dimension, and the rules about
+# which dimensions may supply a girth at all, live with the shell builder
+# in `garment_shell.py`. This module keeps only the input type.
 
 
 class GarmentDimensionInput(BaseModel):
@@ -521,78 +586,3 @@ class GarmentDimensionInput(BaseModel):
 
     dimension: str
     equivalent_girth_cm: float = Field(gt=0)
-
-
-def build_garment_surface(body: Surface, dimensions: list[GarmentDimensionInput]) -> Surface:
-    """Build a garment surface at the body's own levels.
-
-    The garment's size at each level comes from its **own measurements**, not
-    from scaling the body: a shirt cut with a straight side seam does not
-    follow the wearer's waist, and scaling the body would hide exactly that.
-
-    Levels the garment does not measure are filled by interpolating between the
-    ones it does, so the surface is continuous. Levels above the topmost or
-    below the lowest measured garment dimension are dropped rather than
-    extrapolated - a shirt has no fabric there, and inventing some would create
-    clearance readings with nothing behind them.
-    """
-    by_dimension = {d.dimension: d.equivalent_girth_cm for d in dimensions}
-
-    # Anchors: body levels where the garment states a girth of its own.
-    anchors: list[tuple[float, float]] = []
-    for ring in body.rings:
-        dimension = _LEVEL_TO_GARMENT_DIMENSION.get(ring.label.lower())
-        if dimension and dimension in by_dimension:
-            anchors.append((ring.height_fraction, by_dimension[dimension]))
-
-    if len(anchors) < 2:
-        raise ValueError(
-            f"a garment surface needs at least two measured levels; got {len(anchors)}"
-        )
-
-    anchors.sort(key=lambda a: a[0])
-    top, bottom = anchors[0][0], anchors[-1][0]
-
-    def girth_at(height: float) -> float | None:
-        if height < top or height > bottom:
-            return None
-        for (h0, g0), (h1, g1) in pairwise(anchors):
-            if h0 <= height <= h1:
-                if h1 == h0:
-                    return g0
-                t = (height - h0) / (h1 - h0)
-                return g0 + t * (g1 - g0)
-        return anchors[-1][1]
-
-    rings: list[SurfaceRing] = []
-    for body_ring in body.rings:
-        girth = girth_at(body_ring.height_fraction)
-        if girth is None:
-            continue
-
-        # The garment inherits the body's proportion at this level but relaxes
-        # towards a rounder section - fabric does not hold the body's flatter
-        # back.
-        ratio = body_ring.depth_cm / body_ring.width_cm
-        relaxed = ratio + (1.0 - ratio) * 0.25
-        raw = section_outline(1.0, relaxed, GARMENT_SHAPE, body.angles)
-        scaled = scale_outline_to_girth(raw, girth)
-        xs = [p[0] for p in scaled]
-        zs = [p[1] for p in scaled]
-
-        rings.append(
-            SurfaceRing(
-                label=body_ring.label,
-                site=body_ring.site,
-                height_fraction=body_ring.height_fraction,
-                girth_cm=girth,
-                width_cm=max(xs) - min(xs),
-                depth_cm=max(zs) - min(zs),
-                origin="measured"
-                if _LEVEL_TO_GARMENT_DIMENSION.get(body_ring.label.lower()) in by_dimension
-                else "interpolated",
-                points=scaled,
-            )
-        )
-
-    return Surface(height_cm=body.height_cm, rings=tuple(rings), angles=body.angles)

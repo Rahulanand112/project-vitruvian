@@ -241,6 +241,16 @@ export function buildSkeleton(model: BodyModel): Skeleton {
   const shoulderSpan = (model.shoulder_width_cm ?? 44) * CM_TO_M
   const hipWidth = (hip?.width_cm ?? 34) * CM_TO_M
 
+  // The arm is drawn from its measured girth when the profile has one. It
+  // used to be a fraction of chest width, which meant the fit engine scored a
+  // 32 cm arm while the renderer drew a 22 cm one — so a sleeve built to the
+  // measurement looked baggy on an arm that was never that size. Falling back
+  // to the chest proportion only when nothing was measured.
+  const armRadiusM =
+    model.upper_arm_girth_cm != null && model.upper_arm_girth_cm > 0
+      ? (model.upper_arm_girth_cm / (2 * Math.PI)) * CM_TO_M
+      : (chest?.width_cm ?? 36) * CM_TO_M * 0.075
+
   // Head height is about one seventh of stature in adult proportion; the
   // radius is half of that, slightly narrowed so it does not read as a ball.
   const headRadius = (heightM / 7.5) * 0.5
@@ -254,7 +264,7 @@ export function buildSkeleton(model: BodyModel): Skeleton {
     hipY: heightM * (1 - CROTCH_HEIGHT_FRACTION),
     hipHalfSpan: hipWidth / 4,
     legLength: heightM * CROTCH_HEIGHT_FRACTION,
-    upperArmRadius: (chest?.width_cm ?? 36) * CM_TO_M * 0.075,
+    upperArmRadius: armRadiusM,
     thighRadius: hipWidth * 0.19,
   }
 }

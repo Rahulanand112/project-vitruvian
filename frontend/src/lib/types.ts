@@ -120,6 +120,7 @@ export interface Surface {
 
 export interface ClearanceRing {
   label: string
+  origin?: 'measured' | 'derived' | 'interpolated'
   site: BodySite | null
   height_fraction: number
   /** Radial garment-minus-body distance at each angle, in centimetres. */
@@ -131,10 +132,49 @@ export interface ClearanceField {
   angles: number
 }
 
+export interface SleeveGeometry {
+  side: 1 | -1
+  length_cm: number
+  upper_girth_cm: number
+  cuff_girth_cm: number
+  origin_x_cm: number
+  origin_height_fraction: number
+  rings: SurfaceRing[]
+  cuff_is_measured: boolean
+}
+
+export interface RingDeformation {
+  label: string
+  origin: 'measured' | 'derived' | 'interpolated'
+  height_fraction: number
+  intersected_before: boolean
+  intersecting_after: boolean
+  stretch_budget_cm: number
+  stretch_used_cm: number
+  girth_before_cm: number
+  girth_after_cm: number
+  angles_moved: number
+}
+
+/**
+ * Where the garment shell was pushed out of the body, and how much of the
+ * fabric's give that took. Geometry only — no score depends on it.
+ */
+export interface DeformationReport {
+  rings: RingDeformation[]
+  fabric_name: string
+  effective_stretch: number
+}
+
 export interface SurfaceResponse {
   body: Surface
   garment: Surface | null
+  collar: SurfaceRing | null
+  sleeves: SleeveGeometry[]
+  hem_height_fraction: number | null
   clearance: ClearanceField | null
+  deformation: DeformationReport | null
+  notes: string[]
   note: string | null
 }
 
@@ -143,6 +183,7 @@ export interface BodyModel {
   sections: CrossSection[]
   shoulder_width_cm: number | null
   sleeve_length_cm: number | null
+  upper_arm_girth_cm: number | null
 }
 
 // ---- Catalogue ----

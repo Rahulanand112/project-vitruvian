@@ -85,8 +85,10 @@ export default function App() {
   })
 
   const analysis = useQuery({
-    queryKey: ['analysis', profile, product?.id],
-    queryFn: () => analyseFit(profile, product!.id),
+    // measuredSections is part of the key as well as the request: the fit
+    // clearance is computed against them, so a capture must invalidate it.
+    queryKey: ['analysis', profile, measuredSections, product?.id],
+    queryFn: () => analyseFit(profile, product!.id, measuredSections),
     enabled: product !== null,
   })
 
@@ -168,6 +170,7 @@ export default function App() {
                   recommendation={recommendation}
                   selectedSize={selectedSize}
                   onSelectSize={setSelectedSize}
+                  deformation={surface.data?.deformation ?? null}
                 />
                 <SizeComparisonPanel
                   recommendation={recommendation}
@@ -210,6 +213,8 @@ export default function App() {
                     model={bodyModel.data}
                     surface={surface.data.body}
                     garmentSurface={surface.data.garment}
+                    collar={surface.data.collar}
+                    sleeves={surface.data.sleeves}
                     clearance={surface.data.clearance}
                     showGarment={showGarment}
                     showSections={showSections}

@@ -1,28 +1,61 @@
-"""Building clearance information for a fit analysis.
+"""Building the garment geometry a request needs.
 
-The fit engine accepts clearance but does not compute it: doing so would tie
-a module of pure arithmetic to the body-surface model. This service closes
-that gap for callers that have a profile and want the spatial detail, and it
-fails soft throughout - a profile too sparse to build a surface from still
-gets a complete fit analysis, just without the geometry.
+**This is the single pipeline.** Both the surface endpoint (which the 3D view
+draws) and the fit endpoint (which the panel reports) call
+:func:`dressed_body`, so the geometry behind the picture and the geometry
+behind the numbers are the same objects, built once, from the same inputs.
+
+They did not always share it. The surface route honoured the cross-sections a
+capture measured while the fit route rebuilt the body from the profile alone;
+the two then disagreed about the same body by up to 0.45 cm on a deep-chested
+subject, which is visible at the one decimal place the interface prints. There
+is now one constructor and one pipeline, and a test asserts the two routes
+return identical clearance.
+
+The order matters and is fixed:
+
+    body measurements -> body surface
+    garment measurements -> garment shell (torso, collar, sleeves)
+    material properties -> deformation
+    body + deformed shell -> clearance field
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+from pydantic import BaseModel, ConfigDict
+
 from app.domain.body import BodyProfile
-from app.domain.bodymodel.cross_section import model_from_profile
+from app.domain.bodymodel.cross_section import (
+    BodyModel,
+    CrossSection,
+    model_from_measured_sections,
+    model_from_profile,
+)
+from app.domain.bodymodel.deformation import (
+    DeformationReport,
+    deform_garment_to_body,
+)
+from app.domain.bodymodel.garment_shell import (
+    GarmentShell,
+    GarmentShellInput,
+    build_garment_shell,
+)
 from app.domain.bodymodel.surface import (
+    ClearanceField,
     GarmentDimensionInput,
+    Surface,
     build_body_surface,
-    build_garment_surface,
     clearance_between,
 )
-from app.domain.enums import ComparisonType
+from app.domain.enums import BodySite, ComparisonType, GarmentDimension
 from app.domain.fit.config import PAIRINGS
 from app.domain.fit.engine import ClearanceLookup
 from app.domain.fit.geometry import summarise_clearance
+from app.domain.fit.material import stretch_capability_cm
 from app.domain.fit.trace import ClearanceSummary
-from app.domain.garment import GarmentSize
+from app.domain.garment import Garment, GarmentSize
 
 
 def garment_girths(size: GarmentSize) -> list[GarmentDimensionInput]:
@@ -46,7 +79,108 @@ def garment_girths(size: GarmentSize) -> list[GarmentDimensionInput]:
     return girths
 
 
-def clearance_lookup(profile: BodyProfile) -> ClearanceLookup | None:
+def shell_input_for(size: GarmentSize) -> GarmentShellInput:
+    """Everything the catalogue records about one size, in comparable units.
+
+    Widths that describe half a circumference are doubled; spans and lengths
+    are passed through as they are measured. Anything the size does not record
+    stays ``None``, and the shell simply does not draw that part.
+    """
+
+    def value(dimension: GarmentDimension) -> float | None:
+        measurement = size.get(dimension)
+        return measurement.value_cm if measurement else None
+
+    # Collar and cuff are flat widths describing half a circumference, exactly
+    # like chest and waist, so they come through the same doubling rather than
+    # being read raw. Taking them from `garment_girths` keeps one conversion in
+    # the codebase instead of two that could drift.
+    girths = garment_girths(size)
+    by_dimension = {g.dimension: g.equivalent_girth_cm for g in girths}
+
+    return GarmentShellInput(
+        girths=girths,
+        shoulder_width_cm=value(GarmentDimension.SHOULDER_WIDTH),
+        body_length_cm=value(GarmentDimension.BODY_LENGTH),
+        sleeve_length_cm=value(GarmentDimension.SLEEVE_LENGTH),
+        collar_girth_cm=by_dimension.get(GarmentDimension.NECK_WIDTH.value),
+        cuff_girth_cm=by_dimension.get(GarmentDimension.CUFF_WIDTH.value),
+    )
+
+
+def body_model_for(
+    profile: BodyProfile, measured_sections: Sequence[CrossSection] = ()
+) -> BodyModel:
+    """The one place a body model is built from a request."""
+    return (
+        model_from_measured_sections(profile, tuple(measured_sections))
+        if measured_sections
+        else model_from_profile(profile)
+    )
+
+
+class DressedBody(BaseModel):
+    """A body, a garment on it, and the measured relationship between them."""
+
+    model_config = ConfigDict(frozen=True)
+
+    body: Surface
+    shell: GarmentShell
+    clearance: ClearanceField
+    deformation: DeformationReport
+
+
+def dressed_body(
+    body: Surface,
+    garment: Garment,
+    size: GarmentSize,
+    *,
+    upper_arm_girth_cm: float | None = None,
+) -> DressedBody | None:
+    """Build the garment on the body, deform it, and measure the gap.
+
+    Returns ``None`` when the size records too few girths to build a shell
+    from - a garment that cannot be drawn still gets a complete fit analysis,
+    just without geometry.
+    """
+    spec = shell_input_for(size)
+    if not spec.girths:
+        return None
+
+    try:
+        shell = build_garment_shell(
+            body, spec, body_upper_arm_girth_cm=upper_arm_girth_cm
+        )
+    except ValueError:
+        return None
+
+    # The same capability function the score uses, so one material model
+    # drives both the arithmetic and the geometry.
+    def budget(body_girth_cm: float) -> float:
+        return stretch_capability_cm(body_girth_cm, garment.fabric, ComparisonType.CIRCUMFERENCE)
+
+    torso, report = deform_garment_to_body(
+        body,
+        shell.torso,
+        stretch_budget_for=budget,
+        fabric_name=garment.fabric.name,
+        effective_stretch=garment.fabric.effective_stretch,
+    )
+    deformed = shell.model_copy(update={"torso": torso})
+
+    return DressedBody(
+        body=body,
+        shell=deformed,
+        clearance=clearance_between(body, torso),
+        deformation=report,
+    )
+
+
+def clearance_lookup(
+    profile: BodyProfile,
+    garment: Garment,
+    measured_sections: Sequence[CrossSection] = (),
+) -> ClearanceLookup | None:
     """A per-size clearance summariser, or ``None`` if geometry is unavailable.
 
     The body surface is built once and shared across every size, so analysing
@@ -54,18 +188,27 @@ def clearance_lookup(profile: BodyProfile) -> ClearanceLookup | None:
     than ten surfaces.
     """
     try:
-        body = build_body_surface(model_from_profile(profile))
+        body = build_body_surface(body_model_for(profile, measured_sections))
     except ValueError:
         return None
 
     def lookup(size: GarmentSize) -> ClearanceSummary | None:
-        girths = garment_girths(size)
-        if not girths:
+        dressed = dressed_body(
+            body, garment, size, upper_arm_girth_cm=upper_arm_girth_of(profile)
+        )
+        if dressed is None:
             return None
-        try:
-            shell = build_garment_surface(body, girths)
-        except ValueError:
-            return None
-        return summarise_clearance(clearance_between(body, shell))
+        return summarise_clearance(dressed.clearance)
 
     return lookup
+
+
+def upper_arm_girth_of(profile: BodyProfile) -> float | None:
+    """The wearer's upper-arm girth, if the profile carries one.
+
+    The sleeve needs it: no garment dimension describes a bicep
+    circumference, so the sleeve's upper girth is derived from the arm it has
+    to go around. Without it no sleeve is drawn, which is the honest outcome.
+    """
+    measurement = profile.get(BodySite.UPPER_ARM_GIRTH)
+    return measurement.value_cm if measurement else None

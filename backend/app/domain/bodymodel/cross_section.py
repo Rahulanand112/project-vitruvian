@@ -86,6 +86,14 @@ class BodyModel(BaseModel):
     sections: tuple[CrossSection, ...]
     shoulder_width_cm: float | None = None
     sleeve_length_cm: float | None = None
+    upper_arm_girth_cm: float | None = None
+    """Carried so the rendered arm is the measured arm.
+
+    The renderer used to size the arm as a fraction of chest width while
+    the fit engine scored the real measurement against the cuff. The two
+    then described different arms, and a sleeve drawn against the measured
+    girth looked baggy on a heuristic one.
+    """
 
     def section(self, site: BodySite) -> CrossSection | None:
         return next((s for s in self.sections if s.site is site), None)
@@ -179,6 +187,7 @@ def model_from_profile(profile: BodyProfile) -> BodyModel:
         sections=tuple(sections),
         shoulder_width_cm=profile.value(BodySite.SHOULDER_WIDTH),
         sleeve_length_cm=profile.value(BodySite.SLEEVE_LENGTH),
+        upper_arm_girth_cm=profile.value(BodySite.UPPER_ARM_GIRTH),
     )
 
 
@@ -231,6 +240,7 @@ def model_from_measured_sections(
         sections=tuple(sections),
         shoulder_width_cm=profile.value(BodySite.SHOULDER_WIDTH),
         sleeve_length_cm=profile.value(BodySite.SLEEVE_LENGTH),
+        upper_arm_girth_cm=profile.value(BodySite.UPPER_ARM_GIRTH),
     )
 
 

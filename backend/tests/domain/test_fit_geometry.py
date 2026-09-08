@@ -6,11 +6,11 @@ import math
 
 import pytest
 from app.domain.bodymodel.cross_section import model_from_profile
+from app.domain.bodymodel.garment_shell import GarmentShellInput, build_garment_shell
 from app.domain.bodymodel.surface import (
     ClearanceField,
     GarmentDimensionInput,
     build_body_surface,
-    build_garment_surface,
     clearance_between,
 )
 from app.domain.enums import BodySite, FitVerdict
@@ -24,15 +24,17 @@ from tests.domain.fixtures import body_profile, woven_shirt
 
 def _field(chest: float = 116.0, waist: float = 106.0, hip: float = 110.0) -> ClearanceField:
     body = build_body_surface(model_from_profile(body_profile()))
-    garment = build_garment_surface(
+    shell = build_garment_shell(
         body,
-        [
-            GarmentDimensionInput(dimension="chest_width", equivalent_girth_cm=chest),
-            GarmentDimensionInput(dimension="waist_width", equivalent_girth_cm=waist),
-            GarmentDimensionInput(dimension="hem_width", equivalent_girth_cm=hip),
-        ],
+        GarmentShellInput(
+            girths=[
+                GarmentDimensionInput(dimension="chest_width", equivalent_girth_cm=chest),
+                GarmentDimensionInput(dimension="waist_width", equivalent_girth_cm=waist),
+                GarmentDimensionInput(dimension="hem_width", equivalent_girth_cm=hip),
+            ]
+        ),
     )
-    return clearance_between(body, garment)
+    return clearance_between(body, shell.torso)
 
 
 # ---------------------------------------------------------------------------
@@ -71,17 +73,25 @@ def test_direction_naming_needs_a_positive_sample_count() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_only_measured_levels_are_reported() -> None:
+def test_interpolated_levels_are_never_reported() -> None:
     """Interpolated rings smooth the render; they are not findings.
 
     Naming "chest-waist-1" in an explanation would present a rendering
-    artefact as an anatomical observation.
+    artefact as an anatomical observation. Measured levels and derived
+    anatomical ones (the shoulder, the abdomen) do belong.
     """
     field = _field()
     summary = summarise_clearance(field)
 
     assert len(field.rings) > len(summary.regions)
-    assert {r.label for r in summary.regions} == {"Chest", "Waist", "Hip"}
+
+    reported = {r.label for r in summary.regions}
+    assert {"Chest", "Waist", "Hip"} <= reported
+
+    interpolated = {r.label for r in field.rings if r.origin == "interpolated"}
+    assert interpolated
+    assert not (reported & interpolated)
+    assert not any("-" in label for label in reported)
 
 
 def test_the_reported_extremes_match_the_field_they_came_from() -> None:
@@ -152,7 +162,7 @@ def test_clearance_does_not_change_the_score() -> None:
     """
     profile = body_profile()
     garment = woven_shirt()
-    lookup = clearance_lookup(profile)
+    lookup = clearance_lookup(profile, garment)
     assert lookup is not None
 
     without = analyse_garment(profile, garment)
@@ -174,7 +184,7 @@ def test_a_size_the_engine_scores_lower_is_a_size_the_geometry_finds_tighter() -
     """
     profile = body_profile()
     garment = woven_shirt()
-    lookup = clearance_lookup(profile)
+    lookup = clearance_lookup(profile, garment)
     assert lookup is not None
 
     ranked = analyse_garment(profile, garment, clearance_for=lookup)
