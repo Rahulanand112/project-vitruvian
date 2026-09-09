@@ -157,19 +157,25 @@ story: list = []
 
 # ---- Cover ---------------------------------------------------------------
 story += [
-    Spacer(1, 24),
+    Spacer(1, 14),
     Paragraph("BCSE497J - Project-I", ParagraphStyle(
         "k", fontName="Times-Bold", fontSize=14, leading=20, alignment=TA_CENTER)),
     Spacer(1, 30),
     Paragraph("PROJECT VITRUVIAN: A MEASUREMENT-DRIVEN 3D BODY AND "
               "GARMENT MODEL FOR EXPLAINABLE CLOTHING FIT ANALYSIS", cover_t),
     Spacer(1, 30),
-    Paragraph("[REGISTRATION NUMBER]", cover_b),
-    Paragraph("RAHUL ANAND", cover_b),
-    Spacer(1, 40),
+    Paragraph("23BCE0912", cover_b),
+    Paragraph("RAHUL ANAND BHEEMAVARAPU", cover_b),
+    Spacer(1, 6),
+    Paragraph("23BCE0915", cover_b),
+    Paragraph("VEEKSHITH GALI", cover_b),
+    Spacer(1, 6),
+    Paragraph("23BCE0262", cover_b),
+    Paragraph("VISHNU VARDHAN BODDU", cover_b),
+    Spacer(1, 34),
     Paragraph("Under the Supervision of", cover_c),
     Spacer(1, 8),
-    Paragraph("DR. [SUPERVISOR NAME]", cover_b),
+    Paragraph("DR. ANNY LEEMA A", cover_b),
     Paragraph("Associate Professor Sr.", cover_i),
     Spacer(1, 10),
     Paragraph("School of Computer Science and Engineering (SCOPE)", cover_c),
@@ -179,7 +185,7 @@ story += [
     Paragraph("Computer Science and Engineering", cover_b),
     Spacer(1, 16),
     Paragraph("School of Computer Science and Engineering", cover_b),
-    Spacer(1, 60),
+    Spacer(1, 34),
     Paragraph("September 2026", cover_b),
     NextPageTemplate("numbered"),
     PageBreak(),
@@ -740,7 +746,7 @@ class Report(BaseDocTemplate):
                          leftMargin=MARGIN, rightMargin=MARGIN,
                          topMargin=MARGIN, bottomMargin=MARGIN,
                          title="Project Vitruvian - Project-I Report",
-                         author="Rahul Anand")
+                         author="Rahul Anand Bheemavarapu, Veekshith Gali, Vishnu Vardhan Boddu")
         frame = Frame(MARGIN, MARGIN, PAGE_W - 2 * MARGIN, PAGE_H - 2 * MARGIN,
                       id="body", leftPadding=0, rightPadding=0,
                       topPadding=0, bottomPadding=0)

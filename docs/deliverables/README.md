@@ -10,14 +10,15 @@ running system, and the same numbers appear in all three.
 | `PROJECT_VITRUVIAN_COMPREHENSIVE_TECHNICAL_DOCUMENT.pdf` | The deepest account of the system: architecture, mathematics, defects found and fixed, measured performance | 28 pages |
 | `PROJECT_VITRUVIAN_UNIVERSITY_PROJECT_REPORT.pdf` | Formal Project-I report, formatted to the supplied BCSE497J reference | 19 pages |
 
-## Before submitting the university report
+## Running the application
 
-Two fields are intentionally left as placeholders rather than invented:
+```bash
+python start.py
+```
 
-- `[REGISTRATION NUMBER]` on the cover
-- `[SUPERVISOR NAME]` on the cover
-
-Edit `source/build_report.py` and re-run it.
+Then open <http://127.0.0.1:8000>. The command serves the built frontend from
+the FastAPI process, so there is nothing else to start and no network
+dependency.
 
 ## Rebuilding
 
