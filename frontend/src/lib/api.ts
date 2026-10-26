@@ -91,10 +91,29 @@ export const getHealth = (): Promise<HealthResponse> => api.get<HealthResponse>(
 
 export const getBrands = (): Promise<T.Brand[]> => api.get<T.Brand[]>('/catalogue/brands')
 
-export const getProducts = (brand?: string): Promise<T.ProductSummary[]> =>
-  api.get<T.ProductSummary[]>(
-    brand ? `/catalogue/products?brand=${encodeURIComponent(brand)}` : '/catalogue/products',
+export const getProducts = (filters: {
+  brand?: string
+  bodyType?: T.BodyType
+  garmentType?: T.GarmentType
+} = {}): Promise<T.ProductSummary[]> => {
+  const query = new URLSearchParams()
+  if (filters.brand) query.set('brand', filters.brand)
+  if (filters.bodyType) query.set('body_type', filters.bodyType)
+  if (filters.garmentType) query.set('garment_type', filters.garmentType)
+  const suffix = query.toString()
+  return api.get<T.ProductSummary[]>(
+    suffix ? `/catalogue/products?${suffix}` : '/catalogue/products',
   )
+}
+
+/**
+ * Which garment types are offered for a body type.
+ *
+ * Fetched rather than hard-coded: which types exist for which body type is a
+ * catalogue fact, and a copy of it here would be the first thing to go stale.
+ */
+export const getGarmentTypes = (bodyType: T.BodyType): Promise<T.GarmentTypeOption[]> =>
+  api.get<T.GarmentTypeOption[]>(`/catalogue/garment-types?body_type=${bodyType}`)
 
 export const getProduct = (id: number): Promise<T.Product> =>
   api.get<T.Product>(`/catalogue/products/${id}`)

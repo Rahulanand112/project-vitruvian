@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { DemoProfile } from '@/store/demoProfiles'
 import type {
   BodyProfileInput,
+  BodyType,
   Correction,
   CrossSection,
   BodySite,
@@ -70,15 +71,65 @@ const STARTING_POINT: Record<BodySite, number> = {
   torso_length: 45,
 }
 
+/**
+ * The same starting point for a female body, proportioned for 165 cm.
+ *
+ * Note the hip exceeds the bust, which the male figures never do - that
+ * relationship is the structural difference between the two, and starting a
+ * female profile from male proportions would put the widest trunk level in
+ * the wrong place before the user had typed anything.
+ */
+const FEMALE_STARTING_POINT: Record<BodySite, number> = {
+  height: 165,
+  chest_girth: 90,
+  waist_girth: 72,
+  hip_girth: 98,
+  shoulder_width: 39,
+  sleeve_length: 57,
+  outseam_to_hip: 52,
+  neck_girth: 33,
+  upper_arm_girth: 27,
+  back_width: 35,
+  torso_length: 40,
+}
+
+const STARTING_POINTS: Record<BodyType, Record<BodySite, number>> = {
+  male: STARTING_POINT,
+  female: FEMALE_STARTING_POINT,
+}
+
+/**
+ * Starting-point measurements scaled to a stated height.
+ *
+ * The reference figures describe one height, so every length and girth is
+ * scaled linearly from it. That is a crude model of how bodies vary - real
+ * people are not uniformly scaled copies of each other - which is exactly why
+ * these are marked `estimated` at low confidence and the method says plainly
+ * that they were not measured.
+ */
+export function startingPointFor(bodyType: BodyType, heightCm: number): Record<BodySite, number> {
+  const base = STARTING_POINTS[bodyType]
+  const factor = heightCm / base.height
+  const scaled = {} as Record<BodySite, number>
+  for (const [site, value] of Object.entries(base) as [BodySite, number][]) {
+    scaled[site] = site === 'height' ? heightCm : Math.round(value * factor * 10) / 10
+  }
+  return scaled
+}
+
 const STARTING_CONFIDENCE = 0.2
 const STARTING_METHOD = 'typical proportion for the stated height, not measured'
 
-function startingMeasurements(): Record<string, ProfileMeasurement> {
+function startingMeasurements(
+  bodyType: BodyType = 'male',
+  heightCm?: number,
+): Record<string, ProfileMeasurement> {
+  const values = startingPointFor(bodyType, heightCm ?? STARTING_POINTS[bodyType].height)
   const entries: Record<string, ProfileMeasurement> = {}
   for (const site of EDITABLE_SITES) {
     entries[site] = {
       site,
-      valueCm: STARTING_POINT[site],
+      valueCm: values[site],
       source: 'estimated',
       confidence: STARTING_CONFIDENCE,
       method: STARTING_METHOD,
@@ -89,7 +140,10 @@ function startingMeasurements(): Record<string, ProfileMeasurement> {
 
 interface ProfileState {
   label: string
+  /** The user's name. Client-only: never sent to the backend or persisted. */
+  name: string
   heightCm: number
+  bodyType: BodyType
   fitIntent: FitIntent
   measurements: Record<string, ProfileMeasurement>
   /** Present when the profile came from photographs rather than typing. */
@@ -97,7 +151,10 @@ interface ProfileState {
   /** Sections a capture measured, so the 3D body keeps the real depth. */
   measuredSections: CrossSection[]
 
+  setName: (name: string) => void
   setHeight: (cm: number) => void
+  /** Switch body type, resetting any measurement the user has not supplied. */
+  setBodyType: (bodyType: BodyType) => void
   setFitIntent: (intent: FitIntent) => void
   /** Record a value the user typed. */
   setMeasurement: (site: BodySite, valueCm: number) => void
@@ -117,14 +174,37 @@ interface ProfileState {
 
 export const useProfile = create<ProfileState>((set, get) => ({
   label: 'My measurements',
+  name: '',
   heightCm: STARTING_POINT.height,
+  bodyType: 'male',
   fitIntent: 'regular',
   measurements: startingMeasurements(),
   captureResult: null,
   measuredSections: [],
   demoProfileId: null,
 
+  setName: (name) => set({ name }),
+
   setHeight: (cm) => set({ heightCm: cm }),
+
+  setBodyType: (bodyType) =>
+    set((state) => {
+      if (bodyType === state.bodyType) return {}
+      // Values the user supplied are theirs and survive the switch; starting
+      // points belong to the old body type's proportions and must not.
+      const kept: Record<string, ProfileMeasurement> = {}
+      for (const [site, m] of Object.entries(state.measurements)) {
+        if (m.source === 'tape_measured' || m.source === 'user_confirmed') kept[site] = m
+      }
+      const fresh = startingMeasurements(bodyType, state.heightCm)
+      return {
+        bodyType,
+        measurements: { ...fresh, ...kept },
+        // A capture was taken against the other body type's levels, so its
+        // cross-sections no longer describe this body.
+        measuredSections: [],
+      }
+    }),
 
   setFitIntent: (intent) => set({ fitIntent: intent }),
 
@@ -223,14 +303,17 @@ export const useProfile = create<ProfileState>((set, get) => ({
     }),
 
   reset: () =>
-    set({
-      heightCm: STARTING_POINT.height,
+    set((state) => ({
+      // The body type survives a reset: it is an answer about the person, not
+      // a measurement, and clearing it would silently rebuild a female
+      // profile from male proportions.
+      heightCm: STARTING_POINTS[state.bodyType].height,
       fitIntent: 'regular',
-      measurements: startingMeasurements(),
+      measurements: startingMeasurements(state.bodyType),
       captureResult: null,
       measuredSections: [],
       demoProfileId: null,
-    }),
+    })),
 
   toInput: (): BodyProfileInput => {
     const state = get()
@@ -246,8 +329,11 @@ export const useProfile = create<ProfileState>((set, get) => ({
     return {
       label: state.label,
       height_cm: state.heightCm,
+      body_type: state.bodyType,
       fit_intent: state.fitIntent,
       measurements,
     }
+    // `name` is deliberately absent: it is the user's, it is not a
+    // measurement, and the backend has no field that could receive it.
   },
 }))

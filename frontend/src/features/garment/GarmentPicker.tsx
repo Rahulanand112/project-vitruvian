@@ -5,6 +5,7 @@ import { Panel } from '@/components/ui/Panel'
 import { getProducts } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { ProductSummary } from '@/lib/types'
+import { useProfile } from '@/store/profile'
 
 export function GarmentPicker({
   selectedId,
@@ -13,9 +14,13 @@ export function GarmentPicker({
   selectedId: number | null
   onSelect: (product: ProductSummary) => void
 }) {
+  const bodyType = useProfile((s) => s.bodyType)
+
+  // Filtered server-side and keyed on the body type, so switching it refetches
+  // rather than showing the previous wardrobe from cache.
   const { data, isPending, error } = useQuery({
-    queryKey: ['products'],
-    queryFn: () => getProducts(),
+    queryKey: ['products', bodyType],
+    queryFn: () => getProducts({ bodyType }),
   })
 
   const byBrand = (data ?? []).reduce<Record<string, ProductSummary[]>>((acc, product) => {

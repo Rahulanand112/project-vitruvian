@@ -11,6 +11,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.domain.enums import BodyType, GarmentType
 from app.domain.garment import Fabric, Garment, GarmentMeasurement, GarmentSize
 from app.models.catalogue import BrandRow, ProductRow, ProductSizeRow
 
@@ -76,6 +77,8 @@ def to_domain_garment(row: ProductRow) -> Garment:
         brand=row.brand.name,
         name=row.name,
         garment_class=row.garment_class,
+        garment_type=row.garment_type,
+        body_type=row.body_type,
         sleeve_style=row.sleeve_style,
         fabric=to_domain_fabric(row),
         sizes=tuple(to_domain_size(size) for size in row.sizes),
@@ -100,10 +103,26 @@ def list_brands(session: Session) -> list[BrandRow]:
     return list(session.scalars(select(BrandRow).order_by(BrandRow.name)))
 
 
-def list_products(session: Session, *, brand: str | None = None) -> list[ProductRow]:
+def list_products(
+    session: Session,
+    *,
+    brand: str | None = None,
+    body_type: BodyType | None = None,
+    garment_type: GarmentType | None = None,
+) -> list[ProductRow]:
+    """Products, optionally narrowed to one brand, body type or garment type.
+
+    ``body_type`` is the filter that matters: a shopper is only ever shown
+    garments cut for their own body. Leaving it ``None`` returns everything,
+    which is what the barcode path and the admin-ish listings want.
+    """
     statement = select(ProductRow).options(*_FULL_PRODUCT).join(BrandRow)
     if brand is not None:
         statement = statement.where(BrandRow.name == brand)
+    if body_type is not None:
+        statement = statement.where(ProductRow.body_type == body_type)
+    if garment_type is not None:
+        statement = statement.where(ProductRow.garment_type == garment_type)
     return list(session.scalars(statement.order_by(BrandRow.name, ProductRow.name)))
 
 

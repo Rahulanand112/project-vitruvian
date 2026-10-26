@@ -97,6 +97,19 @@ def surface(
     except ProductNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    if garment.body_type is not profile.body_type:
+        # The same refusal the fit route makes, for the same reason: the 3D
+        # view and the fit panel must never disagree about whether a garment
+        # can be assessed at all.
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"{garment.brand} {garment.name} is cut for a "
+                f"{garment.body_type.value} body, and this profile is "
+                f"{profile.body_type.value}."
+            ),
+        )
+
     size = garment.size(request.size_label)
     if size is None:
         raise HTTPException(

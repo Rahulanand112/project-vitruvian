@@ -54,6 +54,20 @@ FEMALE_PROFILE = {
 PROFILES = {"male": PROFILE, "female": FEMALE_PROFILE}
 
 
+def _product_for(client, body_type: str) -> int:
+    """A garment cut for this body type.
+
+    Both routes refuse a body-type mismatch, so a female profile has to be
+    dressed in a women's garment for the comparison to mean anything.
+    """
+    products = client.get(
+        "/api/catalogue/products", params={"body_type": body_type}
+    ).json()
+    assert products, f"catalogue has no {body_type} garments"
+    sized = [p for p in products if {"S", "M", "L"} <= set(p["size_labels"])]
+    return int((sized or products)[0]["id"])
+
+
 def _section(site: str, label: str, height: float, width: float, depth: float, girth: float):
     return {
         "site": site,
@@ -76,11 +90,14 @@ DEEP_SECTIONS = [
 ]
 
 
-def _view_clearance(client: TestClient, sections, size="L", product_id=1, profile=None):
+def _view_clearance(client: TestClient, sections, size="L", product_id=None, profile=None):
+    profile = profile or PROFILE
+    if product_id is None:
+        product_id = _product_for(client, profile.get("body_type", "male"))
     response = client.post(
         "/api/bodymodel/surface",
         json={
-            "profile": profile or PROFILE,
+            "profile": profile,
             "measured_sections": sections,
             "product_id": product_id,
             "size_label": size,
@@ -92,11 +109,14 @@ def _view_clearance(client: TestClient, sections, size="L", product_id=1, profil
     return {r["label"]: r["clearances_cm"] for r in body["clearance"]["rings"]}
 
 
-def _panel_clearance(client: TestClient, sections, size="L", product_id=1, profile=None):
+def _panel_clearance(client: TestClient, sections, size="L", product_id=None, profile=None):
+    profile = profile or PROFILE
+    if product_id is None:
+        product_id = _product_for(client, profile.get("body_type", "male"))
     response = client.post(
         "/api/fit/analyse",
         json={
-            "profile": profile or PROFILE,
+            "profile": profile,
             "product_id": product_id,
             "measured_sections": sections,
         },
@@ -166,12 +186,13 @@ def test_the_view_reports_the_deformation_the_panel_was_measured_against(
     client: TestClient,
 ) -> None:
     """A tight size deforms; the clearance both routes report is the deformed one."""
+    product_id = _product_for(client, "male")
     response = client.post(
         "/api/bodymodel/surface",
         json={
             "profile": PROFILE,
             "measured_sections": [],
-            "product_id": 1,
+            "product_id": product_id,
             "size_label": "S",
         },
     )
@@ -182,7 +203,7 @@ def test_the_view_reports_the_deformation_the_panel_was_measured_against(
     assert any(r["stretch_used_cm"] > 0 for r in payload["deformation"]["rings"])
 
     view = {r["label"]: r["clearances_cm"] for r in payload["clearance"]["rings"]}
-    panel = _panel_clearance(client, [], size="S")
+    panel = _panel_clearance(client, [], size="S", product_id=product_id)
     for label, region in panel.items():
         assert region["minimum_cm"] == pytest.approx(min(view[label]), abs=1e-9)
 

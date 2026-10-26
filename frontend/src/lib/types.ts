@@ -44,6 +44,18 @@ export type FitClassification = 'too_tight' | 'tight' | 'good' | 'loose' | 'too_
 
 export type FitVerdict = 'excellent' | 'good' | 'acceptable' | 'poor' | 'unsuitable'
 
+/**
+ * Which set of proportional assumptions the body model is built from.
+ *
+ * Not a claim about any individual: two people of the same body type still
+ * get entirely different bodies, because every outline is scaled to their own
+ * measured girths. It selects level positions, section shapes and ease bands.
+ */
+export type BodyType = 'male' | 'female'
+
+/** What a shopper calls a garment. `GarmentClass` is how it is constructed. */
+export type GarmentType = 'formal_shirt' | 'casual_shirt' | 'tshirt' | 'shirt_top'
+
 export type FitIntent = 'slim' | 'regular' | 'relaxed'
 
 export type GarmentClass = 'woven_shirt' | 'knit_top'
@@ -64,6 +76,8 @@ export interface MeasurementInput {
 export interface BodyProfileInput {
   label: string
   height_cm: number
+  /** Which set of proportions the body is built from. */
+  body_type: BodyType
   fit_intent: FitIntent
   measurements: MeasurementInput[]
 }
@@ -281,10 +295,22 @@ export interface ProductSummary {
   brand: string
   name: string
   garment_class: GarmentClass
+  /** What a shopper calls it, as distinct from how it is constructed. */
+  garment_type: GarmentType
+  garment_type_label: string
+  /** The body this garment is cut for. */
+  body_type: BodyType
   sleeve_style: SleeveStyle
   description: string
   fabric_name: string
   size_labels: string[]
+}
+
+/** One kind of garment offered for a body type. */
+export interface GarmentTypeOption {
+  garment_type: GarmentType
+  label: string
+  garment_class: GarmentClass
 }
 
 export interface BarcodeResolution {

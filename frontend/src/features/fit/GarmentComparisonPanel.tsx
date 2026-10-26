@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Panel } from '@/components/ui/Panel'
 import { analyseFit, getProducts } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { useProfile } from '@/store/profile'
 import type {
   AnalyseResponse,
   BodyProfileInput,
@@ -81,7 +82,11 @@ export function GarmentComparisonPanel({ profile }: { profile: BodyProfileInput 
   const [left, setLeft] = useState<number | null>(null)
   const [right, setRight] = useState<number | null>(null)
 
-  const products = useQuery({ queryKey: ['products'], queryFn: () => getProducts() })
+  const bodyType = useProfile((s) => s.bodyType)
+  const products = useQuery({
+    queryKey: ['products', bodyType],
+    queryFn: () => getProducts({ bodyType }),
+  })
 
   const analyses = useQueries({
     queries: [left, right].map((id) => ({

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { DEMO_PROFILES } from '@/store/demoProfiles'
-import { useProfile } from '@/store/profile'
+import { startingPointFor, useProfile } from '@/store/profile'
 import type { CrossSection, MeasurementResult } from '@/lib/types'
 
 /**
@@ -171,5 +171,95 @@ describe('profile store', () => {
     expect(state.captureResult).toBeNull()
     expect(state.demoProfileId).toBeNull()
     expect(state.measurements.chest_girth?.source).toBe('estimated')
+  })
+})
+
+describe('body type', () => {
+  beforeEach(() => {
+    useProfile.getState().reset()
+    useProfile.setState({ bodyType: 'male' })
+    useProfile.getState().reset()
+  })
+
+  it('defaults to male, so existing behaviour is unchanged', () => {
+    expect(useProfile.getState().bodyType).toBe('male')
+  })
+
+  it('is carried into the analysis request', () => {
+    useProfile.getState().setBodyType('female')
+    expect(useProfile.getState().toInput().body_type).toBe('female')
+  })
+
+  it('never sends the user name to the backend', () => {
+    useProfile.getState().setName('Rahul')
+    const payload = useProfile.getState().toInput() as unknown as Record<string, unknown>
+    expect(useProfile.getState().name).toBe('Rahul')
+    expect(Object.keys(payload)).not.toContain('name')
+    expect(JSON.stringify(payload)).not.toContain('Rahul')
+  })
+
+  it('replaces starting points when the body type changes', () => {
+    const before = useProfile.getState().measurements.hip_girth?.valueCm
+    useProfile.getState().setBodyType('female')
+    const after = useProfile.getState().measurements.hip_girth?.valueCm
+    expect(after).not.toBe(before)
+  })
+
+  it('keeps a value the user typed when the body type changes', () => {
+    useProfile.getState().setMeasurement('chest_girth', 97)
+    useProfile.getState().setBodyType('female')
+
+    const chest = useProfile.getState().measurements.chest_girth
+    expect(chest?.valueCm).toBe(97)
+    expect(chest?.source).toBe('tape_measured')
+  })
+
+  it('drops cross-sections captured against the other body type', () => {
+    useProfile.setState({
+      measuredSections: [
+        {
+          site: 'chest_girth',
+          label: 'Chest',
+          height_fraction: 0.24,
+          width_cm: 30,
+          depth_cm: 22,
+          girth_cm: 100,
+          shape_coefficient: 1.0,
+          source: 'measured',
+        },
+      ],
+    })
+    useProfile.getState().setBodyType('female')
+    expect(useProfile.getState().measuredSections).toEqual([])
+  })
+
+  it('does nothing when set to the body type already in use', () => {
+    useProfile.getState().setMeasurement('chest_girth', 97)
+    const before = useProfile.getState().measurements
+    useProfile.getState().setBodyType('male')
+    expect(useProfile.getState().measurements).toBe(before)
+  })
+
+  it('survives a reset, because it is not a measurement', () => {
+    useProfile.getState().setBodyType('female')
+    useProfile.getState().reset()
+    expect(useProfile.getState().bodyType).toBe('female')
+    expect(useProfile.getState().heightCm).toBe(165)
+  })
+})
+
+describe('startingPointFor', () => {
+  it('puts the widest trunk level in a different place for each body type', () => {
+    const male = startingPointFor('male', 175)
+    const female = startingPointFor('female', 165)
+    expect(male.chest_girth).toBeGreaterThan(male.hip_girth)
+    expect(female.hip_girth).toBeGreaterThan(female.chest_girth)
+  })
+
+  it('scales linearly with the stated height', () => {
+    const base = startingPointFor('male', 175)
+    const tall = startingPointFor('male', 192.5) // exactly 10% taller
+    expect(tall.chest_girth).toBeCloseTo(base.chest_girth * 1.1, 1)
+    expect(tall.height).toBe(192.5)
   })
 })

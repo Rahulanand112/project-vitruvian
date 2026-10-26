@@ -8,9 +8,11 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from app.domain.enums import (
+    BodyType,
     GarmentClass,
     GarmentDimension,
     GarmentProvenance,
+    GarmentType,
     SleeveStyle,
 )
 from app.domain.values import Centimetres, UnitInterval
@@ -200,6 +202,15 @@ class Garment(BaseModel):
     brand: str
     name: str
     garment_class: GarmentClass = GarmentClass.WOVEN_SHIRT
+    garment_type: GarmentType = GarmentType.CASUAL_SHIRT
+    body_type: BodyType = BodyType.MALE
+    """The body this garment is cut for.
+
+    Carried so a route can refuse a mismatch rather than silently scoring a
+    women's shirt against a male body - the numbers would come out, and they
+    would be meaningless.
+    """
+
     sleeve_style: SleeveStyle = SleeveStyle.LONG
     fabric: Fabric
     sizes: tuple[GarmentSize, ...] = ()

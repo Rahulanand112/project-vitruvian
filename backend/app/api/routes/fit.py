@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.domain.body import BodyProfile
 from app.domain.bodymodel.cross_section import CrossSection
 from app.domain.fit.engine import ClearanceLookup, InsufficientFitDataError
 from app.domain.fit.trace import SizeFitResult
@@ -57,6 +58,30 @@ def _load_garment(session: Session, product_id: int) -> Garment:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+def _require_matching_body_type(garment: Garment, profile: BodyProfile) -> None:
+    """Refuse to score a garment cut for a different body.
+
+    The arithmetic would run perfectly happily: it would double the flat
+    widths, subtract the girths and report an ease. The result would be
+    meaningless, because a women's shirt is drafted against a different set of
+    ease targets from the ones a male profile is scored with, and the shoulder
+    and waist shaping assume a body this one is not. Reporting a confident
+    number for it would be worse than refusing.
+    """
+    if garment.body_type is profile.body_type:
+        return
+    raise HTTPException(
+        status_code=422,
+        detail=(
+            f"{garment.brand} {garment.name} is cut for a "
+            f"{garment.body_type.value} body, and this profile is "
+            f"{profile.body_type.value}. Choose a garment cut for your body "
+            f"type - the ease targets and the shaping are different, so a "
+            f"score across the two would not mean anything."
+        ),
+    )
+
+
 @router.post("/analyse", response_model=AnalyseResponse, summary="Analyse fit for one product")
 def analyse(
     request: AnalyseRequest = Body(...),
@@ -64,6 +89,7 @@ def analyse(
 ) -> AnalyseResponse:
     garment = _load_garment(session, request.product_id)
     profile = request.profile.to_domain()
+    _require_matching_body_type(garment, profile)
 
     # Geometry is optional: if a body surface cannot be built from this
     # profile the fit analysis still runs, just without spatial detail.
@@ -106,13 +132,23 @@ def cross_brand(
 
     if request.product_ids:
         garments = [_load_garment(session, pid) for pid in request.product_ids]
+        for garment in garments:
+            _require_matching_body_type(garment, profile)
     else:
+        # Only this shopper's own wardrobe. Translating a size across garments
+        # cut for a different body would produce letters that mean nothing.
         garments = [
             catalogue_service.to_domain_garment(row)
-            for row in catalogue_service.list_products(session)
+            for row in catalogue_service.list_products(session, body_type=profile.body_type)
         ]
 
     if not garments:
-        raise HTTPException(status_code=404, detail="The catalogue is empty.")
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"The catalogue has no garments cut for a "
+                f"{profile.body_type.value} body."
+            ),
+        )
 
     return translate_across_brands(profile, garments)

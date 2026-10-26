@@ -119,6 +119,73 @@ class GarmentClass(StrEnum):
     KNIT_TOP = "knit_top"
 
 
+class GarmentType(StrEnum):
+    """What a shopper calls a garment, as distinct from how it is constructed.
+
+    ``GarmentClass`` is the engineering fact that decides ease: a woven has no
+    give, a knit does. ``GarmentType`` is the word on the label. Several types
+    map onto one class - a formal shirt and a casual shirt are both woven
+    shirts and are scored identically - but they are listed, filtered and
+    shopped for separately, so the catalogue records both.
+
+    Keeping them apart means the fit engine never has to know what a garment
+    is called, and the interface never has to know how it is scored.
+    """
+
+    FORMAL_SHIRT = "formal_shirt"
+    CASUAL_SHIRT = "casual_shirt"
+    TSHIRT = "tshirt"
+    SHIRT_TOP = "shirt_top"
+    """Women's woven shirt or top. One type rather than the men's formal/casual
+    split, because the two are not distinguished as sharply at retail."""
+
+
+_GARMENT_TYPE_CLASS: dict[GarmentType, GarmentClass] = {
+    GarmentType.FORMAL_SHIRT: GarmentClass.WOVEN_SHIRT,
+    GarmentType.CASUAL_SHIRT: GarmentClass.WOVEN_SHIRT,
+    GarmentType.TSHIRT: GarmentClass.KNIT_TOP,
+    GarmentType.SHIRT_TOP: GarmentClass.WOVEN_SHIRT,
+}
+
+_GARMENT_TYPE_BODY_TYPES: dict[GarmentType, frozenset[BodyType]] = {
+    GarmentType.FORMAL_SHIRT: frozenset({BodyType.MALE}),
+    GarmentType.CASUAL_SHIRT: frozenset({BodyType.MALE}),
+    GarmentType.TSHIRT: frozenset({BodyType.MALE, BodyType.FEMALE}),
+    GarmentType.SHIRT_TOP: frozenset({BodyType.FEMALE}),
+}
+
+_GARMENT_TYPE_LABELS: dict[GarmentType, str] = {
+    GarmentType.FORMAL_SHIRT: "Formal Shirt",
+    GarmentType.CASUAL_SHIRT: "Casual Shirt",
+    GarmentType.TSHIRT: "T-Shirt",
+    GarmentType.SHIRT_TOP: "Shirt / Top",
+}
+
+
+def garment_class_of(garment_type: GarmentType) -> GarmentClass:
+    """How this type is constructed, and therefore how it is scored."""
+    return _GARMENT_TYPE_CLASS[garment_type]
+
+
+def garment_type_label(garment_type: GarmentType) -> str:
+    """The name a shopper would recognise."""
+    return _GARMENT_TYPE_LABELS[garment_type]
+
+
+def garment_types_for(body_type: BodyType) -> tuple[GarmentType, ...]:
+    """The types offered for a body type, in the order they are shown."""
+    return tuple(
+        garment_type
+        for garment_type in GarmentType
+        if body_type in _GARMENT_TYPE_BODY_TYPES[garment_type]
+    )
+
+
+def garment_type_suits(garment_type: GarmentType, body_type: BodyType) -> bool:
+    """Whether this type is cut for this body type."""
+    return body_type in _GARMENT_TYPE_BODY_TYPES[garment_type]
+
+
 class SleeveStyle(StrEnum):
     """Sleeve length class.
 
