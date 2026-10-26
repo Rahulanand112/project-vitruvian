@@ -10,6 +10,7 @@ from __future__ import annotations
 from app.domain.body import BodyMeasurement, BodyProfile
 from app.domain.enums import (
     BodySite,
+    BodyType,
     FitIntent,
     GarmentClass,
     GarmentDimension,
@@ -34,6 +35,25 @@ REFERENCE_BODY_CM: dict[BodySite, float] = {
 }
 
 
+FEMALE_REFERENCE_BODY_CM: dict[BodySite, float] = {
+    BodySite.HEIGHT: 165.0,
+    BodySite.CHEST_GIRTH: 90.0,   # bust
+    BodySite.WAIST_GIRTH: 72.0,
+    BodySite.HIP_GIRTH: 98.0,     # the fullest trunk level, unlike the male body
+    BodySite.SHOULDER_WIDTH: 39.0,
+    BodySite.NECK_GIRTH: 33.0,
+    BodySite.SLEEVE_LENGTH: 57.0,
+    BodySite.OUTSEAM_TO_HIP: 52.0,
+    BodySite.UPPER_ARM_GIRTH: 27.0,
+}
+"""A 165 cm adult female with an hourglass-ish waist-to-hip relationship.
+
+Chosen so the hip exceeds the bust, which is the structural difference from
+the male reference body and the thing most likely to break an assumption that
+the chest is the widest trunk level.
+"""
+
+
 def body_profile(
     overrides: dict[BodySite, float] | None = None,
     *,
@@ -42,9 +62,11 @@ def body_profile(
     confidence: float = 0.8,
     source: MeasurementSource = MeasurementSource.ESTIMATED,
     only: set[BodySite] | None = None,
+    body_type: BodyType = BodyType.MALE,
 ) -> BodyProfile:
     """Build a body profile, optionally overriding or restricting measurements."""
-    values = {**REFERENCE_BODY_CM, **(overrides or {})}
+    base = REFERENCE_BODY_CM if body_type is BodyType.MALE else FEMALE_REFERENCE_BODY_CM
+    values = {**base, **(overrides or {})}
     if only is not None:
         values = {site: v for site, v in values.items() if site in only}
 
@@ -61,9 +83,16 @@ def body_profile(
     return BodyProfile(
         label=label,
         height_cm=values.get(BodySite.HEIGHT, 175.0),
+        body_type=body_type,
         fit_intent=intent,
         measurements=measurements,
     )
+
+
+def female_profile(**kwargs: object) -> BodyProfile:
+    """The female reference body, for tests that need one by name."""
+    kwargs.setdefault("label", "Female reference body")
+    return body_profile(body_type=BodyType.FEMALE, **kwargs)  # type: ignore[arg-type]
 
 
 # --- Garments -------------------------------------------------------------

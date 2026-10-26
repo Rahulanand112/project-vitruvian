@@ -29,7 +29,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.body import BodyProfile
-from app.domain.enums import BodySite
+from app.domain.enums import BodySite, BodyType
 from app.domain.measurement.geometry import ellipse_perimeter
 
 SectionSource = Literal["measured", "derived"]
@@ -83,6 +83,14 @@ class BodyModel(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     height_cm: float
+    body_type: BodyType = BodyType.MALE
+    """Which proportional assumptions this model was built from.
+
+    Carried on the model rather than passed alongside it, so a surface built
+    from it cannot accidentally be shaped with the other body type's
+    constants.
+    """
+
     sections: tuple[CrossSection, ...]
     shoulder_width_cm: float | None = None
     sleeve_length_cm: float | None = None
@@ -119,6 +127,50 @@ _SECTION_GEOMETRY: dict[BodySite, tuple[str, float, float]] = {
     BodySite.WAIST_GIRTH: ("Waist", 0.380, 0.78),
     BodySite.HIP_GIRTH: ("Hip", 0.500, 0.75),
 }
+
+_FEMALE_SECTION_GEOMETRY: dict[BodySite, tuple[str, float, float]] = {
+    # Height fractions sit slightly higher through the trunk and the hip
+    # slightly lower, matching the female anatomical levels in
+    # ``measurement/anatomy.py``. The depth-to-width ratios are the part that
+    # matters most visually: they decide the width/depth split when only a
+    # girth is known, so they are what makes a typed-in female profile render
+    # as a female silhouette rather than a narrow male one.
+    BodySite.NECK_GIRTH: ("Neck", 0.142, 0.95),
+    BodySite.CHEST_GIRTH: ("Chest", 0.232, 0.80),
+    BodySite.WAIST_GIRTH: ("Waist", 0.372, 0.76),
+    BodySite.HIP_GIRTH: ("Hip", 0.512, 0.72),
+}
+"""Female section placement and aspect ratios.
+
+Three stated assumptions, each visible in the rendered body:
+
+- **Bust 0.80 deep-to-wide** against the male chest's 0.72. A female chest
+  section at the same girth is deeper front-to-back and correspondingly
+  narrower across, because the circumference is carried forward at the bust
+  rather than spread across a broad rib cage.
+- **Waist 0.76**, marginally shallower than the male 0.78, giving a slightly
+  wider and flatter waist section for the same girth.
+- **Hip 0.72** against the male 0.75: a female hip at the same girth is wider
+  across and shallower front-to-back, which is the single clearest
+  width-versus-depth difference between the two bodies.
+
+None of these changes a girth. They only decide how a measured perimeter is
+split between width and depth when the depth was not observed directly - and
+when a side photograph *is* available, the measured depth overrides them
+entirely.
+"""
+
+SECTION_GEOMETRY_BY_BODY_TYPE: dict[BodyType, dict[BodySite, tuple[str, float, float]]] = {
+    BodyType.MALE: _SECTION_GEOMETRY,
+    BodyType.FEMALE: _FEMALE_SECTION_GEOMETRY,
+}
+
+
+def section_geometry_for(
+    body_type: BodyType = BodyType.MALE,
+) -> dict[BodySite, tuple[str, float, float]]:
+    """Section placement and aspect ratios for a body type."""
+    return SECTION_GEOMETRY_BY_BODY_TYPE[body_type]
 
 _STACK_ORDER: tuple[BodySite, ...] = (
     BodySite.NECK_GIRTH,
@@ -161,13 +213,14 @@ def model_from_profile(profile: BodyProfile) -> BodyModel:
     and each section is marked ``derived``.
     """
     sections: list[CrossSection] = []
+    geometry = section_geometry_for(profile.body_type)
 
     for site in _STACK_ORDER:
         measurement = profile.get(site)
         if measurement is None:
             continue
 
-        label, height_fraction, ratio = _SECTION_GEOMETRY[site]
+        label, height_fraction, ratio = geometry[site]
         width, depth = split_girth(measurement.value_cm, ratio)
 
         sections.append(
@@ -184,6 +237,7 @@ def model_from_profile(profile: BodyProfile) -> BodyModel:
 
     return BodyModel(
         height_cm=profile.height_cm,
+        body_type=profile.body_type,
         sections=tuple(sections),
         shoulder_width_cm=profile.value(BodySite.SHOULDER_WIDTH),
         sleeve_length_cm=profile.value(BodySite.SLEEVE_LENGTH),
@@ -208,6 +262,7 @@ def model_from_measured_sections(
     """
     by_site = {section.site: section for section in measured}
     sections: list[CrossSection] = []
+    geometry = section_geometry_for(profile.body_type)
 
     for site in _STACK_ORDER:
         measurement = profile.get(site)
@@ -219,7 +274,7 @@ def model_from_measured_sections(
             sections.append(scale_section_to_girth(existing, measurement.value_cm))
             continue
 
-        label, height_fraction, ratio = _SECTION_GEOMETRY[site]
+        label, height_fraction, ratio = geometry[site]
         width, depth = split_girth(measurement.value_cm, ratio)
         sections.append(
             CrossSection(
@@ -237,6 +292,7 @@ def model_from_measured_sections(
 
     return BodyModel(
         height_cm=profile.height_cm,
+        body_type=profile.body_type,
         sections=tuple(sections),
         shoulder_width_cm=profile.value(BodySite.SHOULDER_WIDTH),
         sleeve_length_cm=profile.value(BodySite.SLEEVE_LENGTH),

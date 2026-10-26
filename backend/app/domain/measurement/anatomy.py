@@ -17,6 +17,8 @@ from enum import IntEnum
 
 from pydantic import BaseModel, ConfigDict
 
+from app.domain.enums import BodyType
+
 
 class Landmark(IntEnum):
     """MediaPipe Pose landmark indices, named.
@@ -107,6 +109,90 @@ HIP_LEVEL = BodyLevel(
 )
 
 ALL_LEVELS: tuple[BodyLevel, ...] = (NECK_LEVEL, CHEST_LEVEL, WAIST_LEVEL, HIP_LEVEL)
+"""The male levels, kept under their original name so existing callers and
+tests continue to read the same tuple."""
+
+
+# ---------------------------------------------------------------------------
+# Female levels.
+#
+# Three differences from the male stack, each a stated modelling assumption
+# drawn from garment-drafting convention rather than from scan data:
+#
+#   1. The bust is the fullest trunk level and sits slightly HIGHER than the
+#      male chest level, because the fullness is carried forward at the bust
+#      point rather than spread over the whole upper chest.
+#   2. The natural waist is HIGHER and more defined. A female torso narrows
+#      sooner below the bust, which is why women's shirts are shaped at the
+#      waist where men's are often cut straight.
+#   3. The hip level sits LOWER relative to the shoulder-to-hip span and is
+#      the widest trunk level, rather than the chest.
+#
+# A validation study against real subjects is exactly what would correct
+# these; they are placed here, next to the male ones, so there is one file to
+# correct rather than several.
+# ---------------------------------------------------------------------------
+
+FEMALE_NECK_LEVEL = BodyLevel(
+    name="neck",
+    torso_fraction=-0.12,
+    rationale=(
+        "Same placement as the male neck level: above the shoulder line at the "
+        "base of the neck. Nothing about the neck's position relative to the "
+        "shoulders is body-type specific."
+    ),
+)
+
+FEMALE_BUST_LEVEL = BodyLevel(
+    name="chest",
+    torso_fraction=0.17,
+    rationale=(
+        "The bust point sits a little higher than the male chest level - about a "
+        "sixth of the way from the shoulder line to the hip line - because the "
+        "fullest part of a female trunk is carried at the bust rather than "
+        "spread across the upper chest. This is the level a women's shirt's "
+        "chest measurement corresponds to."
+    ),
+)
+
+FEMALE_WAIST_LEVEL = BodyLevel(
+    name="waist",
+    torso_fraction=0.62,
+    rationale=(
+        "The female natural waist sits higher than the male one, around three "
+        "fifths of the way down from the shoulder line. The torso narrows "
+        "sooner below the bust, which is why women's tops are shaped here."
+    ),
+)
+
+FEMALE_HIP_LEVEL = BodyLevel(
+    name="hip",
+    torso_fraction=1.14,
+    rationale=(
+        "The widest part of the hips sits further below the hip landmarks than "
+        "on a male body, because the female pelvis is wider and the fullest "
+        "circumference falls lower over the seat."
+    ),
+)
+
+FEMALE_LEVELS: tuple[BodyLevel, ...] = (
+    FEMALE_NECK_LEVEL,
+    FEMALE_BUST_LEVEL,
+    FEMALE_WAIST_LEVEL,
+    FEMALE_HIP_LEVEL,
+)
+
+MALE_LEVELS: tuple[BodyLevel, ...] = ALL_LEVELS
+
+LEVELS_BY_BODY_TYPE: dict[BodyType, tuple[BodyLevel, ...]] = {
+    BodyType.MALE: MALE_LEVELS,
+    BodyType.FEMALE: FEMALE_LEVELS,
+}
+
+
+def levels_for(body_type: BodyType = BodyType.MALE) -> tuple[BodyLevel, ...]:
+    """The cross-section levels used for this body type."""
+    return LEVELS_BY_BODY_TYPE[body_type]
 
 
 # ---------------------------------------------------------------------------
@@ -130,7 +216,32 @@ through the body. The two differ by roughly 6-10% depending on build.
 """
 
 
-def tailor_shoulder_width(landmark_distance_cm: float) -> float:
+FEMALE_ACROMION_OFFSET_CM = 4.2
+"""Acromion offset for a female body.
+
+Smaller than the male offset because the shoulder girdle is narrower and the
+deltoid mass that carries the landmark outboard of the joint is less
+pronounced. A **modelling assumption**, not a measured value.
+"""
+
+FEMALE_BACK_CURVATURE_FACTOR = 1.07
+"""Back-curvature factor for a female body.
+
+Marginally lower than the male factor: a narrower back spans less arc for the
+same chord. Like its male counterpart this is a stated assumption, and the
+shoulder is the fit engine's hard constraint, so it remains the single
+highest-value quantity to calibrate against a real tape measurement.
+"""
+
+_SHOULDER_CORRECTION: dict[BodyType, tuple[float, float]] = {
+    BodyType.MALE: (ACROMION_OFFSET_CM, BACK_CURVATURE_FACTOR),
+    BodyType.FEMALE: (FEMALE_ACROMION_OFFSET_CM, FEMALE_BACK_CURVATURE_FACTOR),
+}
+
+
+def tailor_shoulder_width(
+    landmark_distance_cm: float, body_type: BodyType = BodyType.MALE
+) -> float:
     """Convert the landmark separation into the measurement a tailor takes.
 
     Two corrections, applied in order, because they are two distinct physical
@@ -148,7 +259,8 @@ def tailor_shoulder_width(landmark_distance_cm: float) -> float:
     """
     if landmark_distance_cm <= 0:
         raise ValueError("shoulder landmark distance must be positive")
-    return (landmark_distance_cm + ACROMION_OFFSET_CM) * BACK_CURVATURE_FACTOR
+    offset, curvature = _SHOULDER_CORRECTION[body_type]
+    return (landmark_distance_cm + offset) * curvature
 
 UPPER_ARM_LEVEL_FRACTION = 0.35
 """Where along the shoulder-to-elbow segment the upper arm girth is taken.

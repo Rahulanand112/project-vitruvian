@@ -9,6 +9,30 @@ from __future__ import annotations
 from enum import StrEnum
 
 
+class BodyType(StrEnum):
+    """Which set of proportions the body model is built from.
+
+    This selects a set of **modelling assumptions** - anatomical level
+    positions, cross-section shapes, depth-to-width ratios and garment ease
+    bands - not a claim about any individual. Two people of the same body type
+    still get entirely different bodies, because every outline is scaled to
+    *their* measured girths; the body type only decides how a fixed perimeter
+    is distributed and where along the torso each level sits.
+
+    ``MALE`` is the default throughout, so a request that predates this field
+    behaves exactly as it did before.
+
+    Only two values exist because only two sets of constants have been
+    written. Someone whose proportions are not described well by either should
+    enter their measurements directly, which overrides every assumption here -
+    the measurability invariant guarantees the rendered body matches the
+    girths given, whatever the body type says.
+    """
+
+    MALE = "male"
+    FEMALE = "female"
+
+
 class BodySite(StrEnum):
     """A place on the body where a measurement is taken.
 
@@ -229,3 +253,43 @@ class ConfidenceLevel(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
+
+
+# ---------------------------------------------------------------------------
+# Body-type-dependent presentation
+# ---------------------------------------------------------------------------
+
+_FEMALE_SITE_LABELS: dict[BodySite, str] = {
+    BodySite.CHEST_GIRTH: "Bust",
+}
+"""Sites a female profile names differently.
+
+Only the label changes. ``CHEST_GIRTH`` deliberately remains the site a bust
+is stored under rather than gaining a ``BUST_GIRTH`` of its own, because the
+site is the join between the body and the garment: it appears in ``PAIRINGS``,
+in every ease-band table, in the cross-section stack and in the measurement
+engine's output. A parallel site would double all of that to express a
+difference that is purely one of naming, and would silently score a female
+profile against nothing the first time a table was missed.
+"""
+
+_DEFAULT_SITE_LABELS: dict[BodySite, str] = {
+    BodySite.NECK_GIRTH: "Neck",
+    BodySite.CHEST_GIRTH: "Chest",
+    BodySite.WAIST_GIRTH: "Waist",
+    BodySite.HIP_GIRTH: "Hip",
+    BodySite.SHOULDER_WIDTH: "Shoulder",
+    BodySite.UPPER_ARM_GIRTH: "Upper arm",
+    BodySite.SLEEVE_LENGTH: "Sleeve length",
+    BodySite.OUTSEAM_TO_HIP: "Shoulder to hip",
+    BodySite.BACK_WIDTH: "Back width",
+    BodySite.TORSO_LENGTH: "Torso length",
+    BodySite.HEIGHT: "Height",
+}
+
+
+def site_label(site: BodySite, body_type: BodyType = BodyType.MALE) -> str:
+    """How a site is named in the interface for this body type."""
+    if body_type is BodyType.FEMALE and site in _FEMALE_SITE_LABELS:
+        return _FEMALE_SITE_LABELS[site]
+    return _DEFAULT_SITE_LABELS.get(site, site.value.replace("_", " ").title())

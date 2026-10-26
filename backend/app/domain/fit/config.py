@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.enums import (
     BodySite,
+    BodyType,
     ComparisonType,
     FitIntent,
     GarmentClass,
@@ -289,6 +290,173 @@ BASE_BANDS: dict[GarmentClass, dict[GarmentDimension, EaseBand]] = {
 
 
 # ---------------------------------------------------------------------------
+# Women's bands.
+#
+# Two structural differences drive every number below, and both come from
+# garment-drafting convention rather than from a validated study:
+#
+#   1. **A bust needs less ease than a male chest.** The male chest band is
+#      generous partly because a man's chest and waist are close in girth, so
+#      a straight-cut shirt must clear the larger of the two. A women's shirt
+#      is shaped through the body, so the bust band can be tighter without
+#      the garment binding.
+#   2. **The waist is the shaped dimension, not a formality.** On a men's
+#      shirt the waist band is wide and lightly weighted because shirts are
+#      often cut straight. On a women's shirt the waist is deliberately
+#      suppressed, so its band is narrower and carries more weight.
+#
+# The shoulder bands keep their shape but start marginally lower, because a
+# women's shoulder seam sits closer to - or just inside - the shoulder point.
+# ---------------------------------------------------------------------------
+
+_FEMALE_WOVEN_SHIRT_BANDS: dict[GarmentDimension, EaseBand] = {
+    GarmentDimension.CHEST_WIDTH: EaseBand(
+        ideal_min_cm=10.0,
+        ideal_max_cm=18.0,
+        penalty_per_cm_tight=9.0,
+        penalty_per_cm_loose=3.0,
+        weight=1.0,
+        rationale=(
+            "A women's woven shirt is shaped through the body rather than cut "
+            "straight, so it needs less bust ease than a men's shirt needs chest "
+            "ease: roughly 10-18 cm against 14-22 cm. Tightness across the bust is "
+            "the most commonly reported fit failure in women's shirts, which is why "
+            "the tight penalty matches the men's band exactly."
+        ),
+    ),
+    GarmentDimension.WAIST_WIDTH: EaseBand(
+        ideal_min_cm=8.0,
+        ideal_max_cm=18.0,
+        penalty_per_cm_tight=7.0,
+        penalty_per_cm_loose=3.0,
+        weight=0.8,
+        rationale=(
+            "The waist is a shaped dimension on a women's shirt, not an "
+            "afterthought. The band is narrower than the men's 12-26 cm and carries "
+            "more weight (0.8 against 0.6), because a women's shirt that does not "
+            "follow the waist reads as the wrong garment rather than merely a loose "
+            "one - so the loose penalty is raised too."
+        ),
+    ),
+    GarmentDimension.HEM_WIDTH: EaseBand(
+        ideal_min_cm=8.0,
+        ideal_max_cm=24.0,
+        penalty_per_cm_tight=5.5,
+        penalty_per_cm_loose=1.5,
+        weight=0.4,
+        rationale=(
+            "The hem must clear the hip, which is the fullest trunk level on a "
+            "female body rather than the chest. Both the tight penalty and the "
+            "weight are slightly above the men's band for that reason."
+        ),
+    ),
+    GarmentDimension.SHOULDER_WIDTH: EaseBand(
+        ideal_min_cm=-0.5,
+        ideal_max_cm=2.0,
+        penalty_per_cm_tight=18.0,
+        penalty_per_cm_loose=12.0,
+        weight=1.0,
+        is_critical=True,
+        rationale=(
+            "A women's shoulder seam is set closer to the shoulder point and may "
+            "sit marginally inside it, so the band starts slightly negative. The "
+            "shoulder still vetoes: it cannot be relieved by fabric stretch, and a "
+            "wrong shoulder cannot be altered away."
+        ),
+    ),
+    GarmentDimension.SLEEVE_LENGTH: _WOVEN_SHIRT_BANDS[GarmentDimension.SLEEVE_LENGTH],
+    GarmentDimension.BODY_LENGTH: EaseBand(
+        ideal_min_cm=10.0,
+        ideal_max_cm=24.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=2.0,
+        weight=0.5,
+        rationale=(
+            "Women's shirts are worn both tucked and untucked and are cut shorter "
+            "than men's relative to the hip level, so the band starts lower."
+        ),
+    ),
+    GarmentDimension.NECK_WIDTH: _WOVEN_SHIRT_BANDS[GarmentDimension.NECK_WIDTH],
+    GarmentDimension.CUFF_WIDTH: _WOVEN_SHIRT_BANDS[GarmentDimension.CUFF_WIDTH],
+}
+
+_FEMALE_KNIT_TOP_BANDS: dict[GarmentDimension, EaseBand] = {
+    GarmentDimension.CHEST_WIDTH: EaseBand(
+        ideal_min_cm=2.0,
+        ideal_max_cm=10.0,
+        penalty_per_cm_tight=8.0,
+        penalty_per_cm_loose=3.5,
+        weight=1.0,
+        rationale=(
+            "A women's knit top is cut closer still than a men's: the knit supplies "
+            "the give and the garment is expected to follow the body. The band "
+            "starts at 2 cm rather than 4 cm for that reason."
+        ),
+    ),
+    GarmentDimension.WAIST_WIDTH: EaseBand(
+        ideal_min_cm=2.0,
+        ideal_max_cm=14.0,
+        penalty_per_cm_tight=6.0,
+        penalty_per_cm_loose=2.5,
+        weight=0.6,
+        rationale=(
+            "Wider than the woven band because many knit tops are cut straight, but "
+            "weighted above the men's equivalent because a shaped knit top that "
+            "misses the waist reads badly."
+        ),
+    ),
+    GarmentDimension.HEM_WIDTH: EaseBand(
+        ideal_min_cm=2.0,
+        ideal_max_cm=18.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=1.5,
+        weight=0.35,
+        rationale="Only needs to clear the hip without clinging.",
+    ),
+    GarmentDimension.SHOULDER_WIDTH: EaseBand(
+        ideal_min_cm=-1.5,
+        ideal_max_cm=1.5,
+        penalty_per_cm_tight=15.0,
+        penalty_per_cm_loose=10.0,
+        weight=1.0,
+        is_critical=True,
+        rationale=(
+            "Women's knit shoulder seams routinely sit inside the shoulder point, "
+            "so the band is shifted inward relative to the men's knit band. It still "
+            "vetoes, for the same reason."
+        ),
+    ),
+    GarmentDimension.BODY_LENGTH: EaseBand(
+        ideal_min_cm=8.0,
+        ideal_max_cm=22.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=2.5,
+        weight=0.5,
+        rationale=(
+            "Cut shorter than a men's t-shirt relative to the hip level, and worn "
+            "across a wider range of lengths, so the band starts lower and stays wide."
+        ),
+    ),
+    GarmentDimension.CUFF_WIDTH: EaseBand(
+        ideal_min_cm=3.0,
+        ideal_max_cm=12.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=1.5,
+        weight=0.3,
+        rationale="The short sleeve should not grip the upper arm.",
+    ),
+}
+
+BANDS_BY_BODY_TYPE: dict[BodyType, dict[GarmentClass, dict[GarmentDimension, EaseBand]]] = {
+    BodyType.MALE: BASE_BANDS,
+    BodyType.FEMALE: {
+        GarmentClass.WOVEN_SHIRT: _FEMALE_WOVEN_SHIRT_BANDS,
+        GarmentClass.KNIT_TOP: _FEMALE_KNIT_TOP_BANDS,
+    },
+}
+
+
+# ---------------------------------------------------------------------------
 # Fit intent shifts the target band without changing its width or penalties.
 # Girth dimensions move a lot; the shoulder moves a little; lengths do not move
 # at all, because wanting a slim fit does not mean wanting short sleeves.
@@ -324,13 +492,14 @@ def band_for(
     garment_class: GarmentClass,
     dimension: GarmentDimension,
     intent: FitIntent,
+    body_type: BodyType = BodyType.MALE,
 ) -> EaseBand | None:
     """Return the ease band for a dimension, shifted for the wearer's intent.
 
     Returns ``None`` when the dimension is not scored for this garment class -
     a knit top has no collar band, for instance.
     """
-    base = BASE_BANDS[garment_class].get(dimension)
+    base = BANDS_BY_BODY_TYPE[body_type][garment_class].get(dimension)
     if base is None:
         return None
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field, field_validator
 
 from app.domain.body import BodyMeasurement, BodyProfile
-from app.domain.enums import BodySite, FitIntent, MeasurementSource
+from app.domain.enums import BodySite, BodyType, FitIntent, MeasurementSource
 from app.domain.values import Centimetres, UnitInterval
 
 
@@ -47,6 +47,10 @@ class BodyProfileInput(BaseModel):
 
     label: str = Field(default="My measurements", max_length=120)
     height_cm: Centimetres
+    body_type: BodyType = BodyType.MALE
+    """Defaults to male, so a request written before this field existed behaves
+    exactly as it did before."""
+
     fit_intent: FitIntent = FitIntent.REGULAR
     measurements: list[MeasurementInput] = Field(min_length=1)
 
@@ -70,6 +74,7 @@ class BodyProfileInput(BaseModel):
         return BodyProfile(
             label=self.label,
             height_cm=self.height_cm,
+            body_type=self.body_type,
             fit_intent=self.fit_intent,
             measurements={m.site: m.to_domain() for m in self.measurements},
         )

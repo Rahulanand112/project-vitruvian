@@ -104,7 +104,7 @@ def analyse_size(
             skipped.append(SkippedDimension(dimension=dimension, reason=why_not))
             continue
 
-        band = band_for(garment.garment_class, dimension, intent)
+        band = band_for(garment.garment_class, dimension, intent, profile.body_type)
         if band is None:
             continue  # not a scored dimension for this garment class
 
