@@ -215,6 +215,51 @@ export interface SleeveContact {
   crosses_axis: boolean
 }
 
+/**
+ * One body level, coloured by how the garment fits it.
+ *
+ * Every judgement here was made in the backend, against the same ease bands
+ * the fit engine scores with. The interface maps states to colours and
+ * decides nothing itself.
+ */
+export interface HeatmapRing {
+  label: string
+  height_fraction: number
+  site: BodySite | null
+  dimension: GarmentDimension
+  dimension_label: string
+  /** The level whose band governed this one, for derived rings. */
+  governed_by: string
+  states: FitStateName[]
+  /** Signed distance from the band: 0 ideal, -1 too tight, +1 too loose. */
+  fit_position: number[]
+  local_ease_cm: number[]
+  raw_local_ease_cm: number[]
+  ideal_min_cm: number
+  ideal_max_cm: number
+  mean_ease_cm: number
+  mean_raw_ease_cm: number
+  /** The level's own ease, and the quantity its verdict classifies. */
+  ring_ease_cm: number
+  /** What this level mostly is; agrees with the dimension's score. */
+  dominant_state: FitStateName
+  /** The most severe state anywhere on the ring. */
+  worst_state: FitStateName
+}
+
+export type FitStateName =
+  | 'cannot_close'
+  | 'too_tight'
+  | 'tight'
+  | 'good'
+  | 'loose'
+  | 'too_loose'
+
+export interface FitHeatmap {
+  rings: HeatmapRing[]
+  angles: number
+}
+
 export interface SurfaceResponse {
   body: Surface
   garment: Surface | null
@@ -225,6 +270,7 @@ export interface SurfaceResponse {
   seams: Seam[]
   sleeve_contacts: SleeveContact[]
   clearance: ClearanceField | null
+  heatmap: FitHeatmap | null
   deformation: DeformationReport | null
   notes: string[]
   note: string | null

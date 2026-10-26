@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { clearanceColour, subdivideSurface } from '@/features/body3d/surfaceGeometry'
+import {
+  FIT_STATES,
+  clearanceColour,
+  fitPositionColour,
+  fitStateColour,
+  fitStateColours,
+  fitStateHex,
+  fitStateLabel,
+  subdivideSurface,
+} from '@/features/body3d/surfaceGeometry'
 import type { SurfaceRing } from '@/lib/types'
 
 /**
@@ -140,5 +149,88 @@ describe('clearanceColour', () => {
   it('clamps outside the ramp rather than wrapping', () => {
     expect(clearanceColour(-50).getHexString()).toBe(clearanceColour(-1).getHexString())
     expect(clearanceColour(500).getHexString()).toBe(clearanceColour(9).getHexString())
+  })
+})
+
+describe('fit state colours', () => {
+  it('gives every backend state a distinct colour', () => {
+    const hexes = FIT_STATES.map((s) => fitStateHex(s))
+    expect(new Set(hexes).size).toBe(FIT_STATES.length)
+  })
+
+  it('labels every state, so colour is never the only carrier of meaning', () => {
+    for (const state of FIT_STATES) {
+      expect(fitStateLabel(state)).toBeTruthy()
+      expect(fitStateLabel(state)).not.toBe('Not assessed')
+    }
+  })
+
+  it('falls back visibly rather than silently for an unknown state', () => {
+    expect(fitStateLabel('something_new')).toBe('Not assessed')
+  })
+
+  it('puts the neutral colour at the ideal position', () => {
+    expect(fitPositionColour(0).getHexString()).toBe(
+      fitStateColour('good').getHexString(),
+    )
+  })
+
+  it('separates tight from loose rather than running red to green', () => {
+    // Red/green is the pair most often confused, and a fit scale would put it
+    // at exactly the two extremes. These must differ in more than hue.
+    const tight = fitPositionColour(-1)
+    const loose = fitPositionColour(1)
+    expect(tight.getHexString()).not.toBe(loose.getHexString())
+    // Warm on one side, cool on the other: red channel high when tight,
+    // blue channel high when loose.
+    expect(tight.r).toBeGreaterThan(tight.b)
+    expect(loose.b).toBeGreaterThan(loose.r)
+  })
+
+  it('moves continuously away from ideal, so the surface does not band', () => {
+    const steps = [0, 0.25, 0.5, 0.75, 1].map((t) => fitPositionColour(-t))
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i]!.getHexString()).not.toBe(steps[i - 1]!.getHexString())
+    }
+  })
+
+  it('paints a level the garment does not reach as unassessed, not as fitting', () => {
+    const rings = [
+      { label: 'Knee', height_fraction: 0.75, points: [[1, 0] as [number, number]] },
+    ] as never
+    const colours = fitStateColours(rings, {
+      angles: 1,
+      rings: [
+        {
+          label: 'Chest',
+          height_fraction: 0.24,
+          site: 'chest_girth',
+          dimension: 'chest_width',
+          dimension_label: 'Chest',
+          governed_by: 'Chest',
+          states: ['good'],
+          fit_position: [0],
+          local_ease_cm: [16],
+          raw_local_ease_cm: [16],
+          ideal_min_cm: 14,
+          ideal_max_cm: 22,
+          mean_ease_cm: 16,
+          mean_raw_ease_cm: 16,
+          ring_ease_cm: 16,
+          dominant_state: 'good',
+          worst_state: 'good',
+        },
+      ],
+    })
+    expect(colours[0]![0]!.getHexString()).not.toBe(fitStateColour('good').getHexString())
+  })
+
+  it('returns unassessed colours when there is no heatmap at all', () => {
+    const rings = [
+      { label: 'Chest', height_fraction: 0.24, points: [[1, 0] as [number, number]] },
+    ] as never
+    const colours = fitStateColours(rings, null)
+    expect(colours).toHaveLength(1)
+    expect(colours[0]).toHaveLength(1)
   })
 })

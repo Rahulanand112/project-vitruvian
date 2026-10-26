@@ -53,6 +53,7 @@ from app.domain.enums import BodySite, ComparisonType, GarmentDimension
 from app.domain.fit.config import PAIRINGS
 from app.domain.fit.engine import ClearanceLookup
 from app.domain.fit.geometry import summarise_clearance
+from app.domain.fit.heatmap import FitHeatmap, classify_fit_surface
 from app.domain.fit.material import stretch_capability_cm
 from app.domain.fit.trace import ClearanceSummary
 from app.domain.garment import Garment, GarmentSize
@@ -128,6 +129,13 @@ class DressedBody(BaseModel):
     shell: GarmentShell
     clearance: ClearanceField
     deformation: DeformationReport
+    heatmap: FitHeatmap | None = None
+    """Per-vertex fit states, classified against the fit engine's own bands.
+
+    Built here rather than in the renderer so there is exactly one place the
+    picture's meaning is decided. ``None`` when no level of this body has a
+    band - a garment recording nothing the engine scores.
+    """
 
 
 def dressed_body(
@@ -136,6 +144,7 @@ def dressed_body(
     size: GarmentSize,
     *,
     upper_arm_girth_cm: float | None = None,
+    profile: BodyProfile | None = None,
 ) -> DressedBody | None:
     """Build the garment on the body, deform it, and measure the gap.
 
@@ -183,11 +192,37 @@ def dressed_body(
         )
     deformed = shell.model_copy(update={"torso": torso, "hem_height_fraction": hem})
 
+    as_worn = clearance_between(body, torso)
+
+    # The heatmap needs a second clearance field - against the garment as
+    # measured rather than as worn - and the fit analysis does not need the
+    # heatmap at all. Building it for every size of every garment cost the
+    # analysis endpoint a quarter of its time for an answer nobody read, so it
+    # is computed only where it is rendered.
+    heatmap = None
+    if profile is not None:
+        heatmap = classify_fit_surface(
+            body,
+            shell.torso,
+            # As measured: what the band judges. A garment narrower than the
+            # body is tight, and that it can be stretched on is what the
+            # relief term expresses, exactly as the engine expresses it.
+            clearance_between(body, shell.torso),
+            # As worn: what is rendered, and the only thing that can say a
+            # shell could not be brought onto the body at all.
+            as_worn,
+            report,
+            garment,
+            size,
+            profile,
+        )
+
     return DressedBody(
         body=body,
         shell=deformed,
-        clearance=clearance_between(body, torso),
+        clearance=as_worn,
         deformation=report,
+        heatmap=heatmap,
     )
 
 
@@ -208,6 +243,8 @@ def clearance_lookup(
         return None
 
     def lookup(size: GarmentSize) -> ClearanceSummary | None:
+        # No profile, so no heatmap: this path only needs the clearance
+        # summary that travels with the fit trace.
         dressed = dressed_body(
             body, garment, size, upper_arm_girth_cm=upper_arm_girth_of(profile)
         )

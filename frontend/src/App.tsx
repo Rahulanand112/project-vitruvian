@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Panel } from '@/components/ui/Panel'
 import { StatusDot, type Status } from '@/components/ui/StatusDot'
 import { BodyView } from '@/features/body3d/BodyView'
+import { HeatmapLegend } from '@/features/body3d/HeatmapLegend'
 import { MeasurementPanel } from '@/features/body/MeasurementPanel'
 import { CalibrationPanel } from '@/features/capture/CalibrationPanel'
 import { CapturePanel } from '@/features/capture/CapturePanel'
@@ -219,6 +220,7 @@ export default function App() {
                     sleeves={surface.data.sleeves}
                     seams={surface.data.seams}
                     clearance={surface.data.clearance}
+                    heatmap={surface.data.heatmap}
                     showGarment={showGarment}
                     showSections={showSections}
                     className="h-full w-full"
@@ -231,6 +233,8 @@ export default function App() {
                   </div>
                 )}
               </div>
+
+              {showGarment && <HeatmapLegend heatmap={surface.data?.heatmap ?? null} />}
 
               <div className="mt-3 flex items-center justify-between text-xs text-ink-faint">
                 <span>Drag to rotate &middot; scroll to zoom</span>

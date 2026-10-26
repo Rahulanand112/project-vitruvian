@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { buildSkeleton } from '@/features/body3d/geometry'
 import {
   clearanceColours,
+  fitStateColours,
   loftSurface,
   subdivideSurface,
   surfaceHeightM,
@@ -13,6 +14,7 @@ import {
 import type {
   BodyModel,
   ClearanceField,
+  FitHeatmap,
   Seam,
   SleeveGeometry,
   Surface,
@@ -33,16 +35,24 @@ const GARMENT_TINT = '#4d9fff'
 
 function Torso({
   surface,
+  heatmap,
   clearance,
 }: {
   surface: Surface
+  heatmap: FitHeatmap | null
   clearance: ClearanceField | null
 }) {
   const geometry = useMemo(() => {
     const dense = subdivideSurface(surface.rings, 3)
-    const colours = clearanceColours(dense, clearance)
+    // Fit states when the backend supplied them, which is whenever a garment
+    // is on the body. The raw clearance ramp remains only as the fallback for
+    // an undressed body, where there is no band to judge against and the
+    // honest thing to show is distance rather than a verdict.
+    const colours = heatmap
+      ? fitStateColours(dense, heatmap)
+      : clearanceColours(dense, clearance)
     return loftSurface(dense, surfaceHeightM(surface), colours)
-  }, [surface, clearance])
+  }, [surface, heatmap, clearance])
 
   return (
     <mesh geometry={geometry}>
@@ -404,6 +414,7 @@ export interface BodyViewProps {
   sleeves?: SleeveGeometry[]
   seams?: Seam[]
   clearance?: ClearanceField | null
+  heatmap?: FitHeatmap | null
   showGarment?: boolean
   showSections?: boolean
   className?: string
@@ -417,6 +428,7 @@ export function BodyView({
   sleeves = [],
   seams = [],
   clearance = null,
+  heatmap = null,
   showGarment = false,
   showSections = false,
   className,
@@ -451,7 +463,11 @@ export function BodyView({
         <directionalLight position={[0, -2, 1.5]} intensity={0.25} color="#ffffff" />
 
         <group position={[0, -heightM / 2, 0]}>
-          <Torso surface={surface} clearance={showGarment ? clearance : null} />
+          <Torso
+            surface={surface}
+            heatmap={showGarment ? heatmap : null}
+            clearance={showGarment ? clearance : null}
+          />
           <Limbs model={model} />
           {showSections && <SectionRings surface={surface} />}
           {showGarment && garmentSurface && <GarmentShell surface={garmentSurface} />}
