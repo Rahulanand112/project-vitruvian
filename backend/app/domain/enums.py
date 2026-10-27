@@ -479,6 +479,11 @@ _DEFAULT_SITE_LABELS: dict[BodySite, str] = {
     BodySite.BACK_WIDTH: "Back width",
     BodySite.TORSO_LENGTH: "Torso length",
     BodySite.HEIGHT: "Height",
+    BodySite.THIGH_GIRTH: "Thigh",
+    BodySite.KNEE_GIRTH: "Knee",
+    BodySite.ANKLE_GIRTH: "Ankle",
+    BodySite.INSEAM: "Inseam",
+    BodySite.RISE: "Rise",
 }
 
 

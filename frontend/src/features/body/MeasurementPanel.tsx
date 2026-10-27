@@ -13,7 +13,12 @@ import type {
   MeasurementWarning,
 } from '@/lib/types'
 import { DEMO_PROFILES } from '@/store/demoProfiles'
-import { EDITABLE_SITES, useProfile, type HeightChange } from '@/store/profile'
+import {
+  EDITABLE_SITES,
+  sitesForRegion,
+  useProfile,
+  type HeightChange,
+} from '@/store/profile'
 
 const FIT_INTENTS: { value: FitIntent; label: string; detail: string }[] = [
   { value: 'slim', label: 'Slim', detail: 'Closer to the body' },
@@ -262,6 +267,7 @@ export function MeasurementPanel({ profile }: { profile: BodyProfileInput }) {
   const setFitIntent = useProfile((s) => s.setFitIntent)
   const captureResult = useProfile((s) => s.captureResult)
   const bodyType = useProfile((s) => s.bodyType)
+  const region = useProfile((s) => s.garmentRegion)
   const heightChange = useProfile((s) => s.heightChange)
   const clearHeightChange = useProfile((s) => s.clearHeightChange)
 
@@ -307,6 +313,25 @@ export function MeasurementPanel({ profile }: { profile: BodyProfileInput }) {
   }, [review.data])
 
   const heightBounds = boundsFor.get('height')
+
+  // The half of the body the chosen garment is scored against leads, and the
+  // other follows rather than disappearing - a body has both halves whatever
+  // is in the basket, and somebody may want to correct a measurement before
+  // they have decided what to buy.
+  const leading = sitesForRegion(region)
+  const trailing = EDITABLE_SITES.filter((site) => !leading.includes(site))
+  const GROUPS = [
+    {
+      title: region === 'lower' ? 'Lower body' : 'Upper body',
+      sites: leading,
+      leads: true,
+    },
+    {
+      title: region === 'lower' ? 'Upper body' : 'Lower body',
+      sites: trailing,
+      leads: false,
+    },
+  ].filter((group) => group.sites.length > 0)
 
   const commitHeight = () => {
     if (heightDraft === null) return
@@ -408,16 +433,26 @@ export function MeasurementPanel({ profile }: { profile: BodyProfileInput }) {
         </p>
       )}
 
-      <div>
-        {EDITABLE_SITES.map((site) => (
-          <MeasurementRow
-            key={site}
-            site={site}
-            bounds={boundsFor.get(site)}
-            warnings={warningsFor.get(site) ?? []}
-          />
-        ))}
-      </div>
+      {GROUPS.map((group) => (
+        <div key={group.title} className="mb-4 last:mb-0">
+          <p className="mb-1 text-xs uppercase tracking-wider text-ink-faint">
+            {group.title}
+            {group.leads && (
+              <span className="ml-2 normal-case tracking-normal text-accent">
+                what your garment is measured against
+              </span>
+            )}
+          </p>
+          {group.sites.map((site) => (
+            <MeasurementRow
+              key={site}
+              site={site}
+              bounds={boundsFor.get(site)}
+              warnings={warningsFor.get(site) ?? []}
+            />
+          ))}
+        </div>
+      ))}
 
       <p className="mt-4 text-xs leading-relaxed text-ink-faint">
         Height is the calibration input &mdash; every estimated measurement is scaled from

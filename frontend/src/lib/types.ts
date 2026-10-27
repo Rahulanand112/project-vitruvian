@@ -20,6 +20,11 @@ export type BodySite =
   | 'sleeve_length'
   | 'torso_length'
   | 'outseam_to_hip'
+  | 'thigh_girth'
+  | 'knee_girth'
+  | 'ankle_girth'
+  | 'inseam'
+  | 'rise'
 
 export type GarmentDimension =
   | 'chest_width'
@@ -31,6 +36,14 @@ export type GarmentDimension =
   | 'neck_width'
   | 'armhole_depth'
   | 'cuff_width'
+  | 'waistband_width'
+  | 'seat_width'
+  | 'thigh_width'
+  | 'knee_width'
+  | 'leg_opening_width'
+  | 'inseam_length'
+  | 'outseam_length'
+  | 'front_rise'
 
 export type MeasurementSource = 'estimated' | 'user_confirmed' | 'tape_measured'
 
@@ -54,11 +67,39 @@ export type FitVerdict = 'excellent' | 'good' | 'acceptable' | 'poor' | 'unsuita
 export type BodyType = 'male' | 'female'
 
 /** What a shopper calls a garment. `GarmentClass` is how it is constructed. */
-export type GarmentType = 'formal_shirt' | 'casual_shirt' | 'tshirt' | 'shirt_top'
+export type GarmentType =
+  | 'formal_shirt'
+  | 'casual_shirt'
+  | 'tshirt'
+  | 'shirt_top'
+  | 'trousers'
+  | 'jeans'
+  | 'shorts'
+  | 'joggers'
+
+/** Which half of the body a garment covers. Decides which fields are asked for. */
+export type GarmentRegion = 'upper' | 'lower'
+
+export type LegStyle = 'long' | 'cropped' | 'short'
 
 export type FitIntent = 'slim' | 'regular' | 'relaxed'
 
-export type GarmentClass = 'woven_shirt' | 'knit_top'
+export type GarmentClass =
+  | 'woven_shirt'
+  | 'knit_top'
+  | 'woven_bottoms'
+  | 'knit_bottoms'
+
+/**
+ * Which half of the body a garment class covers.
+ *
+ * Mirrors `region_of()` in the backend. Kept small and derived from the class
+ * rather than fetched, because it is a fact about four constants rather than
+ * about the catalogue - but it is checked against the server's own answer in
+ * the garment-type listing, which carries the class.
+ */
+export const regionOfClass = (garmentClass: GarmentClass): GarmentRegion =>
+  garmentClass === 'woven_bottoms' || garmentClass === 'knit_bottoms' ? 'lower' : 'upper'
 
 export type SleeveStyle = 'long' | 'short' | 'sleeveless'
 
@@ -712,6 +753,8 @@ export interface InlineGarmentInput {
   brand: string
   garment_type: GarmentType
   sleeve_style: SleeveStyle
+  /** Omit it and the garment type decides, which is right almost always. */
+  leg_style?: LegStyle | null
   fabric: FabricChoice
   sizes: InlineSize[]
 }
@@ -728,6 +771,11 @@ export const SITE_LABELS: Record<BodySite, string> = {
   sleeve_length: 'Sleeve length',
   torso_length: 'Torso length',
   outseam_to_hip: 'Shoulder to hip',
+  thigh_girth: 'Thigh',
+  knee_girth: 'Knee',
+  ankle_girth: 'Ankle',
+  inseam: 'Inseam',
+  rise: 'Rise',
 }
 
 export const SOURCE_LABELS: Record<MeasurementSource, string> = {

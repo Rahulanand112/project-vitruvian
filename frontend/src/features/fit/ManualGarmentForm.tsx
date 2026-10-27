@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { getFabricChoices } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import {
-  FIELDS,
+  fieldsForRegion,
   type ManualGarmentState,
 } from '@/features/fit/manualGarment'
 import type { GarmentDimension } from '@/lib/types'
@@ -32,6 +32,8 @@ export function ManualGarmentForm({
   onChange: (next: ManualGarmentState) => void
 }) {
   const garmentType = useProfile((s) => s.garmentType)
+  const region = useProfile((s) => s.garmentRegion)
+  const fields = fieldsForRegion(region)
   const [showAssumption, setShowAssumption] = useState(false)
 
   const fabrics = useQuery({
@@ -46,7 +48,7 @@ export function ManualGarmentForm({
   const setValue = (dimension: GarmentDimension, raw: string) =>
     onChange({ ...state, values: { ...state.values, [dimension]: raw } })
 
-  const filled = FIELDS.filter(
+  const filled = fields.filter(
     (f) => (state.values[f.dimension] ?? '').trim() !== '',
   ).length
 
@@ -123,7 +125,7 @@ export function ManualGarmentForm({
           Measured flat, in centimetres
         </span>
         <div className="grid grid-cols-2 gap-2">
-          {FIELDS.map((field) => (
+          {fields.map((field) => (
             <label key={field.dimension} className="min-w-0">
               <span className="block truncate text-xs text-ink-muted" title={field.hint}>
                 {field.label}
@@ -147,8 +149,10 @@ export function ManualGarmentForm({
 
       <p className="text-xs leading-relaxed text-ink-faint">
         {filled === 0
-          ? 'Fill in whatever the label gives you — the chest alone is enough to start.'
-          : `${filled} of ${FIELDS.length} filled. Anything you leave blank is reported as not compared, never guessed.`}{' '}
+          ? region === 'lower'
+            ? 'Fill in whatever the label gives you — the waistband alone is enough to start.'
+            : 'Fill in whatever the label gives you — the chest alone is enough to start.'
+          : `${filled} of ${fields.length} filled. Anything you leave blank is reported as not compared, never guessed.`}{' '}
         {!garmentType && 'Choose what you are shopping for first.'}
       </p>
 

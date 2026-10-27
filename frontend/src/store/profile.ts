@@ -4,6 +4,7 @@ import type { DemoProfile } from '@/store/demoProfiles'
 import type {
   BodyProfileInput,
   BodyType,
+  GarmentRegion,
   GarmentType,
   Correction,
   CrossSection,
@@ -37,8 +38,17 @@ export interface ProfileMeasurement {
   note?: string | null
 }
 
-/** Sites the interface asks for, in the order they are shown. */
-export const EDITABLE_SITES: readonly BodySite[] = [
+/**
+ * Sites the interface asks for, grouped by the half of the body they describe.
+ *
+ * Grouped rather than listed flat because the question "what are you shopping
+ * for" already answers which half matters: somebody buying jeans does not
+ * need to be walked through their sleeve length to get there, and somebody
+ * buying a shirt should not be asked for an inseam before seeing a verdict.
+ * Both groups stay available - a body has both halves whatever is in the
+ * basket - but the relevant one leads.
+ */
+export const UPPER_BODY_SITES: readonly BodySite[] = [
   'chest_girth',
   'waist_girth',
   'hip_girth',
@@ -48,6 +58,27 @@ export const EDITABLE_SITES: readonly BodySite[] = [
   'neck_girth',
   'upper_arm_girth',
 ] as const
+
+export const LOWER_BODY_SITES: readonly BodySite[] = [
+  'waist_girth',
+  'hip_girth',
+  'thigh_girth',
+  'knee_girth',
+  'ankle_girth',
+  'inseam',
+  'rise',
+] as const
+
+/** Every site the user may enter, each appearing once. */
+export const EDITABLE_SITES: readonly BodySite[] = [
+  ...UPPER_BODY_SITES,
+  ...LOWER_BODY_SITES.filter((site) => !UPPER_BODY_SITES.includes(site)),
+] as const
+
+/** The sites that matter most for what the user said they are shopping for. */
+export function sitesForRegion(region: 'upper' | 'lower'): readonly BodySite[] {
+  return region === 'lower' ? LOWER_BODY_SITES : UPPER_BODY_SITES
+}
 
 /**
  * A starting point for someone who wants to type their measurements rather
@@ -70,6 +101,13 @@ const STARTING_POINT: Record<BodySite, number> = {
   upper_arm_girth: 30,
   back_width: 40,
   torso_length: 45,
+  // Derived from the same reference body the fit tests use: an 88 cm waist
+  // over a 98 cm seat gives a 57 cm thigh, and so on down the leg.
+  thigh_girth: 57,
+  knee_girth: 39,
+  ankle_girth: 24,
+  inseam: 78,
+  rise: 27,
 }
 
 /**
@@ -92,6 +130,13 @@ const FEMALE_STARTING_POINT: Record<BodySite, number> = {
   upper_arm_girth: 27,
   back_width: 35,
   torso_length: 40,
+  // A 72 cm waist over a 98 cm seat - the far larger waist-to-seat
+  // difference that a women's trouser is drafted around.
+  thigh_girth: 58,
+  knee_girth: 39,
+  ankle_girth: 23,
+  inseam: 74,
+  rise: 26,
 }
 
 const STARTING_POINTS: Record<BodyType, Record<BodySite, number>> = {
@@ -116,6 +161,27 @@ export function startingPointFor(bodyType: BodyType, heightCm: number): Record<B
     scaled[site] = site === 'height' ? heightCm : Math.round(value * factor * 10) / 10
   }
   return scaled
+}
+
+const LOWER_BODY_GARMENTS: ReadonlySet<string> = new Set([
+  'trousers',
+  'jeans',
+  'shorts',
+  'joggers',
+])
+
+/**
+ * Which half of the body a garment type covers.
+ *
+ * A short list of constants rather than a fetch: the alternative is a request
+ * before the form can decide which fields to show, and the answer cannot
+ * change without a code change on both sides anyway. The server remains the
+ * authority - it refuses a dimension the class does not score - so the worst
+ * a stale copy here could do is show a field that is then reported as not
+ * compared.
+ */
+export function regionOfGarmentType(garmentType: GarmentType | null): GarmentRegion {
+  return garmentType && LOWER_BODY_GARMENTS.has(garmentType) ? 'lower' : 'upper'
 }
 
 const STARTING_CONFIDENCE = 0.2
@@ -194,6 +260,15 @@ interface ProfileState {
   garmentType: GarmentType | null
 
   /**
+   * Which half of the body the chosen garment covers.
+   *
+   * Derived rather than stored, so it cannot drift from the garment type it
+   * describes. Defaults to the upper body before anything is chosen, which
+   * is what the measurement panel showed before trousers existed.
+   */
+  garmentRegion: GarmentRegion
+
+  /**
    * Whether the user has been through onboarding in this session.
    *
    * In memory only, like everything else here. A reload starts again, which
@@ -243,6 +318,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
   measuredSections: [],
   heightChange: null,
   garmentType: null,
+  garmentRegion: 'upper',
   onboarded: false,
   demoProfileId: null,
 
@@ -348,12 +424,14 @@ export const useProfile = create<ProfileState>((set, get) => ({
         // mismatch. Clearing it is better than carrying a choice that is
         // about to be rejected.
         garmentType: null,
+        garmentRegion: 'upper' as const,
       }
     }),
 
   setFitIntent: (intent) => set({ fitIntent: intent }),
 
-  setGarmentType: (garmentType) => set({ garmentType }),
+  setGarmentType: (garmentType) =>
+    set({ garmentType, garmentRegion: regionOfGarmentType(garmentType) }),
 
   completeOnboarding: () => set({ onboarded: true }),
 
