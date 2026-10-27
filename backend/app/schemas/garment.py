@@ -22,8 +22,10 @@ from app.domain.enums import (
     GarmentDimension,
     GarmentProvenance,
     GarmentType,
+    LegStyle,
     SleeveStyle,
     garment_class_of,
+    leg_style_of,
 )
 from app.domain.garment import (
     FabricChoice,
@@ -76,6 +78,14 @@ class InlineGarmentInput(BaseModel):
     brand: str = Field(default="Not in the catalogue", max_length=120)
     garment_type: GarmentType
     sleeve_style: SleeveStyle = SleeveStyle.LONG
+    leg_style: LegStyle | None = Field(
+        default=None,
+        description=(
+            "How far down the leg the garment reaches. Omit it and the "
+            "garment type decides, which is right almost always - shorts are "
+            "short, jeans are long."
+        ),
+    )
     fabric: FabricChoice = Field(
         description=(
             "How stretchy the garment is, in the terms a shopper can answer. "
@@ -111,6 +121,7 @@ class InlineGarmentInput(BaseModel):
             garment_type=self.garment_type,
             body_type=body_type,
             sleeve_style=self.sleeve_style,
+            leg_style=self.leg_style or leg_style_of(self.garment_type),
             fabric=fabric_for(self.fabric),
             sizes=tuple(
                 GarmentSize(

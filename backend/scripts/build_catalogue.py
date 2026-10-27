@@ -39,8 +39,11 @@ sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 from app.domain.enums import (  # noqa: E402
     BodyType,
+    GarmentClass,
+    GarmentRegion,
     GarmentType,
     garment_class_of,
+    region_of,
 )
 
 # ---------------------------------------------------------------------------
@@ -101,6 +104,96 @@ PROPORTIONS: dict[BodyType, BodyProportions] = {
         sleeve_length_cm=57.0,
         shoulder_to_hip_cm=52.0,
     ),
+}
+
+
+# ---------------------------------------------------------------------------
+# Lower body.
+#
+# Trousers are sized by the waist, not the chest, so they get their own
+# ladder. Everything else about the drafted-for body is derived from that
+# waist, the same way the tops derive theirs from the chest - which keeps a
+# trouser drafted for a body this system would recognise.
+# ---------------------------------------------------------------------------
+
+MALE_WAIST_LADDER: dict[str, float] = {
+    "28": 74.0, "30": 79.0, "32": 84.0, "34": 89.0, "36": 94.0, "38": 99.0,
+}
+FEMALE_WAIST_LADDER: dict[str, float] = {
+    "24": 62.0, "26": 67.0, "28": 72.0, "30": 77.0, "32": 82.0, "34": 87.0,
+}
+
+WAIST_LADDERS: dict[BodyType, dict[str, float]] = {
+    BodyType.MALE: MALE_WAIST_LADDER,
+    BodyType.FEMALE: FEMALE_WAIST_LADDER,
+}
+
+
+@dataclass(frozen=True)
+class LowerProportions:
+    """The drafted-for lower body, derived from its waist girth."""
+
+    seat_of_waist: float
+    thigh_of_seat: float
+    knee_of_thigh: float
+    ankle_of_knee: float
+    inseam_cm: float
+    rise_cm: float
+
+
+LOWER_PROPORTIONS: dict[BodyType, LowerProportions] = {
+    # 88 cm waist -> 98 seat, 57 thigh, 39 knee, 24 ankle. The male reference
+    # body the fit tests already use, extended downwards.
+    BodyType.MALE: LowerProportions(
+        seat_of_waist=1.114,
+        thigh_of_seat=0.582,
+        knee_of_thigh=0.684,
+        ankle_of_knee=0.615,
+        inseam_cm=78.0,
+        rise_cm=27.0,
+    ),
+    # 72 cm waist -> 98 seat. Note the ratio is far larger than the male one:
+    # that waist-to-seat difference is the structural fact a women's trouser
+    # is drafted around, and getting it wrong is what makes a men's block
+    # unwearable on a female body.
+    BodyType.FEMALE: LowerProportions(
+        seat_of_waist=1.361,
+        thigh_of_seat=0.592,
+        knee_of_thigh=0.670,
+        ankle_of_knee=0.600,
+        inseam_cm=74.0,
+        rise_cm=26.0,
+    ),
+}
+
+
+@dataclass(frozen=True)
+class BottomsCut:
+    """The ease each named trouser fit adds to the body it was drafted for."""
+
+    name: str
+    waist_ease: float
+    """Girth ease at the waistband. Small by design - a band has to grip."""
+
+    seat_ease: float
+    thigh_ease: float
+    knee_ease: float
+    leg_opening_ease: float
+    inseam_ease: float = 0.0
+    rise_ease: float = 0.0
+
+
+WOVEN_BOTTOMS_CUTS: dict[str, BottomsCut] = {
+    "slim": BottomsCut("Slim Fit", 2.0, 6.0, 5.0, 9.0, 8.0, -1.0, 0.0),
+    "regular": BottomsCut("Regular Fit", 2.0, 9.0, 8.0, 13.0, 14.0, 0.0, 1.0),
+    "relaxed": BottomsCut("Relaxed Fit", 2.0, 13.0, 12.0, 18.0, 21.0, 0.0, 2.5),
+}
+
+KNIT_BOTTOMS_CUTS: dict[str, BottomsCut] = {
+    # The waistband is cut *under* the body and stretched on, which is what
+    # the negative ease records. No woven band would be drafted this way.
+    "slim": BottomsCut("Tapered", -2.0, 3.0, 2.0, 6.0, 4.0, -2.0, 1.0),
+    "regular": BottomsCut("Relaxed", -1.0, 6.0, 6.0, 11.0, 9.0, -1.0, 2.0),
 }
 
 
@@ -218,10 +311,14 @@ class ProductSpec:
     description: str
     sizes: tuple[str, ...] = ()
     collar: bool = field(default=False)
+    leg_style: str = "long"
 
 
 MALE_SIZES = ("S", "M", "L", "XL", "XXL")
 FEMALE_SIZES = ("XS", "S", "M", "L", "XL")
+
+MALE_WAIST_SIZES = ("28", "30", "32", "34", "36", "38")
+FEMALE_WAIST_SIZES = ("24", "26", "28", "30", "32", "34")
 
 PRODUCT_LINE: tuple[ProductSpec, ...] = (
     # --- Men -------------------------------------------------------------
@@ -304,6 +401,75 @@ PRODUCT_LINE: tuple[ProductSpec, ...] = (
         "Deliberately loose t-shirt with a dropped shoulder.",
         FEMALE_SIZES,
     ),
+    # --- Lower body, men --------------------------------------------------
+    ProductSpec(
+        GarmentType.TROUSERS, BodyType.MALE, "slim", "Chinos",
+        "Cotton twill", "long",
+        "Cotton chinos cut close through the thigh and tapered to the ankle.",
+        MALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.TROUSERS, BodyType.MALE, "regular", "Chinos",
+        "Cotton twill", "long",
+        "Everyday chinos, straight through the leg.",
+        MALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.JEANS, BodyType.MALE, "slim", "Jeans",
+        "Stretch denim", "long",
+        "Denim with a little elastane, cut narrow through the knee.",
+        MALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.JEANS, BodyType.MALE, "relaxed", "Jeans",
+        "Rigid denim", "long",
+        "Rigid denim with a generous seat and a straight leg.",
+        MALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.SHORTS, BodyType.MALE, "regular", "Shorts",
+        "Cotton twill", "short",
+        "Mid-thigh cotton shorts.",
+        MALE_WAIST_SIZES, leg_style="short",
+    ),
+    ProductSpec(
+        GarmentType.JOGGERS, BodyType.MALE, "regular", "Joggers",
+        "Cotton jersey", "long",
+        "Jersey joggers with an elasticated waist and a cuffed ankle.",
+        MALE_WAIST_SIZES,
+    ),
+    # --- Lower body, women ------------------------------------------------
+    ProductSpec(
+        GarmentType.TROUSERS, BodyType.FEMALE, "slim", "Tapered Trousers",
+        "Cotton twill", "long",
+        "Tapered trousers shaped over the seat and narrowed to the ankle.",
+        FEMALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.TROUSERS, BodyType.FEMALE, "relaxed", "Wide-Leg Trousers",
+        "Cotton twill", "long",
+        "Wide-leg trousers cut full from the hip.",
+        FEMALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.JEANS, BodyType.FEMALE, "slim", "Jeans",
+        "Stretch denim", "long",
+        "High-rise stretch denim, close through the thigh.",
+        FEMALE_WAIST_SIZES,
+    ),
+    ProductSpec(
+        GarmentType.SHORTS, BodyType.FEMALE, "regular", "Shorts",
+        "Cotton twill", "short",
+        "Mid-thigh cotton shorts.",
+        FEMALE_WAIST_SIZES, leg_style="short",
+    ),
+    ProductSpec(
+        GarmentType.JOGGERS, BodyType.FEMALE, "regular", "Joggers",
+        "Cotton jersey", "long",
+        "Jersey joggers with an elasticated waist and a cuffed ankle.",
+        FEMALE_WAIST_SIZES,
+    ),
+
 )
 
 
@@ -314,8 +480,67 @@ def cuts_for(spec: ProductSpec) -> dict[str, Cut]:
     return KNIT_CUTS_FEMALE if knit else WOVEN_CUTS_FEMALE
 
 
+def bottoms_cuts_for(spec: ProductSpec) -> dict[str, BottomsCut]:
+    """Which trouser cut table applies. Knit bottoms are drafted differently
+    enough - a stretched-on waistband rather than a gripping one - that they
+    get their own table rather than a modifier on the woven one."""
+    if garment_class_of(spec.garment_type) is GarmentClass.KNIT_BOTTOMS:
+        return KNIT_BOTTOMS_CUTS
+    return WOVEN_BOTTOMS_CUTS
+
+
+def bottoms_measurements_for(
+    spec: ProductSpec, brand: Brand, size: str
+) -> dict[str, float]:
+    """Flat measurements for one size of one trouser, short or jogger.
+
+    Drafted from the waist outwards, because that is how a trouser is sized
+    and how a wearer thinks about one. The brand offset applies here too, so
+    the same body takes a different waist label at each brand - the
+    cross-brand point holds for bottoms exactly as it does for tops.
+    """
+    cut = bottoms_cuts_for(spec)[spec.cut_key]
+    prop = LOWER_PROPORTIONS[spec.body_type]
+
+    ladder = WAIST_LADDERS[spec.body_type]
+    waist = ladder[size] + brand.offset_cm * 0.6
+    scale = waist / ladder[list(ladder)[len(ladder) // 2]]
+
+    body_seat = waist * prop.seat_of_waist
+    body_thigh = body_seat * prop.thigh_of_seat
+    body_knee = body_thigh * prop.knee_of_thigh
+    body_ankle = body_knee * prop.ankle_of_knee
+
+    values: dict[str, float] = {
+        # Girths, published as the flat half-measurement.
+        "waistband_width": (waist + cut.waist_ease) / 2.0,
+        "seat_width": (body_seat + cut.seat_ease) / 2.0,
+        "thigh_width": (body_thigh + cut.thigh_ease) / 2.0,
+        "leg_opening_width": (body_ankle + cut.leg_opening_ease) / 2.0,
+        # Lengths, not halved.
+        "front_rise": prop.rise_cm * scale + cut.rise_ease,
+    }
+
+    if spec.leg_style == "short":
+        # A short has no inseam to compare and no knee to clear, so neither is
+        # recorded. An absent measurement is reported as not compared; a
+        # fabricated one would be scored.
+        values["outseam_length"] = prop.rise_cm * scale + cut.rise_ease + 22.0
+    else:
+        values["knee_width"] = (body_knee + cut.knee_ease) / 2.0
+        values["inseam_length"] = prop.inseam_cm * scale + cut.inseam_ease
+        values["outseam_length"] = (
+            prop.inseam_cm * scale + cut.inseam_ease + prop.rise_cm * scale + cut.rise_ease
+        )
+
+    return {k: round(v, 1) for k, v in values.items()}
+
+
 def measurements_for(spec: ProductSpec, brand: Brand, size: str) -> dict[str, float]:
     """Flat measurements, in centimetres, for one size of one product."""
+    if region_of(garment_class_of(spec.garment_type)) is GarmentRegion.LOWER:
+        return bottoms_measurements_for(spec, brand, size)
+
     cut = cuts_for(spec)[spec.cut_key]
     prop = PROPORTIONS[spec.body_type]
 
@@ -356,10 +581,71 @@ def measurements_for(spec: ProductSpec, brand: Brand, size: str) -> dict[str, fl
     return {k: round(v, 1) for k, v in values.items()}
 
 
+# Fabrics the lower-body line needs, added if the seed file does not already
+# carry them. Every figure is a normalised modelling parameter chosen for a
+# class of cloth - there is no measured physical constant anywhere here, and
+# the source notes say so.
+EXTRA_FABRICS: tuple[dict, ...] = (
+    {
+        "name": "Cotton twill",
+        "composition": "cotton:100",
+        "stretch_pct": 0.03,
+        "usable_stretch_fraction": 0.5,
+        "gsm": 260.0,
+        "is_knit": False,
+        "source_note": (
+            "Project default for a rigid chino twill. Heavier and stiffer "
+            "than shirting, with almost no give in either direction. "
+            "Normalised modelling parameters, not measured properties."
+        ),
+        "warp_stretch_ratio": 0.2,
+        "recovery": 0.94,
+        "stiffness": 0.72,
+    },
+    {
+        "name": "Rigid denim",
+        "composition": "cotton:100",
+        "stretch_pct": 0.02,
+        "usable_stretch_fraction": 0.45,
+        "gsm": 380.0,
+        "is_knit": False,
+        "source_note": (
+            "Project default for unwashed, non-stretch denim: the stiffest "
+            "cloth in this catalogue, which is why a rigid jean has to be cut "
+            "with the room it needs rather than borrowing any. Normalised "
+            "modelling parameters, not measured properties."
+        ),
+        "warp_stretch_ratio": 0.15,
+        "recovery": 0.9,
+        "stiffness": 0.9,
+    },
+    {
+        "name": "Stretch denim",
+        "composition": "cotton:98,elastane:2",
+        "stretch_pct": 0.14,
+        "usable_stretch_fraction": 0.5,
+        "gsm": 340.0,
+        "is_knit": False,
+        "source_note": (
+            "Project default for denim with a small elastane content. The "
+            "elastane lifts weft stretch substantially while the warp stays "
+            "stable, which is why a stretch jean can be cut closer through "
+            "the thigh than a rigid one. Normalised modelling parameters, "
+            "not measured properties."
+        ),
+        "warp_stretch_ratio": 0.25,
+        "recovery": 0.86,
+        "stiffness": 0.7,
+    },
+)
+
+
 def build() -> dict:
     fabrics = json.loads((REPO_ROOT / "data" / "seed" / "catalogue.json").read_text("utf-8"))[
         "fabrics"
     ]
+    known = {fabric["name"] for fabric in fabrics}
+    fabrics = [*fabrics, *(f for f in EXTRA_FABRICS if f["name"] not in known)]
 
     brands = []
     barcode_serial = 0

@@ -13,6 +13,7 @@ from app.domain.enums import (
     GarmentDimension,
     GarmentProvenance,
     GarmentType,
+    LegStyle,
     SleeveStyle,
 )
 from app.domain.values import Centimetres, UnitInterval
@@ -212,6 +213,13 @@ class Garment(BaseModel):
     """
 
     sleeve_style: SleeveStyle = SleeveStyle.LONG
+    leg_style: LegStyle = LegStyle.LONG
+    """How far down the leg this garment reaches.
+
+    Defaults to ``LONG`` and is ignored entirely for upper-body garments,
+    which have no leg comparison to suppress.
+    """
+
     fabric: Fabric
     sizes: tuple[GarmentSize, ...] = ()
 

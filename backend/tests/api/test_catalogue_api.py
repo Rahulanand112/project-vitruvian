@@ -95,9 +95,28 @@ def test_garment_types_are_offered_per_body_type(client: TestClient) -> None:
     male = client.get("/api/catalogue/garment-types", params={"body_type": "male"}).json()
     female = client.get("/api/catalogue/garment-types", params={"body_type": "female"}).json()
 
-    assert [t["garment_type"] for t in male] == ["formal_shirt", "casual_shirt", "tshirt"]
-    assert [t["garment_type"] for t in female] == ["tshirt", "shirt_top"]
-    assert {t["label"] for t in male} == {"Formal Shirt", "Casual Shirt", "T-Shirt"}
+    # Upper body first, then lower, in the order the enum declares them.
+    assert [t["garment_type"] for t in male] == [
+        "formal_shirt",
+        "casual_shirt",
+        "tshirt",
+        "trousers",
+        "jeans",
+        "shorts",
+        "joggers",
+    ]
+    assert [t["garment_type"] for t in female] == [
+        "tshirt",
+        "shirt_top",
+        "trousers",
+        "jeans",
+        "shorts",
+        "joggers",
+    ]
+    # The men's-only shirt split does not appear for women; the bottoms do for
+    # both, because a trouser is a trouser.
+    assert "formal_shirt" not in [t["garment_type"] for t in female]
+    assert {t["label"] for t in male} >= {"Formal Shirt", "T-Shirt", "Jeans", "Shorts"}
 
 
 def test_every_offered_garment_type_actually_has_products(client: TestClient) -> None:
@@ -276,9 +295,17 @@ def test_a_cut_label_describes_the_garments_actual_ease() -> None:
             medium = next(
                 (s for s in product["sizes"] if s["label"] == "M"), product["sizes"][0]
             )
-            chest_girth = medium["measurements"]["chest_width"] * 2
+            # The headline girth differs by region: a top is claimed tighter
+            # or looser at the chest, a trouser at the thigh. Comparing a
+            # trouser's chest would compare nothing, since it has none.
+            measurements = medium["measurements"]
+            headline = (
+                measurements["chest_width"]
+                if "chest_width" in measurements
+                else measurements["thigh_width"]
+            ) * 2
             key = (brand["name"], product["body_type"], product["garment_type"])
-            groups.setdefault(key, []).append((_CUT_RANK[cut], product["name"], chest_girth))
+            groups.setdefault(key, []).append((_CUT_RANK[cut], product["name"], headline))
 
     compared = 0
     for key, entries in groups.items():

@@ -57,6 +57,11 @@ _HARD_BOUNDS: dict[BodySite, tuple[float, float]] = {
     BodySite.SLEEVE_LENGTH: (35.0, 100.0),
     BodySite.TORSO_LENGTH: (25.0, 80.0),
     BodySite.OUTSEAM_TO_HIP: (25.0, 90.0),
+    BodySite.THIGH_GIRTH: (25.0, 120.0),
+    BodySite.KNEE_GIRTH: (20.0, 80.0),
+    BodySite.ANKLE_GIRTH: (12.0, 60.0),
+    BodySite.INSEAM: (40.0, 120.0),
+    BodySite.RISE: (15.0, 50.0),
 }
 
 
@@ -76,6 +81,11 @@ _TYPICAL_MALE: dict[BodySite, tuple[float, float]] = {
     BodySite.SLEEVE_LENGTH: (55.0, 70.0),
     BodySite.TORSO_LENGTH: (38.0, 52.0),
     BodySite.OUTSEAM_TO_HIP: (48.0, 64.0),
+    BodySite.THIGH_GIRTH: (45.0, 70.0),
+    BodySite.KNEE_GIRTH: (33.0, 48.0),
+    BodySite.ANKLE_GIRTH: (20.0, 30.0),
+    BodySite.INSEAM: (70.0, 90.0),
+    BodySite.RISE: (24.0, 34.0),
 }
 
 _TYPICAL_FEMALE: dict[BodySite, tuple[float, float]] = {
@@ -90,6 +100,11 @@ _TYPICAL_FEMALE: dict[BodySite, tuple[float, float]] = {
     BodySite.SLEEVE_LENGTH: (50.0, 66.0),
     BodySite.TORSO_LENGTH: (34.0, 48.0),
     BodySite.OUTSEAM_TO_HIP: (44.0, 60.0),
+    BodySite.THIGH_GIRTH: (45.0, 72.0),
+    BodySite.KNEE_GIRTH: (32.0, 46.0),
+    BodySite.ANKLE_GIRTH: (19.0, 28.0),
+    BodySite.INSEAM: (65.0, 85.0),
+    BodySite.RISE: (23.0, 33.0),
 }
 
 _TYPICAL_BY_BODY_TYPE: dict[BodyType, dict[BodySite, tuple[float, float]]] = {
@@ -227,6 +242,7 @@ def _ratio_warnings(
     sleeve = values.get(BodySite.SLEEVE_LENGTH)
     to_hip = values.get(BodySite.OUTSEAM_TO_HIP)
     height = values.get(BodySite.HEIGHT)
+    hip = values.get(BodySite.HIP_GIRTH)
     chest_name = site_label(BodySite.CHEST_GIRTH, body_type).lower()
 
     if chest is not None and neck is not None and neck >= chest / 2.0:
@@ -314,6 +330,44 @@ def _ratio_warnings(
                     ),
                 )
             )
+
+    inseam = values.get(BodySite.INSEAM)
+    if height is not None and inseam is not None:
+        fraction = inseam / height
+        if not 0.38 <= fraction <= 0.56:
+            found.append(
+                MeasurementWarning(
+                    sites=(BodySite.INSEAM, BodySite.HEIGHT),
+                    message=(
+                        f"The inseam is {fraction:.0%} of the stated height "
+                        f"({inseam:g} cm of {height:g} cm)."
+                    ),
+                    detail=(
+                        "An inseam is usually somewhere between 42% and 50% of "
+                        "standing height. Well outside that often means the "
+                        "figure came from a pair of trousers rather than from "
+                        "the body - a trouser's inseam is the garment's, not "
+                        "yours."
+                    ),
+                )
+            )
+
+    thigh = values.get(BodySite.THIGH_GIRTH)
+    if thigh is not None and hip is not None and thigh >= hip:
+        found.append(
+            MeasurementWarning(
+                sites=(BodySite.THIGH_GIRTH, BodySite.HIP_GIRTH),
+                message=(
+                    f"One thigh measures at least as much as the hips "
+                    f"({thigh:g} cm against {hip:g} cm)."
+                ),
+                detail=(
+                    "The hip measurement goes around both legs and the seat, "
+                    "so it is normally well above a single thigh. Check that "
+                    "the thigh was measured around one leg only."
+                ),
+            )
+        )
 
     return found
 

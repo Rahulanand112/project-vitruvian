@@ -68,7 +68,15 @@ from pydantic import BaseModel, ConfigDict
 from app.domain.body import BodyProfile
 from app.domain.bodymodel.deformation import DeformationReport
 from app.domain.bodymodel.surface import ClearanceField, Surface, SurfaceRing
-from app.domain.enums import BodySite, ComparisonType, FitClassification, GarmentDimension
+from app.domain.enums import (
+    BodySite,
+    BodyType,
+    ComparisonType,
+    FitClassification,
+    FitIntent,
+    GarmentClass,
+    GarmentDimension,
+)
 from app.domain.fit.config import PAIRINGS, EaseBand, band_for
 from app.domain.fit.material import applied_stretch_cm, stretch_capability_cm
 from app.domain.fit.scoring import CLASSIFICATION_DROP, classify
@@ -127,11 +135,44 @@ _SEVERITY: tuple[FitState, ...] = (
 # Which garment dimension governs each measured body level. Derived from
 # PAIRINGS rather than restated, so a change to the fit engine's pairings
 # cannot leave the heatmap colouring against a band the engine no longer uses.
-_SITE_TO_DIMENSION: dict[BodySite, GarmentDimension] = {
-    pairing.body_site: dimension
-    for dimension, pairing in PAIRINGS.items()
-    if pairing.comparison is ComparisonType.CIRCUMFERENCE
-}
+_CIRCUMFERENCE_DIMENSIONS: dict[BodySite, tuple[GarmentDimension, ...]] = {}
+for _dimension, _pairing in PAIRINGS.items():
+    if _pairing.comparison is ComparisonType.CIRCUMFERENCE:
+        _CIRCUMFERENCE_DIMENSIONS.setdefault(_pairing.body_site, ())
+        _CIRCUMFERENCE_DIMENSIONS[_pairing.body_site] += (_dimension,)
+
+SITES_WITH_A_GIRTH_COMPARISON: frozenset[BodySite] = frozenset(_CIRCUMFERENCE_DIMENSIONS)
+
+
+def dimension_for_site(
+    site: BodySite,
+    garment_class: GarmentClass,
+    intent: FitIntent,
+    body_type: BodyType,
+) -> GarmentDimension | None:
+    """Which garment dimension this class compares this body level against.
+
+    A site can have more than one. The waist is compared against a shirt's
+    ``waist_width`` and a trouser's ``waistband_width``; the hip against a
+    shirt's ``hem_width`` and a trouser's ``seat_width``. Which one applies
+    depends entirely on what the garment is.
+
+    This used to be a flat ``{site: dimension}`` map, which was correct for
+    exactly as long as every site had one circumference dimension. The moment
+    trousers were added, the later entries silently overwrote the earlier
+    ones - so a shirt's waist and hip levels looked up a band that woven
+    shirts do not have, found ``None``, and dropped off the 3D body
+    altogether. The surface still rendered, and two thirds of the heatmap
+    quietly disappeared.
+
+    Resolving it through ``band_for`` instead means the answer comes from the
+    same table the engine scores with, so a new garment class cannot
+    reintroduce the problem.
+    """
+    for dimension in _CIRCUMFERENCE_DIMENSIONS.get(site, ()):
+        if band_for(garment_class, dimension, intent, body_type) is not None:
+            return dimension
+    return None
 
 
 def fit_position(effective_ease_cm: float, band: EaseBand) -> float:
@@ -238,7 +279,11 @@ class FitHeatmap(BaseModel):
 
 def _governing_rings(body: Surface) -> list[SurfaceRing]:
     """Body rings the fit engine has a band for."""
-    return [r for r in body.rings if r.site is not None and r.site in _SITE_TO_DIMENSION]
+    return [
+        r
+        for r in body.rings
+        if r.site is not None and r.site in SITES_WITH_A_GIRTH_COMPARISON
+    ]
 
 
 def _nearest_governing(ring: SurfaceRing, governing: list[SurfaceRing]) -> SurfaceRing:
@@ -291,11 +336,18 @@ def classify_fit_surface(
 
         governor = (
             body_ring
-            if body_ring.site in _SITE_TO_DIMENSION
+            if body_ring.site in SITES_WITH_A_GIRTH_COMPARISON
             else _nearest_governing(body_ring, governing)
         )
         assert governor.site is not None
-        dimension = _SITE_TO_DIMENSION[governor.site]
+        dimension = dimension_for_site(
+            governor.site,
+            garment.garment_class,
+            profile.fit_intent,
+            profile.body_type,
+        )
+        if dimension is None:
+            continue
 
         band: EaseBand | None = band_for(
             garment.garment_class, dimension, profile.fit_intent, profile.body_type

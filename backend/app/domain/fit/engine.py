@@ -31,6 +31,7 @@ from app.domain.enums import (
     ComparisonType,
     FitIntent,
     GarmentDimension,
+    LegStyle,
     SleeveStyle,
 )
 from app.domain.fit.config import (
@@ -70,9 +71,23 @@ _CONFIDENCE_WEIGHTS = {"body": 0.5, "garment": 0.3, "coverage": 0.2}
 
 
 def _is_applicable(dimension: GarmentDimension, garment: Garment) -> tuple[bool, str]:
-    """Whether a dimension is meaningful for this garment at all."""
+    """Whether a dimension is meaningful for this garment at all.
+
+    Two suppressions, and they are the same idea applied to each end of the
+    body: a garment that does not reach a landmark cannot be compared against
+    the body measurement taken there. A short sleeve is ~22 cm against an arm
+    of ~60, and a pair of shorts is ~30 cm against an inseam of ~78 - scoring
+    either would report a catastrophic misfit on a perfectly ordinary garment.
+    """
     if dimension is GarmentDimension.SLEEVE_LENGTH and garment.sleeve_style is not SleeveStyle.LONG:
         return False, f"not compared for {garment.sleeve_style.value}-sleeve garments"
+
+    if dimension is GarmentDimension.INSEAM_LENGTH and garment.leg_style is not LegStyle.LONG:
+        return False, f"not compared for {garment.leg_style.value} garments"
+
+    if dimension is GarmentDimension.KNEE_WIDTH and garment.leg_style is LegStyle.SHORT:
+        return False, "not compared for shorts, which end above the knee"
+
     return True, ""
 
 

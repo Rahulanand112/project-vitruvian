@@ -23,7 +23,15 @@ from app.domain.bodymodel.surface import (
     section_outline,
     shape_for,
 )
-from app.domain.enums import BodySite, BodyType, FitIntent, GarmentClass, GarmentDimension
+from app.domain.enums import (
+    BodySite,
+    BodyType,
+    FitIntent,
+    GarmentClass,
+    GarmentDimension,
+    GarmentRegion,
+    region_of,
+)
 from app.domain.fit.config import BANDS_BY_BODY_TYPE, band_for
 from app.domain.fit.engine import analyse_size
 from app.domain.measurement.anatomy import (
@@ -192,9 +200,22 @@ def test_both_body_types_score_the_same_dimensions() -> None:
         assert male == female, garment_class.value
 
 
+# The classes that cover each half of the body. Derived rather than listed,
+# so a new garment class joins the right tests without anybody remembering to
+# add it.
+UPPER_CLASSES = [c for c in GarmentClass if region_of(c) is GarmentRegion.UPPER]
+LOWER_CLASSES = [c for c in GarmentClass if region_of(c) is GarmentRegion.LOWER]
+
+
+def test_every_garment_class_belongs_to_one_half_of_the_body() -> None:
+    """Otherwise the split below would quietly skip a class."""
+    assert UPPER_CLASSES and LOWER_CLASSES
+    assert len(UPPER_CLASSES) + len(LOWER_CLASSES) == len(list(GarmentClass))
+
+
 def test_a_bust_needs_less_ease_than_a_male_chest() -> None:
-    """The headline difference between the two band tables."""
-    for garment_class in GarmentClass:
+    """The headline difference between the two upper-body band tables."""
+    for garment_class in UPPER_CLASSES:
         male = band_for(
             garment_class, GarmentDimension.CHEST_WIDTH, FitIntent.REGULAR, BodyType.MALE
         )
@@ -203,6 +224,28 @@ def test_a_bust_needs_less_ease_than_a_male_chest() -> None:
         )
         assert male is not None and female is not None
         assert female.ideal_min_cm < male.ideal_min_cm
+
+
+def test_a_womans_trouser_is_cut_for_a_fuller_seat() -> None:
+    """The lower-body counterpart, and the opposite direction.
+
+    The hip is the fullest trunk level on a female body rather than the
+    chest, so a women's trouser is drafted with a larger waist-to-seat
+    difference - the seat band sits *higher* than the men's, where the bust
+    band sits lower than the male chest. Asserting both directions stops
+    "women's bands are smaller" becoming a rule of thumb that gets applied
+    where it does not hold.
+    """
+    for garment_class in LOWER_CLASSES:
+        male = band_for(
+            garment_class, GarmentDimension.SEAT_WIDTH, FitIntent.REGULAR, BodyType.MALE
+        )
+        female = band_for(
+            garment_class, GarmentDimension.SEAT_WIDTH, FitIntent.REGULAR, BodyType.FEMALE
+        )
+        assert male is not None and female is not None
+        assert female.ideal_max_cm > male.ideal_max_cm
+        assert female.weight >= male.weight
 
 
 def test_the_female_waist_carries_more_weight_than_the_male_one() -> None:
@@ -222,13 +265,65 @@ def test_the_female_waist_carries_more_weight_than_the_male_one() -> None:
 def test_intent_shifts_apply_to_both_body_types(
     body_type: BodyType, garment_class: GarmentClass
 ) -> None:
-    """Slim must ask for less room and relaxed for more, whoever is wearing it."""
-    slim = band_for(garment_class, GarmentDimension.CHEST_WIDTH, FitIntent.SLIM, body_type)
-    regular = band_for(garment_class, GarmentDimension.CHEST_WIDTH, FitIntent.REGULAR, body_type)
-    relaxed = band_for(garment_class, GarmentDimension.CHEST_WIDTH, FitIntent.RELAXED, body_type)
+    """Slim must ask for less room and relaxed for more, whoever is wearing it.
+
+    Checked against whichever girth the class actually has - the chest for a
+    top, the seat for a trouser - rather than assuming every garment has a
+    chest.
+    """
+    dimension = (
+        GarmentDimension.CHEST_WIDTH
+        if region_of(garment_class) is GarmentRegion.UPPER
+        else GarmentDimension.SEAT_WIDTH
+    )
+    slim = band_for(garment_class, dimension, FitIntent.SLIM, body_type)
+    regular = band_for(garment_class, dimension, FitIntent.REGULAR, body_type)
+    relaxed = band_for(garment_class, dimension, FitIntent.RELAXED, body_type)
     assert slim is not None and regular is not None and relaxed is not None
     assert slim.ideal_min_cm < regular.ideal_min_cm < relaxed.ideal_min_cm
     assert slim.ideal_max_cm < regular.ideal_max_cm < relaxed.ideal_max_cm
+
+
+@pytest.mark.parametrize("body_type", list(BodyType))
+@pytest.mark.parametrize("garment_class", LOWER_CLASSES)
+def test_the_waistband_does_not_move_with_fit_intent(
+    body_type: BodyType, garment_class: GarmentClass
+) -> None:
+    """The one girth that is deliberately exempt.
+
+    A waistband has to grip whatever fit was asked for. A "relaxed" trouser
+    is relaxed through the seat and leg; it is not falling down. Shifting the
+    waistband with intent would make a relaxed fit mean a trouser that does
+    not stay up, which nobody asking for a relaxed fit means.
+    """
+    bands = [
+        band_for(garment_class, GarmentDimension.WAISTBAND_WIDTH, intent, body_type)
+        for intent in FitIntent
+    ]
+    assert all(b is not None for b in bands)
+    assert len({b.ideal_min_cm for b in bands if b}) == 1
+    assert len({b.ideal_max_cm for b in bands if b}) == 1
+
+
+@pytest.mark.parametrize("body_type", list(BodyType))
+def test_leg_girths_shift_less_than_trunk_girths(body_type: BodyType) -> None:
+    """There is simply less room in a leg to give away.
+
+    A thigh band is 4-12 cm where a shirt chest is 14-22. Shifting a slim fit
+    by the trunk figure would push the thigh straight through the bottom of
+    its band and call every slim trouser too tight.
+    """
+
+    def shift(garment_class: GarmentClass, dimension: GarmentDimension) -> float:
+        slim = band_for(garment_class, dimension, FitIntent.SLIM, body_type)
+        regular = band_for(garment_class, dimension, FitIntent.REGULAR, body_type)
+        assert slim is not None and regular is not None
+        return regular.ideal_min_cm - slim.ideal_min_cm
+
+    trunk = shift(GarmentClass.WOVEN_SHIRT, GarmentDimension.CHEST_WIDTH)
+    leg = shift(GarmentClass.WOVEN_BOTTOMS, GarmentDimension.THIGH_WIDTH)
+
+    assert 0 < leg < trunk
 
 
 # ---------------------------------------------------------------------------

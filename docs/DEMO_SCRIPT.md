@@ -156,7 +156,7 @@ Point at the **Data** row.
 
 ### 7 · Scanning a garment *(45 seconds)*
 
-Click **Scan a barcode instead** and type `8902000000103`.
+Click **Scan a barcode instead** and type `8902000000169`.
 
 > "That is Indigo Lane's Fitted Cotton Shirt in Medium — the size someone is
 > physically holding, not the size we would recommend. The system shows that
@@ -210,14 +210,14 @@ If asked about the neck:
 
 Three brands, 39 products, every size scannable. A useful selection:
 
-| Brand | Product | Body | S / XS | M | L |
+| Brand | Product | Body | first | middle | last |
 |---|---|---|---|---|---|
-| Indigo Lane | Regular Fit Formal Shirt | men's | 8902000000071 | **8902000000072** | 8902000000073 |
-| Indigo Lane | Oversized T-Shirt | men's | 8902000000096 | 8902000000097 | 8902000000098 |
-| Indigo Lane | Fitted Cotton Shirt | women's | 8902000000101 | **8902000000103** | 8902000000104 |
-| Indigo Lane | Regular Fit Round-Neck T-Shirt | women's | 8902000000116 | 8902000000118 | 8902000000119 |
+| Indigo Lane | Regular Fit Formal Shirt | men's | 8902000000137 | **8902000000139** | 8902000000141 |
+| Indigo Lane | Regular Fit Round-Neck T-Shirt | men's | 8902000000152 | **8902000000154** | 8902000000156 |
+| Indigo Lane | Regular Fit Chinos | men's | 8902000000203 | **8902000000206** | 8902000000208 |
+| Indigo Lane | Fitted Cotton Shirt | women's | 8902000000167 | **8902000000169** | 8902000000171 |
 
-Bold are the two used in the script. Codes run consecutively through each
+Bold is the middle size of each run. Codes run consecutively through a product's sizes, so neighbouring numbers are neighbouring sizes. Codes run consecutively through each
 product's size run, so neighbouring numbers are neighbouring sizes.
 
 > The scanner only lists garments cut for the body type you chose. Scanning a

@@ -70,6 +70,42 @@
       "warp_stretch_ratio": 0.6,
       "recovery": 0.9,
       "stiffness": 0.2
+    },
+    {
+      "name": "Cotton twill",
+      "composition": "cotton:100",
+      "stretch_pct": 0.03,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 260.0,
+      "is_knit": false,
+      "source_note": "Project default for a rigid chino twill. Heavier and stiffer than shirting, with almost no give in either direction. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.2,
+      "recovery": 0.94,
+      "stiffness": 0.72
+    },
+    {
+      "name": "Rigid denim",
+      "composition": "cotton:100",
+      "stretch_pct": 0.02,
+      "usable_stretch_fraction": 0.45,
+      "gsm": 380.0,
+      "is_knit": false,
+      "source_note": "Project default for unwashed, non-stretch denim: the stiffest cloth in this catalogue, which is why a rigid jean has to be cut with the room it needs rather than borrowing any. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.15,
+      "recovery": 0.9,
+      "stiffness": 0.9
+    },
+    {
+      "name": "Stretch denim",
+      "composition": "cotton:98,elastane:2",
+      "stretch_pct": 0.14,
+      "usable_stretch_fraction": 0.5,
+      "gsm": 340.0,
+      "is_knit": false,
+      "source_note": "Project default for denim with a small elastane content. The elastane lifts weft stretch substantially while the warp stays stable, which is why a stretch jean can be cut closer through the thigh than a rigid one. Normalised modelling parameters, not measured properties.",
+      "warp_stretch_ratio": 0.25,
+      "recovery": 0.86,
+      "stiffness": 0.7
     }
   ],
   "brands": [
@@ -1115,6 +1151,1093 @@
               }
             }
           ]
+        },
+        {
+          "name": "Slim Fit Chinos",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Cotton chinos cut close through the thigh and tapered to the ankle.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8901000000066",
+              "measurements": {
+                "waistband_width": 38.0,
+                "seat_width": 44.2,
+                "thigh_width": 26.5,
+                "leg_opening_width": 14.1,
+                "front_rise": 22.4,
+                "knee_width": 20.9,
+                "inseam_length": 63.9,
+                "outseam_length": 86.3
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8901000000067",
+              "measurements": {
+                "waistband_width": 40.5,
+                "seat_width": 47.0,
+                "thigh_width": 28.1,
+                "leg_opening_width": 14.8,
+                "front_rise": 24.0,
+                "knee_width": 22.0,
+                "inseam_length": 68.2,
+                "outseam_length": 92.2
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8901000000068",
+              "measurements": {
+                "waistband_width": 43.0,
+                "seat_width": 49.8,
+                "thigh_width": 29.7,
+                "leg_opening_width": 15.5,
+                "front_rise": 25.5,
+                "knee_width": 23.1,
+                "inseam_length": 72.6,
+                "outseam_length": 98.1
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8901000000069",
+              "measurements": {
+                "waistband_width": 45.5,
+                "seat_width": 52.6,
+                "thigh_width": 31.4,
+                "leg_opening_width": 16.1,
+                "front_rise": 27.0,
+                "knee_width": 24.2,
+                "inseam_length": 77.0,
+                "outseam_length": 104.0
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8901000000070",
+              "measurements": {
+                "waistband_width": 48.0,
+                "seat_width": 55.4,
+                "thigh_width": 33.0,
+                "leg_opening_width": 16.8,
+                "front_rise": 28.5,
+                "knee_width": 25.3,
+                "inseam_length": 81.4,
+                "outseam_length": 109.9
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8901000000071",
+              "measurements": {
+                "waistband_width": 50.5,
+                "seat_width": 58.1,
+                "thigh_width": 34.6,
+                "leg_opening_width": 17.5,
+                "front_rise": 30.0,
+                "knee_width": 26.5,
+                "inseam_length": 85.8,
+                "outseam_length": 115.8
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Chinos",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Everyday chinos, straight through the leg.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8901000000072",
+              "measurements": {
+                "waistband_width": 38.0,
+                "seat_width": 45.7,
+                "thigh_width": 28.0,
+                "leg_opening_width": 17.1,
+                "front_rise": 23.4,
+                "knee_width": 22.9,
+                "inseam_length": 64.9,
+                "outseam_length": 88.3
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8901000000073",
+              "measurements": {
+                "waistband_width": 40.5,
+                "seat_width": 48.5,
+                "thigh_width": 29.6,
+                "leg_opening_width": 17.8,
+                "front_rise": 25.0,
+                "knee_width": 24.0,
+                "inseam_length": 69.2,
+                "outseam_length": 94.2
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8901000000074",
+              "measurements": {
+                "waistband_width": 43.0,
+                "seat_width": 51.3,
+                "thigh_width": 31.2,
+                "leg_opening_width": 18.5,
+                "front_rise": 26.5,
+                "knee_width": 25.1,
+                "inseam_length": 73.6,
+                "outseam_length": 100.1
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8901000000075",
+              "measurements": {
+                "waistband_width": 45.5,
+                "seat_width": 54.1,
+                "thigh_width": 32.9,
+                "leg_opening_width": 19.1,
+                "front_rise": 28.0,
+                "knee_width": 26.2,
+                "inseam_length": 78.0,
+                "outseam_length": 106.0
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8901000000076",
+              "measurements": {
+                "waistband_width": 48.0,
+                "seat_width": 56.9,
+                "thigh_width": 34.5,
+                "leg_opening_width": 19.8,
+                "front_rise": 29.5,
+                "knee_width": 27.3,
+                "inseam_length": 82.4,
+                "outseam_length": 111.9
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8901000000077",
+              "measurements": {
+                "waistband_width": 50.5,
+                "seat_width": 59.6,
+                "thigh_width": 36.1,
+                "leg_opening_width": 20.5,
+                "front_rise": 31.0,
+                "knee_width": 28.5,
+                "inseam_length": 86.8,
+                "outseam_length": 117.8
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slim Fit Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Stretch denim",
+          "description": "Denim with a little elastane, cut narrow through the knee.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8901000000078",
+              "measurements": {
+                "waistband_width": 38.0,
+                "seat_width": 44.2,
+                "thigh_width": 26.5,
+                "leg_opening_width": 14.1,
+                "front_rise": 22.4,
+                "knee_width": 20.9,
+                "inseam_length": 63.9,
+                "outseam_length": 86.3
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8901000000079",
+              "measurements": {
+                "waistband_width": 40.5,
+                "seat_width": 47.0,
+                "thigh_width": 28.1,
+                "leg_opening_width": 14.8,
+                "front_rise": 24.0,
+                "knee_width": 22.0,
+                "inseam_length": 68.2,
+                "outseam_length": 92.2
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8901000000080",
+              "measurements": {
+                "waistband_width": 43.0,
+                "seat_width": 49.8,
+                "thigh_width": 29.7,
+                "leg_opening_width": 15.5,
+                "front_rise": 25.5,
+                "knee_width": 23.1,
+                "inseam_length": 72.6,
+                "outseam_length": 98.1
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8901000000081",
+              "measurements": {
+                "waistband_width": 45.5,
+                "seat_width": 52.6,
+                "thigh_width": 31.4,
+                "leg_opening_width": 16.1,
+                "front_rise": 27.0,
+                "knee_width": 24.2,
+                "inseam_length": 77.0,
+                "outseam_length": 104.0
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8901000000082",
+              "measurements": {
+                "waistband_width": 48.0,
+                "seat_width": 55.4,
+                "thigh_width": 33.0,
+                "leg_opening_width": 16.8,
+                "front_rise": 28.5,
+                "knee_width": 25.3,
+                "inseam_length": 81.4,
+                "outseam_length": 109.9
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8901000000083",
+              "measurements": {
+                "waistband_width": 50.5,
+                "seat_width": 58.1,
+                "thigh_width": 34.6,
+                "leg_opening_width": 17.5,
+                "front_rise": 30.0,
+                "knee_width": 26.5,
+                "inseam_length": 85.8,
+                "outseam_length": 115.8
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relaxed Fit Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Rigid denim",
+          "description": "Rigid denim with a generous seat and a straight leg.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8901000000084",
+              "measurements": {
+                "waistband_width": 38.0,
+                "seat_width": 47.7,
+                "thigh_width": 30.0,
+                "leg_opening_width": 20.6,
+                "front_rise": 24.9,
+                "knee_width": 25.4,
+                "inseam_length": 64.9,
+                "outseam_length": 89.8
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8901000000085",
+              "measurements": {
+                "waistband_width": 40.5,
+                "seat_width": 50.5,
+                "thigh_width": 31.6,
+                "leg_opening_width": 21.3,
+                "front_rise": 26.5,
+                "knee_width": 26.5,
+                "inseam_length": 69.2,
+                "outseam_length": 95.7
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8901000000086",
+              "measurements": {
+                "waistband_width": 43.0,
+                "seat_width": 53.3,
+                "thigh_width": 33.2,
+                "leg_opening_width": 22.0,
+                "front_rise": 28.0,
+                "knee_width": 27.6,
+                "inseam_length": 73.6,
+                "outseam_length": 101.6
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8901000000087",
+              "measurements": {
+                "waistband_width": 45.5,
+                "seat_width": 56.1,
+                "thigh_width": 34.9,
+                "leg_opening_width": 22.6,
+                "front_rise": 29.5,
+                "knee_width": 28.7,
+                "inseam_length": 78.0,
+                "outseam_length": 107.5
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8901000000088",
+              "measurements": {
+                "waistband_width": 48.0,
+                "seat_width": 58.9,
+                "thigh_width": 36.5,
+                "leg_opening_width": 23.3,
+                "front_rise": 31.0,
+                "knee_width": 29.8,
+                "inseam_length": 82.4,
+                "outseam_length": 113.4
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8901000000089",
+              "measurements": {
+                "waistband_width": 50.5,
+                "seat_width": 61.6,
+                "thigh_width": 38.1,
+                "leg_opening_width": 24.0,
+                "front_rise": 32.5,
+                "knee_width": 31.0,
+                "inseam_length": 86.8,
+                "outseam_length": 119.3
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Shorts",
+          "garment_class": "woven_bottoms",
+          "garment_type": "shorts",
+          "body_type": "male",
+          "sleeve_style": "short",
+          "fabric": "Cotton twill",
+          "description": "Mid-thigh cotton shorts.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8901000000090",
+              "measurements": {
+                "waistband_width": 38.0,
+                "seat_width": 45.7,
+                "thigh_width": 28.0,
+                "leg_opening_width": 17.1,
+                "front_rise": 23.4,
+                "outseam_length": 45.4
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8901000000091",
+              "measurements": {
+                "waistband_width": 40.5,
+                "seat_width": 48.5,
+                "thigh_width": 29.6,
+                "leg_opening_width": 17.8,
+                "front_rise": 25.0,
+                "outseam_length": 47.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8901000000092",
+              "measurements": {
+                "waistband_width": 43.0,
+                "seat_width": 51.3,
+                "thigh_width": 31.2,
+                "leg_opening_width": 18.5,
+                "front_rise": 26.5,
+                "outseam_length": 48.5
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8901000000093",
+              "measurements": {
+                "waistband_width": 45.5,
+                "seat_width": 54.1,
+                "thigh_width": 32.9,
+                "leg_opening_width": 19.1,
+                "front_rise": 28.0,
+                "outseam_length": 50.0
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8901000000094",
+              "measurements": {
+                "waistband_width": 48.0,
+                "seat_width": 56.9,
+                "thigh_width": 34.5,
+                "leg_opening_width": 19.8,
+                "front_rise": 29.5,
+                "outseam_length": 51.5
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8901000000095",
+              "measurements": {
+                "waistband_width": 50.5,
+                "seat_width": 59.6,
+                "thigh_width": 36.1,
+                "leg_opening_width": 20.5,
+                "front_rise": 31.0,
+                "outseam_length": 53.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Joggers",
+          "garment_class": "knit_bottoms",
+          "garment_type": "joggers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton jersey",
+          "description": "Jersey joggers with an elasticated waist and a cuffed ankle.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8901000000096",
+              "measurements": {
+                "waistband_width": 36.5,
+                "seat_width": 44.2,
+                "thigh_width": 27.0,
+                "leg_opening_width": 14.6,
+                "front_rise": 24.4,
+                "knee_width": 21.9,
+                "inseam_length": 63.9,
+                "outseam_length": 88.3
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8901000000097",
+              "measurements": {
+                "waistband_width": 39.0,
+                "seat_width": 47.0,
+                "thigh_width": 28.6,
+                "leg_opening_width": 15.3,
+                "front_rise": 26.0,
+                "knee_width": 23.0,
+                "inseam_length": 68.2,
+                "outseam_length": 94.2
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8901000000098",
+              "measurements": {
+                "waistband_width": 41.5,
+                "seat_width": 49.8,
+                "thigh_width": 30.2,
+                "leg_opening_width": 16.0,
+                "front_rise": 27.5,
+                "knee_width": 24.1,
+                "inseam_length": 72.6,
+                "outseam_length": 100.1
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8901000000099",
+              "measurements": {
+                "waistband_width": 44.0,
+                "seat_width": 52.6,
+                "thigh_width": 31.9,
+                "leg_opening_width": 16.6,
+                "front_rise": 29.0,
+                "knee_width": 25.2,
+                "inseam_length": 77.0,
+                "outseam_length": 106.0
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8901000000100",
+              "measurements": {
+                "waistband_width": 46.5,
+                "seat_width": 55.4,
+                "thigh_width": 33.5,
+                "leg_opening_width": 17.3,
+                "front_rise": 30.5,
+                "knee_width": 26.3,
+                "inseam_length": 81.4,
+                "outseam_length": 111.9
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8901000000101",
+              "measurements": {
+                "waistband_width": 49.0,
+                "seat_width": 58.1,
+                "thigh_width": 35.1,
+                "leg_opening_width": 18.0,
+                "front_rise": 32.0,
+                "knee_width": 27.5,
+                "inseam_length": 85.8,
+                "outseam_length": 117.8
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fitted Tapered Trousers",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Tapered trousers shaped over the seat and narrowed to the ankle.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8901000000102",
+              "measurements": {
+                "waistband_width": 32.0,
+                "seat_width": 45.2,
+                "thigh_width": 27.5,
+                "leg_opening_width": 14.0,
+                "front_rise": 20.9,
+                "knee_width": 21.2,
+                "inseam_length": 58.6,
+                "outseam_length": 79.5
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8901000000103",
+              "measurements": {
+                "waistband_width": 34.5,
+                "seat_width": 48.6,
+                "thigh_width": 29.5,
+                "leg_opening_width": 14.9,
+                "front_rise": 22.6,
+                "knee_width": 22.6,
+                "inseam_length": 63.4,
+                "outseam_length": 86.0
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8901000000104",
+              "measurements": {
+                "waistband_width": 37.0,
+                "seat_width": 52.0,
+                "thigh_width": 31.5,
+                "leg_opening_width": 15.7,
+                "front_rise": 24.3,
+                "knee_width": 23.9,
+                "inseam_length": 68.2,
+                "outseam_length": 92.5
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8901000000105",
+              "measurements": {
+                "waistband_width": 39.5,
+                "seat_width": 55.4,
+                "thigh_width": 33.5,
+                "leg_opening_width": 16.5,
+                "front_rise": 26.0,
+                "knee_width": 25.3,
+                "inseam_length": 73.0,
+                "outseam_length": 99.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8901000000106",
+              "measurements": {
+                "waistband_width": 42.0,
+                "seat_width": 58.8,
+                "thigh_width": 35.5,
+                "leg_opening_width": 17.3,
+                "front_rise": 27.7,
+                "knee_width": 26.6,
+                "inseam_length": 77.8,
+                "outseam_length": 105.5
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8901000000107",
+              "measurements": {
+                "waistband_width": 44.5,
+                "seat_width": 62.2,
+                "thigh_width": 37.5,
+                "leg_opening_width": 18.1,
+                "front_rise": 29.4,
+                "knee_width": 28.0,
+                "inseam_length": 82.6,
+                "outseam_length": 112.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relaxed Fit Wide-Leg Trousers",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Wide-leg trousers cut full from the hip.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8901000000108",
+              "measurements": {
+                "waistband_width": 32.0,
+                "seat_width": 48.7,
+                "thigh_width": 31.0,
+                "leg_opening_width": 20.5,
+                "front_rise": 23.4,
+                "knee_width": 25.7,
+                "inseam_length": 59.6,
+                "outseam_length": 83.0
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8901000000109",
+              "measurements": {
+                "waistband_width": 34.5,
+                "seat_width": 52.1,
+                "thigh_width": 33.0,
+                "leg_opening_width": 21.4,
+                "front_rise": 25.1,
+                "knee_width": 27.1,
+                "inseam_length": 64.4,
+                "outseam_length": 89.5
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8901000000110",
+              "measurements": {
+                "waistband_width": 37.0,
+                "seat_width": 55.5,
+                "thigh_width": 35.0,
+                "leg_opening_width": 22.2,
+                "front_rise": 26.8,
+                "knee_width": 28.4,
+                "inseam_length": 69.2,
+                "outseam_length": 96.0
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8901000000111",
+              "measurements": {
+                "waistband_width": 39.5,
+                "seat_width": 58.9,
+                "thigh_width": 37.0,
+                "leg_opening_width": 23.0,
+                "front_rise": 28.5,
+                "knee_width": 29.8,
+                "inseam_length": 74.0,
+                "outseam_length": 102.5
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8901000000112",
+              "measurements": {
+                "waistband_width": 42.0,
+                "seat_width": 62.3,
+                "thigh_width": 39.0,
+                "leg_opening_width": 23.8,
+                "front_rise": 30.2,
+                "knee_width": 31.1,
+                "inseam_length": 78.8,
+                "outseam_length": 109.0
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8901000000113",
+              "measurements": {
+                "waistband_width": 44.5,
+                "seat_width": 65.7,
+                "thigh_width": 41.0,
+                "leg_opening_width": 24.6,
+                "front_rise": 31.9,
+                "knee_width": 32.5,
+                "inseam_length": 83.6,
+                "outseam_length": 115.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fitted Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Stretch denim",
+          "description": "High-rise stretch denim, close through the thigh.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8901000000114",
+              "measurements": {
+                "waistband_width": 32.0,
+                "seat_width": 45.2,
+                "thigh_width": 27.5,
+                "leg_opening_width": 14.0,
+                "front_rise": 20.9,
+                "knee_width": 21.2,
+                "inseam_length": 58.6,
+                "outseam_length": 79.5
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8901000000115",
+              "measurements": {
+                "waistband_width": 34.5,
+                "seat_width": 48.6,
+                "thigh_width": 29.5,
+                "leg_opening_width": 14.9,
+                "front_rise": 22.6,
+                "knee_width": 22.6,
+                "inseam_length": 63.4,
+                "outseam_length": 86.0
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8901000000116",
+              "measurements": {
+                "waistband_width": 37.0,
+                "seat_width": 52.0,
+                "thigh_width": 31.5,
+                "leg_opening_width": 15.7,
+                "front_rise": 24.3,
+                "knee_width": 23.9,
+                "inseam_length": 68.2,
+                "outseam_length": 92.5
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8901000000117",
+              "measurements": {
+                "waistband_width": 39.5,
+                "seat_width": 55.4,
+                "thigh_width": 33.5,
+                "leg_opening_width": 16.5,
+                "front_rise": 26.0,
+                "knee_width": 25.3,
+                "inseam_length": 73.0,
+                "outseam_length": 99.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8901000000118",
+              "measurements": {
+                "waistband_width": 42.0,
+                "seat_width": 58.8,
+                "thigh_width": 35.5,
+                "leg_opening_width": 17.3,
+                "front_rise": 27.7,
+                "knee_width": 26.6,
+                "inseam_length": 77.8,
+                "outseam_length": 105.5
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8901000000119",
+              "measurements": {
+                "waistband_width": 44.5,
+                "seat_width": 62.2,
+                "thigh_width": 37.5,
+                "leg_opening_width": 18.1,
+                "front_rise": 29.4,
+                "knee_width": 28.0,
+                "inseam_length": 82.6,
+                "outseam_length": 112.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Shorts",
+          "garment_class": "woven_bottoms",
+          "garment_type": "shorts",
+          "body_type": "female",
+          "sleeve_style": "short",
+          "fabric": "Cotton twill",
+          "description": "Mid-thigh cotton shorts.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8901000000120",
+              "measurements": {
+                "waistband_width": 32.0,
+                "seat_width": 46.7,
+                "thigh_width": 29.0,
+                "leg_opening_width": 17.0,
+                "front_rise": 21.9,
+                "outseam_length": 43.9
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8901000000121",
+              "measurements": {
+                "waistband_width": 34.5,
+                "seat_width": 50.1,
+                "thigh_width": 31.0,
+                "leg_opening_width": 17.9,
+                "front_rise": 23.6,
+                "outseam_length": 45.6
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8901000000122",
+              "measurements": {
+                "waistband_width": 37.0,
+                "seat_width": 53.5,
+                "thigh_width": 33.0,
+                "leg_opening_width": 18.7,
+                "front_rise": 25.3,
+                "outseam_length": 47.3
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8901000000123",
+              "measurements": {
+                "waistband_width": 39.5,
+                "seat_width": 56.9,
+                "thigh_width": 35.0,
+                "leg_opening_width": 19.5,
+                "front_rise": 27.0,
+                "outseam_length": 49.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8901000000124",
+              "measurements": {
+                "waistband_width": 42.0,
+                "seat_width": 60.3,
+                "thigh_width": 37.0,
+                "leg_opening_width": 20.3,
+                "front_rise": 28.7,
+                "outseam_length": 50.7
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8901000000125",
+              "measurements": {
+                "waistband_width": 44.5,
+                "seat_width": 63.7,
+                "thigh_width": 39.0,
+                "leg_opening_width": 21.1,
+                "front_rise": 30.4,
+                "outseam_length": 52.4
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Joggers",
+          "garment_class": "knit_bottoms",
+          "garment_type": "joggers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton jersey",
+          "description": "Jersey joggers with an elasticated waist and a cuffed ankle.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8901000000126",
+              "measurements": {
+                "waistband_width": 30.5,
+                "seat_width": 45.2,
+                "thigh_width": 28.0,
+                "leg_opening_width": 14.5,
+                "front_rise": 22.9,
+                "knee_width": 22.2,
+                "inseam_length": 58.6,
+                "outseam_length": 81.5
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8901000000127",
+              "measurements": {
+                "waistband_width": 33.0,
+                "seat_width": 48.6,
+                "thigh_width": 30.0,
+                "leg_opening_width": 15.4,
+                "front_rise": 24.6,
+                "knee_width": 23.6,
+                "inseam_length": 63.4,
+                "outseam_length": 88.0
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8901000000128",
+              "measurements": {
+                "waistband_width": 35.5,
+                "seat_width": 52.0,
+                "thigh_width": 32.0,
+                "leg_opening_width": 16.2,
+                "front_rise": 26.3,
+                "knee_width": 24.9,
+                "inseam_length": 68.2,
+                "outseam_length": 94.5
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8901000000129",
+              "measurements": {
+                "waistband_width": 38.0,
+                "seat_width": 55.4,
+                "thigh_width": 34.0,
+                "leg_opening_width": 17.0,
+                "front_rise": 28.0,
+                "knee_width": 26.3,
+                "inseam_length": 73.0,
+                "outseam_length": 101.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8901000000130",
+              "measurements": {
+                "waistband_width": 40.5,
+                "seat_width": 58.8,
+                "thigh_width": 36.0,
+                "leg_opening_width": 17.8,
+                "front_rise": 29.7,
+                "knee_width": 27.6,
+                "inseam_length": 77.8,
+                "outseam_length": 107.5
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8901000000131",
+              "measurements": {
+                "waistband_width": 43.0,
+                "seat_width": 62.2,
+                "thigh_width": 38.0,
+                "leg_opening_width": 18.6,
+                "front_rise": 31.4,
+                "knee_width": 29.0,
+                "inseam_length": 82.6,
+                "outseam_length": 114.0
+              }
+            }
+          ]
         }
       ]
     },
@@ -1135,7 +2258,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000066",
+              "barcode": "8902000000132",
               "measurements": {
                 "chest_width": 47.0,
                 "waist_width": 43.0,
@@ -1150,7 +2273,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000067",
+              "barcode": "8902000000133",
               "measurements": {
                 "chest_width": 51.0,
                 "waist_width": 47.0,
@@ -1165,7 +2288,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000068",
+              "barcode": "8902000000134",
               "measurements": {
                 "chest_width": 55.0,
                 "waist_width": 51.0,
@@ -1180,7 +2303,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000069",
+              "barcode": "8902000000135",
               "measurements": {
                 "chest_width": 59.0,
                 "waist_width": 55.0,
@@ -1195,7 +2318,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000070",
+              "barcode": "8902000000136",
               "measurements": {
                 "chest_width": 63.0,
                 "waist_width": 59.0,
@@ -1221,7 +2344,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000071",
+              "barcode": "8902000000137",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 48.0,
@@ -1236,7 +2359,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000072",
+              "barcode": "8902000000138",
               "measurements": {
                 "chest_width": 54.0,
                 "waist_width": 52.0,
@@ -1251,7 +2374,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000073",
+              "barcode": "8902000000139",
               "measurements": {
                 "chest_width": 58.0,
                 "waist_width": 56.0,
@@ -1266,7 +2389,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000074",
+              "barcode": "8902000000140",
               "measurements": {
                 "chest_width": 62.0,
                 "waist_width": 60.0,
@@ -1281,7 +2404,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000075",
+              "barcode": "8902000000141",
               "measurements": {
                 "chest_width": 66.0,
                 "waist_width": 64.0,
@@ -1307,7 +2430,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000076",
+              "barcode": "8902000000142",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 48.0,
@@ -1322,7 +2445,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000077",
+              "barcode": "8902000000143",
               "measurements": {
                 "chest_width": 54.0,
                 "waist_width": 52.0,
@@ -1337,7 +2460,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000078",
+              "barcode": "8902000000144",
               "measurements": {
                 "chest_width": 58.0,
                 "waist_width": 56.0,
@@ -1352,7 +2475,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000079",
+              "barcode": "8902000000145",
               "measurements": {
                 "chest_width": 62.0,
                 "waist_width": 60.0,
@@ -1367,7 +2490,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000080",
+              "barcode": "8902000000146",
               "measurements": {
                 "chest_width": 66.0,
                 "waist_width": 64.0,
@@ -1393,7 +2516,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000081",
+              "barcode": "8902000000147",
               "measurements": {
                 "chest_width": 53.5,
                 "waist_width": 53.0,
@@ -1406,7 +2529,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000082",
+              "barcode": "8902000000148",
               "measurements": {
                 "chest_width": 57.5,
                 "waist_width": 57.0,
@@ -1419,7 +2542,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000083",
+              "barcode": "8902000000149",
               "measurements": {
                 "chest_width": 61.5,
                 "waist_width": 61.0,
@@ -1432,7 +2555,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000084",
+              "barcode": "8902000000150",
               "measurements": {
                 "chest_width": 65.5,
                 "waist_width": 65.0,
@@ -1445,7 +2568,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000085",
+              "barcode": "8902000000151",
               "measurements": {
                 "chest_width": 69.5,
                 "waist_width": 69.0,
@@ -1469,7 +2592,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000086",
+              "barcode": "8902000000152",
               "measurements": {
                 "chest_width": 45.0,
                 "waist_width": 45.0,
@@ -1482,7 +2605,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000087",
+              "barcode": "8902000000153",
               "measurements": {
                 "chest_width": 49.0,
                 "waist_width": 49.0,
@@ -1495,7 +2618,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000088",
+              "barcode": "8902000000154",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 53.0,
@@ -1508,7 +2631,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000089",
+              "barcode": "8902000000155",
               "measurements": {
                 "chest_width": 57.0,
                 "waist_width": 57.0,
@@ -1521,7 +2644,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000090",
+              "barcode": "8902000000156",
               "measurements": {
                 "chest_width": 61.0,
                 "waist_width": 61.0,
@@ -1545,7 +2668,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000091",
+              "barcode": "8902000000157",
               "measurements": {
                 "chest_width": 42.5,
                 "waist_width": 41.5,
@@ -1558,7 +2681,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000092",
+              "barcode": "8902000000158",
               "measurements": {
                 "chest_width": 46.5,
                 "waist_width": 45.5,
@@ -1571,7 +2694,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000093",
+              "barcode": "8902000000159",
               "measurements": {
                 "chest_width": 50.5,
                 "waist_width": 49.5,
@@ -1584,7 +2707,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000094",
+              "barcode": "8902000000160",
               "measurements": {
                 "chest_width": 54.5,
                 "waist_width": 53.5,
@@ -1597,7 +2720,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000095",
+              "barcode": "8902000000161",
               "measurements": {
                 "chest_width": 58.5,
                 "waist_width": 57.5,
@@ -1621,7 +2744,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8902000000096",
+              "barcode": "8902000000162",
               "measurements": {
                 "chest_width": 52.0,
                 "waist_width": 53.0,
@@ -1634,7 +2757,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8902000000097",
+              "barcode": "8902000000163",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 57.0,
@@ -1647,7 +2770,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8902000000098",
+              "barcode": "8902000000164",
               "measurements": {
                 "chest_width": 60.0,
                 "waist_width": 61.0,
@@ -1660,7 +2783,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8902000000099",
+              "barcode": "8902000000165",
               "measurements": {
                 "chest_width": 64.0,
                 "waist_width": 65.0,
@@ -1673,7 +2796,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8902000000100",
+              "barcode": "8902000000166",
               "measurements": {
                 "chest_width": 68.0,
                 "waist_width": 69.0,
@@ -1697,7 +2820,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8902000000101",
+              "barcode": "8902000000167",
               "measurements": {
                 "chest_width": 41.5,
                 "waist_width": 38.0,
@@ -1712,7 +2835,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8902000000102",
+              "barcode": "8902000000168",
               "measurements": {
                 "chest_width": 44.5,
                 "waist_width": 41.0,
@@ -1727,7 +2850,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8902000000103",
+              "barcode": "8902000000169",
               "measurements": {
                 "chest_width": 47.5,
                 "waist_width": 44.0,
@@ -1742,7 +2865,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8902000000104",
+              "barcode": "8902000000170",
               "measurements": {
                 "chest_width": 50.5,
                 "waist_width": 47.0,
@@ -1757,7 +2880,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8902000000105",
+              "barcode": "8902000000171",
               "measurements": {
                 "chest_width": 53.5,
                 "waist_width": 50.0,
@@ -1783,7 +2906,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8902000000106",
+              "barcode": "8902000000172",
               "measurements": {
                 "chest_width": 44.0,
                 "waist_width": 42.0,
@@ -1798,7 +2921,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8902000000107",
+              "barcode": "8902000000173",
               "measurements": {
                 "chest_width": 47.0,
                 "waist_width": 45.0,
@@ -1813,7 +2936,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8902000000108",
+              "barcode": "8902000000174",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 48.0,
@@ -1828,7 +2951,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8902000000109",
+              "barcode": "8902000000175",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 51.0,
@@ -1843,7 +2966,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8902000000110",
+              "barcode": "8902000000176",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 54.0,
@@ -1869,7 +2992,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8902000000111",
+              "barcode": "8902000000177",
               "measurements": {
                 "chest_width": 47.0,
                 "waist_width": 46.5,
@@ -1882,7 +3005,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8902000000112",
+              "barcode": "8902000000178",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 49.5,
@@ -1895,7 +3018,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8902000000113",
+              "barcode": "8902000000179",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 52.5,
@@ -1908,7 +3031,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8902000000114",
+              "barcode": "8902000000180",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 55.5,
@@ -1921,7 +3044,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8902000000115",
+              "barcode": "8902000000181",
               "measurements": {
                 "chest_width": 59.0,
                 "waist_width": 58.5,
@@ -1945,7 +3068,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8902000000116",
+              "barcode": "8902000000182",
               "measurements": {
                 "chest_width": 40.0,
                 "waist_width": 40.0,
@@ -1958,7 +3081,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8902000000117",
+              "barcode": "8902000000183",
               "measurements": {
                 "chest_width": 43.0,
                 "waist_width": 43.0,
@@ -1971,7 +3094,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8902000000118",
+              "barcode": "8902000000184",
               "measurements": {
                 "chest_width": 46.0,
                 "waist_width": 46.0,
@@ -1984,7 +3107,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8902000000119",
+              "barcode": "8902000000185",
               "measurements": {
                 "chest_width": 49.0,
                 "waist_width": 49.0,
@@ -1997,7 +3120,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8902000000120",
+              "barcode": "8902000000186",
               "measurements": {
                 "chest_width": 52.0,
                 "waist_width": 52.0,
@@ -2021,7 +3144,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8902000000121",
+              "barcode": "8902000000187",
               "measurements": {
                 "chest_width": 38.0,
                 "waist_width": 37.0,
@@ -2034,7 +3157,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8902000000122",
+              "barcode": "8902000000188",
               "measurements": {
                 "chest_width": 41.0,
                 "waist_width": 40.0,
@@ -2047,7 +3170,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8902000000123",
+              "barcode": "8902000000189",
               "measurements": {
                 "chest_width": 44.0,
                 "waist_width": 43.0,
@@ -2060,7 +3183,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8902000000124",
+              "barcode": "8902000000190",
               "measurements": {
                 "chest_width": 47.0,
                 "waist_width": 46.0,
@@ -2073,7 +3196,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8902000000125",
+              "barcode": "8902000000191",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 49.0,
@@ -2097,7 +3220,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8902000000126",
+              "barcode": "8902000000192",
               "measurements": {
                 "chest_width": 46.0,
                 "waist_width": 47.0,
@@ -2110,7 +3233,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8902000000127",
+              "barcode": "8902000000193",
               "measurements": {
                 "chest_width": 49.0,
                 "waist_width": 50.0,
@@ -2123,7 +3246,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8902000000128",
+              "barcode": "8902000000194",
               "measurements": {
                 "chest_width": 52.0,
                 "waist_width": 53.0,
@@ -2136,7 +3259,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8902000000129",
+              "barcode": "8902000000195",
               "measurements": {
                 "chest_width": 55.0,
                 "waist_width": 56.0,
@@ -2149,7 +3272,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8902000000130",
+              "barcode": "8902000000196",
               "measurements": {
                 "chest_width": 58.0,
                 "waist_width": 59.0,
@@ -2157,6 +3280,1093 @@
                 "shoulder_width": 45.0,
                 "body_length": 75.4,
                 "cuff_width": 20.2
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slim Fit Chinos",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Cotton chinos cut close through the thigh and tapered to the ankle.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8902000000197",
+              "measurements": {
+                "waistband_width": 36.2,
+                "seat_width": 42.2,
+                "thigh_width": 25.3,
+                "leg_opening_width": 13.6,
+                "front_rise": 21.4,
+                "knee_width": 20.1,
+                "inseam_length": 60.7,
+                "outseam_length": 82.1
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8902000000198",
+              "measurements": {
+                "waistband_width": 38.7,
+                "seat_width": 45.0,
+                "thigh_width": 26.9,
+                "leg_opening_width": 14.3,
+                "front_rise": 22.9,
+                "knee_width": 21.2,
+                "inseam_length": 65.1,
+                "outseam_length": 88.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8902000000199",
+              "measurements": {
+                "waistband_width": 41.2,
+                "seat_width": 47.8,
+                "thigh_width": 28.6,
+                "leg_opening_width": 15.0,
+                "front_rise": 24.4,
+                "knee_width": 22.3,
+                "inseam_length": 69.5,
+                "outseam_length": 93.9
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8902000000200",
+              "measurements": {
+                "waistband_width": 43.7,
+                "seat_width": 50.6,
+                "thigh_width": 30.2,
+                "leg_opening_width": 15.6,
+                "front_rise": 25.9,
+                "knee_width": 23.4,
+                "inseam_length": 73.8,
+                "outseam_length": 99.8
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8902000000201",
+              "measurements": {
+                "waistband_width": 46.2,
+                "seat_width": 53.4,
+                "thigh_width": 31.8,
+                "leg_opening_width": 16.3,
+                "front_rise": 27.4,
+                "knee_width": 24.5,
+                "inseam_length": 78.2,
+                "outseam_length": 105.7
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8902000000202",
+              "measurements": {
+                "waistband_width": 48.7,
+                "seat_width": 56.1,
+                "thigh_width": 33.4,
+                "leg_opening_width": 17.0,
+                "front_rise": 28.9,
+                "knee_width": 25.7,
+                "inseam_length": 82.6,
+                "outseam_length": 111.6
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Chinos",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Everyday chinos, straight through the leg.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8902000000203",
+              "measurements": {
+                "waistband_width": 36.2,
+                "seat_width": 43.7,
+                "thigh_width": 26.8,
+                "leg_opening_width": 16.6,
+                "front_rise": 22.4,
+                "knee_width": 22.1,
+                "inseam_length": 61.7,
+                "outseam_length": 84.1
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8902000000204",
+              "measurements": {
+                "waistband_width": 38.7,
+                "seat_width": 46.5,
+                "thigh_width": 28.4,
+                "leg_opening_width": 17.3,
+                "front_rise": 23.9,
+                "knee_width": 23.2,
+                "inseam_length": 66.1,
+                "outseam_length": 90.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8902000000205",
+              "measurements": {
+                "waistband_width": 41.2,
+                "seat_width": 49.3,
+                "thigh_width": 30.1,
+                "leg_opening_width": 18.0,
+                "front_rise": 25.4,
+                "knee_width": 24.3,
+                "inseam_length": 70.5,
+                "outseam_length": 95.9
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8902000000206",
+              "measurements": {
+                "waistband_width": 43.7,
+                "seat_width": 52.1,
+                "thigh_width": 31.7,
+                "leg_opening_width": 18.6,
+                "front_rise": 26.9,
+                "knee_width": 25.4,
+                "inseam_length": 74.8,
+                "outseam_length": 101.8
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8902000000207",
+              "measurements": {
+                "waistband_width": 46.2,
+                "seat_width": 54.9,
+                "thigh_width": 33.3,
+                "leg_opening_width": 19.3,
+                "front_rise": 28.4,
+                "knee_width": 26.5,
+                "inseam_length": 79.2,
+                "outseam_length": 107.7
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8902000000208",
+              "measurements": {
+                "waistband_width": 48.7,
+                "seat_width": 57.6,
+                "thigh_width": 34.9,
+                "leg_opening_width": 20.0,
+                "front_rise": 29.9,
+                "knee_width": 27.7,
+                "inseam_length": 83.6,
+                "outseam_length": 113.6
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slim Fit Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Stretch denim",
+          "description": "Denim with a little elastane, cut narrow through the knee.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8902000000209",
+              "measurements": {
+                "waistband_width": 36.2,
+                "seat_width": 42.2,
+                "thigh_width": 25.3,
+                "leg_opening_width": 13.6,
+                "front_rise": 21.4,
+                "knee_width": 20.1,
+                "inseam_length": 60.7,
+                "outseam_length": 82.1
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8902000000210",
+              "measurements": {
+                "waistband_width": 38.7,
+                "seat_width": 45.0,
+                "thigh_width": 26.9,
+                "leg_opening_width": 14.3,
+                "front_rise": 22.9,
+                "knee_width": 21.2,
+                "inseam_length": 65.1,
+                "outseam_length": 88.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8902000000211",
+              "measurements": {
+                "waistband_width": 41.2,
+                "seat_width": 47.8,
+                "thigh_width": 28.6,
+                "leg_opening_width": 15.0,
+                "front_rise": 24.4,
+                "knee_width": 22.3,
+                "inseam_length": 69.5,
+                "outseam_length": 93.9
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8902000000212",
+              "measurements": {
+                "waistband_width": 43.7,
+                "seat_width": 50.6,
+                "thigh_width": 30.2,
+                "leg_opening_width": 15.6,
+                "front_rise": 25.9,
+                "knee_width": 23.4,
+                "inseam_length": 73.8,
+                "outseam_length": 99.8
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8902000000213",
+              "measurements": {
+                "waistband_width": 46.2,
+                "seat_width": 53.4,
+                "thigh_width": 31.8,
+                "leg_opening_width": 16.3,
+                "front_rise": 27.4,
+                "knee_width": 24.5,
+                "inseam_length": 78.2,
+                "outseam_length": 105.7
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8902000000214",
+              "measurements": {
+                "waistband_width": 48.7,
+                "seat_width": 56.1,
+                "thigh_width": 33.4,
+                "leg_opening_width": 17.0,
+                "front_rise": 28.9,
+                "knee_width": 25.7,
+                "inseam_length": 82.6,
+                "outseam_length": 111.6
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relaxed Fit Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Rigid denim",
+          "description": "Rigid denim with a generous seat and a straight leg.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8902000000215",
+              "measurements": {
+                "waistband_width": 36.2,
+                "seat_width": 45.7,
+                "thigh_width": 28.8,
+                "leg_opening_width": 20.1,
+                "front_rise": 23.9,
+                "knee_width": 24.6,
+                "inseam_length": 61.7,
+                "outseam_length": 85.6
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8902000000216",
+              "measurements": {
+                "waistband_width": 38.7,
+                "seat_width": 48.5,
+                "thigh_width": 30.4,
+                "leg_opening_width": 20.8,
+                "front_rise": 25.4,
+                "knee_width": 25.7,
+                "inseam_length": 66.1,
+                "outseam_length": 91.5
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8902000000217",
+              "measurements": {
+                "waistband_width": 41.2,
+                "seat_width": 51.3,
+                "thigh_width": 32.1,
+                "leg_opening_width": 21.5,
+                "front_rise": 26.9,
+                "knee_width": 26.8,
+                "inseam_length": 70.5,
+                "outseam_length": 97.4
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8902000000218",
+              "measurements": {
+                "waistband_width": 43.7,
+                "seat_width": 54.1,
+                "thigh_width": 33.7,
+                "leg_opening_width": 22.1,
+                "front_rise": 28.4,
+                "knee_width": 27.9,
+                "inseam_length": 74.8,
+                "outseam_length": 103.3
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8902000000219",
+              "measurements": {
+                "waistband_width": 46.2,
+                "seat_width": 56.9,
+                "thigh_width": 35.3,
+                "leg_opening_width": 22.8,
+                "front_rise": 29.9,
+                "knee_width": 29.0,
+                "inseam_length": 79.2,
+                "outseam_length": 109.2
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8902000000220",
+              "measurements": {
+                "waistband_width": 48.7,
+                "seat_width": 59.6,
+                "thigh_width": 36.9,
+                "leg_opening_width": 23.5,
+                "front_rise": 31.4,
+                "knee_width": 30.2,
+                "inseam_length": 83.6,
+                "outseam_length": 115.1
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Shorts",
+          "garment_class": "woven_bottoms",
+          "garment_type": "shorts",
+          "body_type": "male",
+          "sleeve_style": "short",
+          "fabric": "Cotton twill",
+          "description": "Mid-thigh cotton shorts.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8902000000221",
+              "measurements": {
+                "waistband_width": 36.2,
+                "seat_width": 43.7,
+                "thigh_width": 26.8,
+                "leg_opening_width": 16.6,
+                "front_rise": 22.4,
+                "outseam_length": 44.4
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8902000000222",
+              "measurements": {
+                "waistband_width": 38.7,
+                "seat_width": 46.5,
+                "thigh_width": 28.4,
+                "leg_opening_width": 17.3,
+                "front_rise": 23.9,
+                "outseam_length": 45.9
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8902000000223",
+              "measurements": {
+                "waistband_width": 41.2,
+                "seat_width": 49.3,
+                "thigh_width": 30.1,
+                "leg_opening_width": 18.0,
+                "front_rise": 25.4,
+                "outseam_length": 47.4
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8902000000224",
+              "measurements": {
+                "waistband_width": 43.7,
+                "seat_width": 52.1,
+                "thigh_width": 31.7,
+                "leg_opening_width": 18.6,
+                "front_rise": 26.9,
+                "outseam_length": 48.9
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8902000000225",
+              "measurements": {
+                "waistband_width": 46.2,
+                "seat_width": 54.9,
+                "thigh_width": 33.3,
+                "leg_opening_width": 19.3,
+                "front_rise": 28.4,
+                "outseam_length": 50.4
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8902000000226",
+              "measurements": {
+                "waistband_width": 48.7,
+                "seat_width": 57.6,
+                "thigh_width": 34.9,
+                "leg_opening_width": 20.0,
+                "front_rise": 29.9,
+                "outseam_length": 51.9
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Joggers",
+          "garment_class": "knit_bottoms",
+          "garment_type": "joggers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton jersey",
+          "description": "Jersey joggers with an elasticated waist and a cuffed ankle.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8902000000227",
+              "measurements": {
+                "waistband_width": 34.7,
+                "seat_width": 42.2,
+                "thigh_width": 25.8,
+                "leg_opening_width": 14.1,
+                "front_rise": 23.4,
+                "knee_width": 21.1,
+                "inseam_length": 60.7,
+                "outseam_length": 84.1
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8902000000228",
+              "measurements": {
+                "waistband_width": 37.2,
+                "seat_width": 45.0,
+                "thigh_width": 27.4,
+                "leg_opening_width": 14.8,
+                "front_rise": 24.9,
+                "knee_width": 22.2,
+                "inseam_length": 65.1,
+                "outseam_length": 90.0
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8902000000229",
+              "measurements": {
+                "waistband_width": 39.7,
+                "seat_width": 47.8,
+                "thigh_width": 29.1,
+                "leg_opening_width": 15.5,
+                "front_rise": 26.4,
+                "knee_width": 23.3,
+                "inseam_length": 69.5,
+                "outseam_length": 95.9
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8902000000230",
+              "measurements": {
+                "waistband_width": 42.2,
+                "seat_width": 50.6,
+                "thigh_width": 30.7,
+                "leg_opening_width": 16.1,
+                "front_rise": 27.9,
+                "knee_width": 24.4,
+                "inseam_length": 73.8,
+                "outseam_length": 101.8
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8902000000231",
+              "measurements": {
+                "waistband_width": 44.7,
+                "seat_width": 53.4,
+                "thigh_width": 32.3,
+                "leg_opening_width": 16.8,
+                "front_rise": 29.4,
+                "knee_width": 25.5,
+                "inseam_length": 78.2,
+                "outseam_length": 107.7
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8902000000232",
+              "measurements": {
+                "waistband_width": 47.2,
+                "seat_width": 56.1,
+                "thigh_width": 33.9,
+                "leg_opening_width": 17.5,
+                "front_rise": 30.9,
+                "knee_width": 26.7,
+                "inseam_length": 82.6,
+                "outseam_length": 113.6
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fitted Tapered Trousers",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Tapered trousers shaped over the seat and narrowed to the ankle.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8902000000233",
+              "measurements": {
+                "waistband_width": 30.2,
+                "seat_width": 42.7,
+                "thigh_width": 26.0,
+                "leg_opening_width": 13.5,
+                "front_rise": 19.7,
+                "knee_width": 20.3,
+                "inseam_length": 55.1,
+                "outseam_length": 74.8
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8902000000234",
+              "measurements": {
+                "waistband_width": 32.7,
+                "seat_width": 46.1,
+                "thigh_width": 28.0,
+                "leg_opening_width": 14.3,
+                "front_rise": 21.4,
+                "knee_width": 21.6,
+                "inseam_length": 59.9,
+                "outseam_length": 81.3
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8902000000235",
+              "measurements": {
+                "waistband_width": 35.2,
+                "seat_width": 49.5,
+                "thigh_width": 30.1,
+                "leg_opening_width": 15.1,
+                "front_rise": 23.1,
+                "knee_width": 23.0,
+                "inseam_length": 64.7,
+                "outseam_length": 87.8
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8902000000236",
+              "measurements": {
+                "waistband_width": 37.7,
+                "seat_width": 52.9,
+                "thigh_width": 32.1,
+                "leg_opening_width": 15.9,
+                "front_rise": 24.8,
+                "knee_width": 24.3,
+                "inseam_length": 69.5,
+                "outseam_length": 94.3
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8902000000237",
+              "measurements": {
+                "waistband_width": 40.2,
+                "seat_width": 56.4,
+                "thigh_width": 34.1,
+                "leg_opening_width": 16.7,
+                "front_rise": 26.5,
+                "knee_width": 25.7,
+                "inseam_length": 74.3,
+                "outseam_length": 100.8
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8902000000238",
+              "measurements": {
+                "waistband_width": 42.7,
+                "seat_width": 59.8,
+                "thigh_width": 36.1,
+                "leg_opening_width": 17.5,
+                "front_rise": 28.2,
+                "knee_width": 27.0,
+                "inseam_length": 79.2,
+                "outseam_length": 107.3
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relaxed Fit Wide-Leg Trousers",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Wide-leg trousers cut full from the hip.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8902000000239",
+              "measurements": {
+                "waistband_width": 30.2,
+                "seat_width": 46.2,
+                "thigh_width": 29.5,
+                "leg_opening_width": 20.0,
+                "front_rise": 22.2,
+                "knee_width": 24.8,
+                "inseam_length": 56.1,
+                "outseam_length": 78.3
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8902000000240",
+              "measurements": {
+                "waistband_width": 32.7,
+                "seat_width": 49.6,
+                "thigh_width": 31.5,
+                "leg_opening_width": 20.8,
+                "front_rise": 23.9,
+                "knee_width": 26.1,
+                "inseam_length": 60.9,
+                "outseam_length": 84.8
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8902000000241",
+              "measurements": {
+                "waistband_width": 35.2,
+                "seat_width": 53.0,
+                "thigh_width": 33.6,
+                "leg_opening_width": 21.6,
+                "front_rise": 25.6,
+                "knee_width": 27.5,
+                "inseam_length": 65.7,
+                "outseam_length": 91.3
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8902000000242",
+              "measurements": {
+                "waistband_width": 37.7,
+                "seat_width": 56.4,
+                "thigh_width": 35.6,
+                "leg_opening_width": 22.4,
+                "front_rise": 27.3,
+                "knee_width": 28.8,
+                "inseam_length": 70.5,
+                "outseam_length": 97.8
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8902000000243",
+              "measurements": {
+                "waistband_width": 40.2,
+                "seat_width": 59.9,
+                "thigh_width": 37.6,
+                "leg_opening_width": 23.2,
+                "front_rise": 29.0,
+                "knee_width": 30.2,
+                "inseam_length": 75.3,
+                "outseam_length": 104.3
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8902000000244",
+              "measurements": {
+                "waistband_width": 42.7,
+                "seat_width": 63.3,
+                "thigh_width": 39.6,
+                "leg_opening_width": 24.0,
+                "front_rise": 30.7,
+                "knee_width": 31.5,
+                "inseam_length": 80.2,
+                "outseam_length": 110.8
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fitted Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Stretch denim",
+          "description": "High-rise stretch denim, close through the thigh.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8902000000245",
+              "measurements": {
+                "waistband_width": 30.2,
+                "seat_width": 42.7,
+                "thigh_width": 26.0,
+                "leg_opening_width": 13.5,
+                "front_rise": 19.7,
+                "knee_width": 20.3,
+                "inseam_length": 55.1,
+                "outseam_length": 74.8
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8902000000246",
+              "measurements": {
+                "waistband_width": 32.7,
+                "seat_width": 46.1,
+                "thigh_width": 28.0,
+                "leg_opening_width": 14.3,
+                "front_rise": 21.4,
+                "knee_width": 21.6,
+                "inseam_length": 59.9,
+                "outseam_length": 81.3
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8902000000247",
+              "measurements": {
+                "waistband_width": 35.2,
+                "seat_width": 49.5,
+                "thigh_width": 30.1,
+                "leg_opening_width": 15.1,
+                "front_rise": 23.1,
+                "knee_width": 23.0,
+                "inseam_length": 64.7,
+                "outseam_length": 87.8
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8902000000248",
+              "measurements": {
+                "waistband_width": 37.7,
+                "seat_width": 52.9,
+                "thigh_width": 32.1,
+                "leg_opening_width": 15.9,
+                "front_rise": 24.8,
+                "knee_width": 24.3,
+                "inseam_length": 69.5,
+                "outseam_length": 94.3
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8902000000249",
+              "measurements": {
+                "waistband_width": 40.2,
+                "seat_width": 56.4,
+                "thigh_width": 34.1,
+                "leg_opening_width": 16.7,
+                "front_rise": 26.5,
+                "knee_width": 25.7,
+                "inseam_length": 74.3,
+                "outseam_length": 100.8
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8902000000250",
+              "measurements": {
+                "waistband_width": 42.7,
+                "seat_width": 59.8,
+                "thigh_width": 36.1,
+                "leg_opening_width": 17.5,
+                "front_rise": 28.2,
+                "knee_width": 27.0,
+                "inseam_length": 79.2,
+                "outseam_length": 107.3
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Shorts",
+          "garment_class": "woven_bottoms",
+          "garment_type": "shorts",
+          "body_type": "female",
+          "sleeve_style": "short",
+          "fabric": "Cotton twill",
+          "description": "Mid-thigh cotton shorts.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8902000000251",
+              "measurements": {
+                "waistband_width": 30.2,
+                "seat_width": 44.2,
+                "thigh_width": 27.5,
+                "leg_opening_width": 16.5,
+                "front_rise": 20.7,
+                "outseam_length": 42.7
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8902000000252",
+              "measurements": {
+                "waistband_width": 32.7,
+                "seat_width": 47.6,
+                "thigh_width": 29.5,
+                "leg_opening_width": 17.3,
+                "front_rise": 22.4,
+                "outseam_length": 44.4
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8902000000253",
+              "measurements": {
+                "waistband_width": 35.2,
+                "seat_width": 51.0,
+                "thigh_width": 31.6,
+                "leg_opening_width": 18.1,
+                "front_rise": 24.1,
+                "outseam_length": 46.1
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8902000000254",
+              "measurements": {
+                "waistband_width": 37.7,
+                "seat_width": 54.4,
+                "thigh_width": 33.6,
+                "leg_opening_width": 18.9,
+                "front_rise": 25.8,
+                "outseam_length": 47.8
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8902000000255",
+              "measurements": {
+                "waistband_width": 40.2,
+                "seat_width": 57.9,
+                "thigh_width": 35.6,
+                "leg_opening_width": 19.7,
+                "front_rise": 27.5,
+                "outseam_length": 49.5
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8902000000256",
+              "measurements": {
+                "waistband_width": 42.7,
+                "seat_width": 61.3,
+                "thigh_width": 37.6,
+                "leg_opening_width": 20.5,
+                "front_rise": 29.2,
+                "outseam_length": 51.2
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Joggers",
+          "garment_class": "knit_bottoms",
+          "garment_type": "joggers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton jersey",
+          "description": "Jersey joggers with an elasticated waist and a cuffed ankle.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8902000000257",
+              "measurements": {
+                "waistband_width": 28.7,
+                "seat_width": 42.7,
+                "thigh_width": 26.5,
+                "leg_opening_width": 14.0,
+                "front_rise": 21.7,
+                "knee_width": 21.3,
+                "inseam_length": 55.1,
+                "outseam_length": 76.8
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8902000000258",
+              "measurements": {
+                "waistband_width": 31.2,
+                "seat_width": 46.1,
+                "thigh_width": 28.5,
+                "leg_opening_width": 14.8,
+                "front_rise": 23.4,
+                "knee_width": 22.6,
+                "inseam_length": 59.9,
+                "outseam_length": 83.3
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8902000000259",
+              "measurements": {
+                "waistband_width": 33.7,
+                "seat_width": 49.5,
+                "thigh_width": 30.6,
+                "leg_opening_width": 15.6,
+                "front_rise": 25.1,
+                "knee_width": 24.0,
+                "inseam_length": 64.7,
+                "outseam_length": 89.8
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8902000000260",
+              "measurements": {
+                "waistband_width": 36.2,
+                "seat_width": 52.9,
+                "thigh_width": 32.6,
+                "leg_opening_width": 16.4,
+                "front_rise": 26.8,
+                "knee_width": 25.3,
+                "inseam_length": 69.5,
+                "outseam_length": 96.3
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8902000000261",
+              "measurements": {
+                "waistband_width": 38.7,
+                "seat_width": 56.4,
+                "thigh_width": 34.6,
+                "leg_opening_width": 17.2,
+                "front_rise": 28.5,
+                "knee_width": 26.7,
+                "inseam_length": 74.3,
+                "outseam_length": 102.8
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8902000000262",
+              "measurements": {
+                "waistband_width": 41.2,
+                "seat_width": 59.8,
+                "thigh_width": 36.6,
+                "leg_opening_width": 18.0,
+                "front_rise": 30.2,
+                "knee_width": 28.0,
+                "inseam_length": 79.2,
+                "outseam_length": 109.3
               }
             }
           ]
@@ -2180,7 +4390,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000131",
+              "barcode": "8903000000263",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 49.0,
@@ -2195,7 +4405,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000132",
+              "barcode": "8903000000264",
               "measurements": {
                 "chest_width": 57.0,
                 "waist_width": 53.0,
@@ -2210,7 +4420,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000133",
+              "barcode": "8903000000265",
               "measurements": {
                 "chest_width": 61.0,
                 "waist_width": 57.0,
@@ -2225,7 +4435,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000134",
+              "barcode": "8903000000266",
               "measurements": {
                 "chest_width": 65.0,
                 "waist_width": 61.0,
@@ -2240,7 +4450,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000135",
+              "barcode": "8903000000267",
               "measurements": {
                 "chest_width": 69.0,
                 "waist_width": 65.0,
@@ -2266,7 +4476,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000136",
+              "barcode": "8903000000268",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 54.0,
@@ -2281,7 +4491,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000137",
+              "barcode": "8903000000269",
               "measurements": {
                 "chest_width": 60.0,
                 "waist_width": 58.0,
@@ -2296,7 +4506,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000138",
+              "barcode": "8903000000270",
               "measurements": {
                 "chest_width": 64.0,
                 "waist_width": 62.0,
@@ -2311,7 +4521,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000139",
+              "barcode": "8903000000271",
               "measurements": {
                 "chest_width": 68.0,
                 "waist_width": 66.0,
@@ -2326,7 +4536,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000140",
+              "barcode": "8903000000272",
               "measurements": {
                 "chest_width": 72.0,
                 "waist_width": 70.0,
@@ -2352,7 +4562,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000141",
+              "barcode": "8903000000273",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 54.0,
@@ -2367,7 +4577,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000142",
+              "barcode": "8903000000274",
               "measurements": {
                 "chest_width": 60.0,
                 "waist_width": 58.0,
@@ -2382,7 +4592,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000143",
+              "barcode": "8903000000275",
               "measurements": {
                 "chest_width": 64.0,
                 "waist_width": 62.0,
@@ -2397,7 +4607,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000144",
+              "barcode": "8903000000276",
               "measurements": {
                 "chest_width": 68.0,
                 "waist_width": 66.0,
@@ -2412,7 +4622,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000145",
+              "barcode": "8903000000277",
               "measurements": {
                 "chest_width": 72.0,
                 "waist_width": 70.0,
@@ -2438,7 +4648,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000146",
+              "barcode": "8903000000278",
               "measurements": {
                 "chest_width": 59.5,
                 "waist_width": 59.0,
@@ -2451,7 +4661,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000147",
+              "barcode": "8903000000279",
               "measurements": {
                 "chest_width": 63.5,
                 "waist_width": 63.0,
@@ -2464,7 +4674,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000148",
+              "barcode": "8903000000280",
               "measurements": {
                 "chest_width": 67.5,
                 "waist_width": 67.0,
@@ -2477,7 +4687,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000149",
+              "barcode": "8903000000281",
               "measurements": {
                 "chest_width": 71.5,
                 "waist_width": 71.0,
@@ -2490,7 +4700,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000150",
+              "barcode": "8903000000282",
               "measurements": {
                 "chest_width": 75.5,
                 "waist_width": 75.0,
@@ -2514,7 +4724,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000151",
+              "barcode": "8903000000283",
               "measurements": {
                 "chest_width": 51.0,
                 "waist_width": 51.0,
@@ -2527,7 +4737,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000152",
+              "barcode": "8903000000284",
               "measurements": {
                 "chest_width": 55.0,
                 "waist_width": 55.0,
@@ -2540,7 +4750,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000153",
+              "barcode": "8903000000285",
               "measurements": {
                 "chest_width": 59.0,
                 "waist_width": 59.0,
@@ -2553,7 +4763,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000154",
+              "barcode": "8903000000286",
               "measurements": {
                 "chest_width": 63.0,
                 "waist_width": 63.0,
@@ -2566,7 +4776,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000155",
+              "barcode": "8903000000287",
               "measurements": {
                 "chest_width": 67.0,
                 "waist_width": 67.0,
@@ -2590,7 +4800,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000156",
+              "barcode": "8903000000288",
               "measurements": {
                 "chest_width": 48.5,
                 "waist_width": 47.5,
@@ -2603,7 +4813,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000157",
+              "barcode": "8903000000289",
               "measurements": {
                 "chest_width": 52.5,
                 "waist_width": 51.5,
@@ -2616,7 +4826,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000158",
+              "barcode": "8903000000290",
               "measurements": {
                 "chest_width": 56.5,
                 "waist_width": 55.5,
@@ -2629,7 +4839,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000159",
+              "barcode": "8903000000291",
               "measurements": {
                 "chest_width": 60.5,
                 "waist_width": 59.5,
@@ -2642,7 +4852,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000160",
+              "barcode": "8903000000292",
               "measurements": {
                 "chest_width": 64.5,
                 "waist_width": 63.5,
@@ -2666,7 +4876,7 @@
             {
               "label": "S",
               "sort_order": 1,
-              "barcode": "8903000000161",
+              "barcode": "8903000000293",
               "measurements": {
                 "chest_width": 58.0,
                 "waist_width": 59.0,
@@ -2679,7 +4889,7 @@
             {
               "label": "M",
               "sort_order": 2,
-              "barcode": "8903000000162",
+              "barcode": "8903000000294",
               "measurements": {
                 "chest_width": 62.0,
                 "waist_width": 63.0,
@@ -2692,7 +4902,7 @@
             {
               "label": "L",
               "sort_order": 3,
-              "barcode": "8903000000163",
+              "barcode": "8903000000295",
               "measurements": {
                 "chest_width": 66.0,
                 "waist_width": 67.0,
@@ -2705,7 +4915,7 @@
             {
               "label": "XL",
               "sort_order": 4,
-              "barcode": "8903000000164",
+              "barcode": "8903000000296",
               "measurements": {
                 "chest_width": 70.0,
                 "waist_width": 71.0,
@@ -2718,7 +4928,7 @@
             {
               "label": "XXL",
               "sort_order": 5,
-              "barcode": "8903000000165",
+              "barcode": "8903000000297",
               "measurements": {
                 "chest_width": 74.0,
                 "waist_width": 75.0,
@@ -2742,7 +4952,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8903000000166",
+              "barcode": "8903000000298",
               "measurements": {
                 "chest_width": 47.5,
                 "waist_width": 44.0,
@@ -2757,7 +4967,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8903000000167",
+              "barcode": "8903000000299",
               "measurements": {
                 "chest_width": 50.5,
                 "waist_width": 47.0,
@@ -2772,7 +4982,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8903000000168",
+              "barcode": "8903000000300",
               "measurements": {
                 "chest_width": 53.5,
                 "waist_width": 50.0,
@@ -2787,7 +4997,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8903000000169",
+              "barcode": "8903000000301",
               "measurements": {
                 "chest_width": 56.5,
                 "waist_width": 53.0,
@@ -2802,7 +5012,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8903000000170",
+              "barcode": "8903000000302",
               "measurements": {
                 "chest_width": 59.5,
                 "waist_width": 56.0,
@@ -2828,7 +5038,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8903000000171",
+              "barcode": "8903000000303",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 48.0,
@@ -2843,7 +5053,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8903000000172",
+              "barcode": "8903000000304",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 51.0,
@@ -2858,7 +5068,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8903000000173",
+              "barcode": "8903000000305",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 54.0,
@@ -2873,7 +5083,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8903000000174",
+              "barcode": "8903000000306",
               "measurements": {
                 "chest_width": 59.0,
                 "waist_width": 57.0,
@@ -2888,7 +5098,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8903000000175",
+              "barcode": "8903000000307",
               "measurements": {
                 "chest_width": 62.0,
                 "waist_width": 60.0,
@@ -2914,7 +5124,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8903000000176",
+              "barcode": "8903000000308",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 52.5,
@@ -2927,7 +5137,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8903000000177",
+              "barcode": "8903000000309",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 55.5,
@@ -2940,7 +5150,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8903000000178",
+              "barcode": "8903000000310",
               "measurements": {
                 "chest_width": 59.0,
                 "waist_width": 58.5,
@@ -2953,7 +5163,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8903000000179",
+              "barcode": "8903000000311",
               "measurements": {
                 "chest_width": 62.0,
                 "waist_width": 61.5,
@@ -2966,7 +5176,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8903000000180",
+              "barcode": "8903000000312",
               "measurements": {
                 "chest_width": 65.0,
                 "waist_width": 64.5,
@@ -2990,7 +5200,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8903000000181",
+              "barcode": "8903000000313",
               "measurements": {
                 "chest_width": 46.0,
                 "waist_width": 46.0,
@@ -3003,7 +5213,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8903000000182",
+              "barcode": "8903000000314",
               "measurements": {
                 "chest_width": 49.0,
                 "waist_width": 49.0,
@@ -3016,7 +5226,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8903000000183",
+              "barcode": "8903000000315",
               "measurements": {
                 "chest_width": 52.0,
                 "waist_width": 52.0,
@@ -3029,7 +5239,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8903000000184",
+              "barcode": "8903000000316",
               "measurements": {
                 "chest_width": 55.0,
                 "waist_width": 55.0,
@@ -3042,7 +5252,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8903000000185",
+              "barcode": "8903000000317",
               "measurements": {
                 "chest_width": 58.0,
                 "waist_width": 58.0,
@@ -3066,7 +5276,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8903000000186",
+              "barcode": "8903000000318",
               "measurements": {
                 "chest_width": 44.0,
                 "waist_width": 43.0,
@@ -3079,7 +5289,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8903000000187",
+              "barcode": "8903000000319",
               "measurements": {
                 "chest_width": 47.0,
                 "waist_width": 46.0,
@@ -3092,7 +5302,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8903000000188",
+              "barcode": "8903000000320",
               "measurements": {
                 "chest_width": 50.0,
                 "waist_width": 49.0,
@@ -3105,7 +5315,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8903000000189",
+              "barcode": "8903000000321",
               "measurements": {
                 "chest_width": 53.0,
                 "waist_width": 52.0,
@@ -3118,7 +5328,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8903000000190",
+              "barcode": "8903000000322",
               "measurements": {
                 "chest_width": 56.0,
                 "waist_width": 55.0,
@@ -3142,7 +5352,7 @@
             {
               "label": "XS",
               "sort_order": 1,
-              "barcode": "8903000000191",
+              "barcode": "8903000000323",
               "measurements": {
                 "chest_width": 52.0,
                 "waist_width": 53.0,
@@ -3155,7 +5365,7 @@
             {
               "label": "S",
               "sort_order": 2,
-              "barcode": "8903000000192",
+              "barcode": "8903000000324",
               "measurements": {
                 "chest_width": 55.0,
                 "waist_width": 56.0,
@@ -3168,7 +5378,7 @@
             {
               "label": "M",
               "sort_order": 3,
-              "barcode": "8903000000193",
+              "barcode": "8903000000325",
               "measurements": {
                 "chest_width": 58.0,
                 "waist_width": 59.0,
@@ -3181,7 +5391,7 @@
             {
               "label": "L",
               "sort_order": 4,
-              "barcode": "8903000000194",
+              "barcode": "8903000000326",
               "measurements": {
                 "chest_width": 61.0,
                 "waist_width": 62.0,
@@ -3194,7 +5404,7 @@
             {
               "label": "XL",
               "sort_order": 5,
-              "barcode": "8903000000195",
+              "barcode": "8903000000327",
               "measurements": {
                 "chest_width": 64.0,
                 "waist_width": 65.0,
@@ -3202,6 +5412,1093 @@
                 "shoulder_width": 50.2,
                 "body_length": 82.2,
                 "cuff_width": 22.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slim Fit Chinos",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Cotton chinos cut close through the thigh and tapered to the ankle.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8903000000328",
+              "measurements": {
+                "waistband_width": 39.8,
+                "seat_width": 46.2,
+                "thigh_width": 27.7,
+                "leg_opening_width": 14.6,
+                "front_rise": 23.5,
+                "knee_width": 21.7,
+                "inseam_length": 67.0,
+                "outseam_length": 90.6
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8903000000329",
+              "measurements": {
+                "waistband_width": 42.3,
+                "seat_width": 49.0,
+                "thigh_width": 29.3,
+                "leg_opening_width": 15.3,
+                "front_rise": 25.1,
+                "knee_width": 22.8,
+                "inseam_length": 71.4,
+                "outseam_length": 96.4
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8903000000330",
+              "measurements": {
+                "waistband_width": 44.8,
+                "seat_width": 51.8,
+                "thigh_width": 30.9,
+                "leg_opening_width": 15.9,
+                "front_rise": 26.6,
+                "knee_width": 23.9,
+                "inseam_length": 75.8,
+                "outseam_length": 102.3
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8903000000331",
+              "measurements": {
+                "waistband_width": 47.3,
+                "seat_width": 54.6,
+                "thigh_width": 32.5,
+                "leg_opening_width": 16.6,
+                "front_rise": 28.1,
+                "knee_width": 25.0,
+                "inseam_length": 80.2,
+                "outseam_length": 108.2
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8903000000332",
+              "measurements": {
+                "waistband_width": 49.8,
+                "seat_width": 57.4,
+                "thigh_width": 34.1,
+                "leg_opening_width": 17.3,
+                "front_rise": 29.6,
+                "knee_width": 26.1,
+                "inseam_length": 84.5,
+                "outseam_length": 114.1
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8903000000333",
+              "measurements": {
+                "waistband_width": 52.3,
+                "seat_width": 60.1,
+                "thigh_width": 35.8,
+                "leg_opening_width": 18.0,
+                "front_rise": 31.1,
+                "knee_width": 27.3,
+                "inseam_length": 88.9,
+                "outseam_length": 120.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Chinos",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Everyday chinos, straight through the leg.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8903000000334",
+              "measurements": {
+                "waistband_width": 39.8,
+                "seat_width": 47.7,
+                "thigh_width": 29.2,
+                "leg_opening_width": 17.6,
+                "front_rise": 24.5,
+                "knee_width": 23.7,
+                "inseam_length": 68.0,
+                "outseam_length": 92.6
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8903000000335",
+              "measurements": {
+                "waistband_width": 42.3,
+                "seat_width": 50.5,
+                "thigh_width": 30.8,
+                "leg_opening_width": 18.3,
+                "front_rise": 26.1,
+                "knee_width": 24.8,
+                "inseam_length": 72.4,
+                "outseam_length": 98.4
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8903000000336",
+              "measurements": {
+                "waistband_width": 44.8,
+                "seat_width": 53.3,
+                "thigh_width": 32.4,
+                "leg_opening_width": 18.9,
+                "front_rise": 27.6,
+                "knee_width": 25.9,
+                "inseam_length": 76.8,
+                "outseam_length": 104.3
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8903000000337",
+              "measurements": {
+                "waistband_width": 47.3,
+                "seat_width": 56.1,
+                "thigh_width": 34.0,
+                "leg_opening_width": 19.6,
+                "front_rise": 29.1,
+                "knee_width": 27.0,
+                "inseam_length": 81.2,
+                "outseam_length": 110.2
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8903000000338",
+              "measurements": {
+                "waistband_width": 49.8,
+                "seat_width": 58.9,
+                "thigh_width": 35.6,
+                "leg_opening_width": 20.3,
+                "front_rise": 30.6,
+                "knee_width": 28.1,
+                "inseam_length": 85.5,
+                "outseam_length": 116.1
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8903000000339",
+              "measurements": {
+                "waistband_width": 52.3,
+                "seat_width": 61.6,
+                "thigh_width": 37.3,
+                "leg_opening_width": 21.0,
+                "front_rise": 32.1,
+                "knee_width": 29.3,
+                "inseam_length": 89.9,
+                "outseam_length": 122.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slim Fit Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Stretch denim",
+          "description": "Denim with a little elastane, cut narrow through the knee.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8903000000340",
+              "measurements": {
+                "waistband_width": 39.8,
+                "seat_width": 46.2,
+                "thigh_width": 27.7,
+                "leg_opening_width": 14.6,
+                "front_rise": 23.5,
+                "knee_width": 21.7,
+                "inseam_length": 67.0,
+                "outseam_length": 90.6
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8903000000341",
+              "measurements": {
+                "waistband_width": 42.3,
+                "seat_width": 49.0,
+                "thigh_width": 29.3,
+                "leg_opening_width": 15.3,
+                "front_rise": 25.1,
+                "knee_width": 22.8,
+                "inseam_length": 71.4,
+                "outseam_length": 96.4
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8903000000342",
+              "measurements": {
+                "waistband_width": 44.8,
+                "seat_width": 51.8,
+                "thigh_width": 30.9,
+                "leg_opening_width": 15.9,
+                "front_rise": 26.6,
+                "knee_width": 23.9,
+                "inseam_length": 75.8,
+                "outseam_length": 102.3
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8903000000343",
+              "measurements": {
+                "waistband_width": 47.3,
+                "seat_width": 54.6,
+                "thigh_width": 32.5,
+                "leg_opening_width": 16.6,
+                "front_rise": 28.1,
+                "knee_width": 25.0,
+                "inseam_length": 80.2,
+                "outseam_length": 108.2
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8903000000344",
+              "measurements": {
+                "waistband_width": 49.8,
+                "seat_width": 57.4,
+                "thigh_width": 34.1,
+                "leg_opening_width": 17.3,
+                "front_rise": 29.6,
+                "knee_width": 26.1,
+                "inseam_length": 84.5,
+                "outseam_length": 114.1
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8903000000345",
+              "measurements": {
+                "waistband_width": 52.3,
+                "seat_width": 60.1,
+                "thigh_width": 35.8,
+                "leg_opening_width": 18.0,
+                "front_rise": 31.1,
+                "knee_width": 27.3,
+                "inseam_length": 88.9,
+                "outseam_length": 120.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relaxed Fit Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Rigid denim",
+          "description": "Rigid denim with a generous seat and a straight leg.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8903000000346",
+              "measurements": {
+                "waistband_width": 39.8,
+                "seat_width": 49.7,
+                "thigh_width": 31.2,
+                "leg_opening_width": 21.1,
+                "front_rise": 26.0,
+                "knee_width": 26.2,
+                "inseam_length": 68.0,
+                "outseam_length": 94.1
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8903000000347",
+              "measurements": {
+                "waistband_width": 42.3,
+                "seat_width": 52.5,
+                "thigh_width": 32.8,
+                "leg_opening_width": 21.8,
+                "front_rise": 27.6,
+                "knee_width": 27.3,
+                "inseam_length": 72.4,
+                "outseam_length": 99.9
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8903000000348",
+              "measurements": {
+                "waistband_width": 44.8,
+                "seat_width": 55.3,
+                "thigh_width": 34.4,
+                "leg_opening_width": 22.4,
+                "front_rise": 29.1,
+                "knee_width": 28.4,
+                "inseam_length": 76.8,
+                "outseam_length": 105.8
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8903000000349",
+              "measurements": {
+                "waistband_width": 47.3,
+                "seat_width": 58.1,
+                "thigh_width": 36.0,
+                "leg_opening_width": 23.1,
+                "front_rise": 30.6,
+                "knee_width": 29.5,
+                "inseam_length": 81.2,
+                "outseam_length": 111.7
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8903000000350",
+              "measurements": {
+                "waistband_width": 49.8,
+                "seat_width": 60.9,
+                "thigh_width": 37.6,
+                "leg_opening_width": 23.8,
+                "front_rise": 32.1,
+                "knee_width": 30.6,
+                "inseam_length": 85.5,
+                "outseam_length": 117.6
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8903000000351",
+              "measurements": {
+                "waistband_width": 52.3,
+                "seat_width": 63.6,
+                "thigh_width": 39.3,
+                "leg_opening_width": 24.5,
+                "front_rise": 33.6,
+                "knee_width": 31.8,
+                "inseam_length": 89.9,
+                "outseam_length": 123.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Shorts",
+          "garment_class": "woven_bottoms",
+          "garment_type": "shorts",
+          "body_type": "male",
+          "sleeve_style": "short",
+          "fabric": "Cotton twill",
+          "description": "Mid-thigh cotton shorts.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8903000000352",
+              "measurements": {
+                "waistband_width": 39.8,
+                "seat_width": 47.7,
+                "thigh_width": 29.2,
+                "leg_opening_width": 17.6,
+                "front_rise": 24.5,
+                "outseam_length": 46.5
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8903000000353",
+              "measurements": {
+                "waistband_width": 42.3,
+                "seat_width": 50.5,
+                "thigh_width": 30.8,
+                "leg_opening_width": 18.3,
+                "front_rise": 26.1,
+                "outseam_length": 48.1
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8903000000354",
+              "measurements": {
+                "waistband_width": 44.8,
+                "seat_width": 53.3,
+                "thigh_width": 32.4,
+                "leg_opening_width": 18.9,
+                "front_rise": 27.6,
+                "outseam_length": 49.6
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8903000000355",
+              "measurements": {
+                "waistband_width": 47.3,
+                "seat_width": 56.1,
+                "thigh_width": 34.0,
+                "leg_opening_width": 19.6,
+                "front_rise": 29.1,
+                "outseam_length": 51.1
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8903000000356",
+              "measurements": {
+                "waistband_width": 49.8,
+                "seat_width": 58.9,
+                "thigh_width": 35.6,
+                "leg_opening_width": 20.3,
+                "front_rise": 30.6,
+                "outseam_length": 52.6
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8903000000357",
+              "measurements": {
+                "waistband_width": 52.3,
+                "seat_width": 61.6,
+                "thigh_width": 37.3,
+                "leg_opening_width": 21.0,
+                "front_rise": 32.1,
+                "outseam_length": 54.1
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Joggers",
+          "garment_class": "knit_bottoms",
+          "garment_type": "joggers",
+          "body_type": "male",
+          "sleeve_style": "long",
+          "fabric": "Cotton jersey",
+          "description": "Jersey joggers with an elasticated waist and a cuffed ankle.",
+          "sizes": [
+            {
+              "label": "28",
+              "sort_order": 1,
+              "barcode": "8903000000358",
+              "measurements": {
+                "waistband_width": 38.3,
+                "seat_width": 46.2,
+                "thigh_width": 28.2,
+                "leg_opening_width": 15.1,
+                "front_rise": 25.5,
+                "knee_width": 22.7,
+                "inseam_length": 67.0,
+                "outseam_length": 92.6
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 2,
+              "barcode": "8903000000359",
+              "measurements": {
+                "waistband_width": 40.8,
+                "seat_width": 49.0,
+                "thigh_width": 29.8,
+                "leg_opening_width": 15.8,
+                "front_rise": 27.1,
+                "knee_width": 23.8,
+                "inseam_length": 71.4,
+                "outseam_length": 98.4
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 3,
+              "barcode": "8903000000360",
+              "measurements": {
+                "waistband_width": 43.3,
+                "seat_width": 51.8,
+                "thigh_width": 31.4,
+                "leg_opening_width": 16.4,
+                "front_rise": 28.6,
+                "knee_width": 24.9,
+                "inseam_length": 75.8,
+                "outseam_length": 104.3
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 4,
+              "barcode": "8903000000361",
+              "measurements": {
+                "waistband_width": 45.8,
+                "seat_width": 54.6,
+                "thigh_width": 33.0,
+                "leg_opening_width": 17.1,
+                "front_rise": 30.1,
+                "knee_width": 26.0,
+                "inseam_length": 80.2,
+                "outseam_length": 110.2
+              }
+            },
+            {
+              "label": "36",
+              "sort_order": 5,
+              "barcode": "8903000000362",
+              "measurements": {
+                "waistband_width": 48.3,
+                "seat_width": 57.4,
+                "thigh_width": 34.6,
+                "leg_opening_width": 17.8,
+                "front_rise": 31.6,
+                "knee_width": 27.1,
+                "inseam_length": 84.5,
+                "outseam_length": 116.1
+              }
+            },
+            {
+              "label": "38",
+              "sort_order": 6,
+              "barcode": "8903000000363",
+              "measurements": {
+                "waistband_width": 50.8,
+                "seat_width": 60.1,
+                "thigh_width": 36.3,
+                "leg_opening_width": 18.5,
+                "front_rise": 33.1,
+                "knee_width": 28.3,
+                "inseam_length": 88.9,
+                "outseam_length": 122.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fitted Tapered Trousers",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Tapered trousers shaped over the seat and narrowed to the ankle.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8903000000364",
+              "measurements": {
+                "waistband_width": 33.8,
+                "seat_width": 47.6,
+                "thigh_width": 28.9,
+                "leg_opening_width": 14.6,
+                "front_rise": 22.2,
+                "knee_width": 22.2,
+                "inseam_length": 62.0,
+                "outseam_length": 84.2
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8903000000365",
+              "measurements": {
+                "waistband_width": 36.3,
+                "seat_width": 51.0,
+                "thigh_width": 30.9,
+                "leg_opening_width": 15.4,
+                "front_rise": 23.8,
+                "knee_width": 23.6,
+                "inseam_length": 66.8,
+                "outseam_length": 90.7
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8903000000366",
+              "measurements": {
+                "waistband_width": 38.8,
+                "seat_width": 54.4,
+                "thigh_width": 33.0,
+                "leg_opening_width": 16.2,
+                "front_rise": 25.5,
+                "knee_width": 24.9,
+                "inseam_length": 71.7,
+                "outseam_length": 97.2
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8903000000367",
+              "measurements": {
+                "waistband_width": 41.3,
+                "seat_width": 57.8,
+                "thigh_width": 35.0,
+                "leg_opening_width": 17.1,
+                "front_rise": 27.2,
+                "knee_width": 26.3,
+                "inseam_length": 76.5,
+                "outseam_length": 103.7
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8903000000368",
+              "measurements": {
+                "waistband_width": 43.8,
+                "seat_width": 61.3,
+                "thigh_width": 37.0,
+                "leg_opening_width": 17.9,
+                "front_rise": 28.9,
+                "knee_width": 27.6,
+                "inseam_length": 81.3,
+                "outseam_length": 110.2
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8903000000369",
+              "measurements": {
+                "waistband_width": 46.3,
+                "seat_width": 64.7,
+                "thigh_width": 39.0,
+                "leg_opening_width": 18.7,
+                "front_rise": 30.6,
+                "knee_width": 29.0,
+                "inseam_length": 86.1,
+                "outseam_length": 116.7
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relaxed Fit Wide-Leg Trousers",
+          "garment_class": "woven_bottoms",
+          "garment_type": "trousers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton twill",
+          "description": "Wide-leg trousers cut full from the hip.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8903000000370",
+              "measurements": {
+                "waistband_width": 33.8,
+                "seat_width": 51.1,
+                "thigh_width": 32.4,
+                "leg_opening_width": 21.1,
+                "front_rise": 24.7,
+                "knee_width": 26.7,
+                "inseam_length": 63.0,
+                "outseam_length": 87.7
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8903000000371",
+              "measurements": {
+                "waistband_width": 36.3,
+                "seat_width": 54.5,
+                "thigh_width": 34.4,
+                "leg_opening_width": 21.9,
+                "front_rise": 26.3,
+                "knee_width": 28.1,
+                "inseam_length": 67.8,
+                "outseam_length": 94.2
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8903000000372",
+              "measurements": {
+                "waistband_width": 38.8,
+                "seat_width": 57.9,
+                "thigh_width": 36.5,
+                "leg_opening_width": 22.7,
+                "front_rise": 28.0,
+                "knee_width": 29.4,
+                "inseam_length": 72.7,
+                "outseam_length": 100.7
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8903000000373",
+              "measurements": {
+                "waistband_width": 41.3,
+                "seat_width": 61.3,
+                "thigh_width": 38.5,
+                "leg_opening_width": 23.6,
+                "front_rise": 29.7,
+                "knee_width": 30.8,
+                "inseam_length": 77.5,
+                "outseam_length": 107.2
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8903000000374",
+              "measurements": {
+                "waistband_width": 43.8,
+                "seat_width": 64.8,
+                "thigh_width": 40.5,
+                "leg_opening_width": 24.4,
+                "front_rise": 31.4,
+                "knee_width": 32.1,
+                "inseam_length": 82.3,
+                "outseam_length": 113.7
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8903000000375",
+              "measurements": {
+                "waistband_width": 46.3,
+                "seat_width": 68.2,
+                "thigh_width": 42.5,
+                "leg_opening_width": 25.2,
+                "front_rise": 33.1,
+                "knee_width": 33.5,
+                "inseam_length": 87.1,
+                "outseam_length": 120.2
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fitted Jeans",
+          "garment_class": "woven_bottoms",
+          "garment_type": "jeans",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Stretch denim",
+          "description": "High-rise stretch denim, close through the thigh.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8903000000376",
+              "measurements": {
+                "waistband_width": 33.8,
+                "seat_width": 47.6,
+                "thigh_width": 28.9,
+                "leg_opening_width": 14.6,
+                "front_rise": 22.2,
+                "knee_width": 22.2,
+                "inseam_length": 62.0,
+                "outseam_length": 84.2
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8903000000377",
+              "measurements": {
+                "waistband_width": 36.3,
+                "seat_width": 51.0,
+                "thigh_width": 30.9,
+                "leg_opening_width": 15.4,
+                "front_rise": 23.8,
+                "knee_width": 23.6,
+                "inseam_length": 66.8,
+                "outseam_length": 90.7
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8903000000378",
+              "measurements": {
+                "waistband_width": 38.8,
+                "seat_width": 54.4,
+                "thigh_width": 33.0,
+                "leg_opening_width": 16.2,
+                "front_rise": 25.5,
+                "knee_width": 24.9,
+                "inseam_length": 71.7,
+                "outseam_length": 97.2
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8903000000379",
+              "measurements": {
+                "waistband_width": 41.3,
+                "seat_width": 57.8,
+                "thigh_width": 35.0,
+                "leg_opening_width": 17.1,
+                "front_rise": 27.2,
+                "knee_width": 26.3,
+                "inseam_length": 76.5,
+                "outseam_length": 103.7
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8903000000380",
+              "measurements": {
+                "waistband_width": 43.8,
+                "seat_width": 61.3,
+                "thigh_width": 37.0,
+                "leg_opening_width": 17.9,
+                "front_rise": 28.9,
+                "knee_width": 27.6,
+                "inseam_length": 81.3,
+                "outseam_length": 110.2
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8903000000381",
+              "measurements": {
+                "waistband_width": 46.3,
+                "seat_width": 64.7,
+                "thigh_width": 39.0,
+                "leg_opening_width": 18.7,
+                "front_rise": 30.6,
+                "knee_width": 29.0,
+                "inseam_length": 86.1,
+                "outseam_length": 116.7
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Shorts",
+          "garment_class": "woven_bottoms",
+          "garment_type": "shorts",
+          "body_type": "female",
+          "sleeve_style": "short",
+          "fabric": "Cotton twill",
+          "description": "Mid-thigh cotton shorts.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8903000000382",
+              "measurements": {
+                "waistband_width": 33.8,
+                "seat_width": 49.1,
+                "thigh_width": 30.4,
+                "leg_opening_width": 17.6,
+                "front_rise": 23.2,
+                "outseam_length": 45.2
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8903000000383",
+              "measurements": {
+                "waistband_width": 36.3,
+                "seat_width": 52.5,
+                "thigh_width": 32.4,
+                "leg_opening_width": 18.4,
+                "front_rise": 24.8,
+                "outseam_length": 46.8
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8903000000384",
+              "measurements": {
+                "waistband_width": 38.8,
+                "seat_width": 55.9,
+                "thigh_width": 34.5,
+                "leg_opening_width": 19.2,
+                "front_rise": 26.5,
+                "outseam_length": 48.5
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8903000000385",
+              "measurements": {
+                "waistband_width": 41.3,
+                "seat_width": 59.3,
+                "thigh_width": 36.5,
+                "leg_opening_width": 20.1,
+                "front_rise": 28.2,
+                "outseam_length": 50.2
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8903000000386",
+              "measurements": {
+                "waistband_width": 43.8,
+                "seat_width": 62.8,
+                "thigh_width": 38.5,
+                "leg_opening_width": 20.9,
+                "front_rise": 29.9,
+                "outseam_length": 51.9
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8903000000387",
+              "measurements": {
+                "waistband_width": 46.3,
+                "seat_width": 66.2,
+                "thigh_width": 40.5,
+                "leg_opening_width": 21.7,
+                "front_rise": 31.6,
+                "outseam_length": 53.6
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regular Fit Joggers",
+          "garment_class": "knit_bottoms",
+          "garment_type": "joggers",
+          "body_type": "female",
+          "sleeve_style": "long",
+          "fabric": "Cotton jersey",
+          "description": "Jersey joggers with an elasticated waist and a cuffed ankle.",
+          "sizes": [
+            {
+              "label": "24",
+              "sort_order": 1,
+              "barcode": "8903000000388",
+              "measurements": {
+                "waistband_width": 32.3,
+                "seat_width": 47.6,
+                "thigh_width": 29.4,
+                "leg_opening_width": 15.1,
+                "front_rise": 24.2,
+                "knee_width": 23.2,
+                "inseam_length": 62.0,
+                "outseam_length": 86.2
+              }
+            },
+            {
+              "label": "26",
+              "sort_order": 2,
+              "barcode": "8903000000389",
+              "measurements": {
+                "waistband_width": 34.8,
+                "seat_width": 51.0,
+                "thigh_width": 31.4,
+                "leg_opening_width": 15.9,
+                "front_rise": 25.8,
+                "knee_width": 24.6,
+                "inseam_length": 66.8,
+                "outseam_length": 92.7
+              }
+            },
+            {
+              "label": "28",
+              "sort_order": 3,
+              "barcode": "8903000000390",
+              "measurements": {
+                "waistband_width": 37.3,
+                "seat_width": 54.4,
+                "thigh_width": 33.5,
+                "leg_opening_width": 16.7,
+                "front_rise": 27.5,
+                "knee_width": 25.9,
+                "inseam_length": 71.7,
+                "outseam_length": 99.2
+              }
+            },
+            {
+              "label": "30",
+              "sort_order": 4,
+              "barcode": "8903000000391",
+              "measurements": {
+                "waistband_width": 39.8,
+                "seat_width": 57.8,
+                "thigh_width": 35.5,
+                "leg_opening_width": 17.6,
+                "front_rise": 29.2,
+                "knee_width": 27.3,
+                "inseam_length": 76.5,
+                "outseam_length": 105.7
+              }
+            },
+            {
+              "label": "32",
+              "sort_order": 5,
+              "barcode": "8903000000392",
+              "measurements": {
+                "waistband_width": 42.3,
+                "seat_width": 61.3,
+                "thigh_width": 37.5,
+                "leg_opening_width": 18.4,
+                "front_rise": 30.9,
+                "knee_width": 28.6,
+                "inseam_length": 81.3,
+                "outseam_length": 112.2
+              }
+            },
+            {
+              "label": "34",
+              "sort_order": 6,
+              "barcode": "8903000000393",
+              "measurements": {
+                "waistband_width": 44.8,
+                "seat_width": 64.7,
+                "thigh_width": 39.5,
+                "leg_opening_width": 19.2,
+                "front_rise": 32.6,
+                "knee_width": 30.0,
+                "inseam_length": 86.1,
+                "outseam_length": 118.7
               }
             }
           ]

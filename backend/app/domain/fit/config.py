@@ -86,6 +86,49 @@ PAIRINGS: dict[GarmentDimension, DimensionPairing] = {
         comparison=ComparisonType.CIRCUMFERENCE,
         label="Sleeve opening",
     ),
+    # --- Lower body ---------------------------------------------------------
+    GarmentDimension.WAISTBAND_WIDTH: DimensionPairing(
+        garment_dimension=GarmentDimension.WAISTBAND_WIDTH,
+        body_site=BodySite.WAIST_GIRTH,
+        comparison=ComparisonType.CIRCUMFERENCE,
+        label="Waistband",
+    ),
+    GarmentDimension.SEAT_WIDTH: DimensionPairing(
+        garment_dimension=GarmentDimension.SEAT_WIDTH,
+        body_site=BodySite.HIP_GIRTH,
+        comparison=ComparisonType.CIRCUMFERENCE,
+        label="Seat",
+    ),
+    GarmentDimension.THIGH_WIDTH: DimensionPairing(
+        garment_dimension=GarmentDimension.THIGH_WIDTH,
+        body_site=BodySite.THIGH_GIRTH,
+        comparison=ComparisonType.CIRCUMFERENCE,
+        label="Thigh",
+    ),
+    GarmentDimension.KNEE_WIDTH: DimensionPairing(
+        garment_dimension=GarmentDimension.KNEE_WIDTH,
+        body_site=BodySite.KNEE_GIRTH,
+        comparison=ComparisonType.CIRCUMFERENCE,
+        label="Knee",
+    ),
+    GarmentDimension.LEG_OPENING_WIDTH: DimensionPairing(
+        garment_dimension=GarmentDimension.LEG_OPENING_WIDTH,
+        body_site=BodySite.ANKLE_GIRTH,
+        comparison=ComparisonType.CIRCUMFERENCE,
+        label="Leg opening",
+    ),
+    GarmentDimension.INSEAM_LENGTH: DimensionPairing(
+        garment_dimension=GarmentDimension.INSEAM_LENGTH,
+        body_site=BodySite.INSEAM,
+        comparison=ComparisonType.LENGTH,
+        label="Inseam",
+    ),
+    GarmentDimension.FRONT_RISE: DimensionPairing(
+        garment_dimension=GarmentDimension.FRONT_RISE,
+        body_site=BodySite.RISE,
+        comparison=ComparisonType.LENGTH,
+        label="Rise",
+    ),
 }
 
 
@@ -283,9 +326,200 @@ _KNIT_TOP_BANDS: dict[GarmentDimension, EaseBand] = {
     ),
 }
 
+# ---------------------------------------------------------------------------
+# Lower body.
+#
+# A trouser is not a shirt rotated. A shirt hangs from the shoulders and only
+# has to clear the body; a trouser is *supported* by the waist and the seat,
+# which changes what "fits" means:
+#
+#   * **The waistband is the critical dimension**, the way the shoulder is on
+#     a shirt. Too tight and it cannot be fastened at all; too loose and the
+#     garment falls down. It is the one dimension where both failures are
+#     immediate, so it is scored steeply in both directions and can veto.
+#   * **Ease is far smaller throughout.** A shirt chest wants 14-22 cm. A
+#     trouser waist wants 1-3 cm, because the band has to grip. Applying
+#     shirt-sized ease to a trouser would recommend something two sizes too
+#     big and unwearable.
+#   * **The thigh is what people actually notice.** A trouser that fits at the
+#     waist and binds at the thigh is the most common complaint about
+#     trousers, and it is invisible to a size chart that lists only waist and
+#     inseam.
+#
+# Every figure below is a stated modelling choice from garment-drafting
+# convention, not a validated value - the same standing as the upper-body
+# bands above.
+# ---------------------------------------------------------------------------
+
+_WOVEN_BOTTOMS_BANDS: dict[GarmentDimension, EaseBand] = {
+    GarmentDimension.WAISTBAND_WIDTH: EaseBand(
+        ideal_min_cm=1.0,
+        ideal_max_cm=3.0,
+        penalty_per_cm_tight=20.0,
+        penalty_per_cm_loose=14.0,
+        weight=1.0,
+        is_critical=True,
+        rationale=(
+            "A waistband has to grip, so the ease is small and the band is "
+            "narrow. This is the trouser's equivalent of the shirt shoulder: "
+            "too tight will not fasten, too loose will not stay up, and no "
+            "other dimension compensates for either - so it is scored steeply "
+            "in both directions and can veto a size outright."
+        ),
+    ),
+    GarmentDimension.SEAT_WIDTH: EaseBand(
+        ideal_min_cm=4.0,
+        ideal_max_cm=12.0,
+        penalty_per_cm_tight=9.0,
+        penalty_per_cm_loose=3.0,
+        weight=0.9,
+        rationale=(
+            "The seat carries the garment with the waistband and takes the "
+            "strain when seated. Tightness here is felt before anywhere else "
+            "on a trouser, which is why the tight penalty is three times the "
+            "loose one."
+        ),
+    ),
+    GarmentDimension.THIGH_WIDTH: EaseBand(
+        ideal_min_cm=4.0,
+        ideal_max_cm=12.0,
+        penalty_per_cm_tight=8.0,
+        penalty_per_cm_loose=2.5,
+        weight=0.8,
+        rationale=(
+            "The dimension most often responsible for a trouser that fits at "
+            "the waist and still cannot be worn, and the one a size chart "
+            "listing only waist and inseam cannot see. Weighted accordingly."
+        ),
+    ),
+    GarmentDimension.KNEE_WIDTH: EaseBand(
+        ideal_min_cm=6.0,
+        ideal_max_cm=18.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=1.5,
+        weight=0.4,
+        rationale=(
+            "Needs to clear the knee when seated, where the joint is at its "
+            "widest. Beyond that the knee is mostly a styling matter - a wide "
+            "leg is a choice, not a fault."
+        ),
+    ),
+    GarmentDimension.LEG_OPENING_WIDTH: EaseBand(
+        ideal_min_cm=6.0,
+        ideal_max_cm=24.0,
+        penalty_per_cm_tight=6.0,
+        penalty_per_cm_loose=1.0,
+        weight=0.25,
+        rationale=(
+            "Only has to pass over the foot. Above that it is entirely a "
+            "question of cut, so the band is wide and the loose penalty is "
+            "the lowest in the system."
+        ),
+    ),
+    GarmentDimension.INSEAM_LENGTH: EaseBand(
+        ideal_min_cm=-2.0,
+        ideal_max_cm=2.0,
+        penalty_per_cm_tight=7.0,
+        penalty_per_cm_loose=3.0,
+        weight=0.8,
+        rationale=(
+            "A trouser should break on the shoe. Slightly long can be taken "
+            "up and is conventional; short is immediately visible and cannot "
+            "be fixed. Heavily weighted because it is the one dimension most "
+            "people already know their own figure for."
+        ),
+    ),
+    GarmentDimension.FRONT_RISE: EaseBand(
+        ideal_min_cm=-1.0,
+        ideal_max_cm=3.0,
+        penalty_per_cm_tight=9.0,
+        penalty_per_cm_loose=2.5,
+        weight=0.5,
+        rationale=(
+            "Decides where the trouser sits. A rise shorter than the body's "
+            "pulls the crotch up and is uncomfortable immediately; a longer "
+            "one simply sits higher on the waist, which is a style."
+        ),
+    ),
+}
+
+_KNIT_BOTTOMS_BANDS: dict[GarmentDimension, EaseBand] = {
+    GarmentDimension.WAISTBAND_WIDTH: EaseBand(
+        ideal_min_cm=-4.0,
+        ideal_max_cm=2.0,
+        penalty_per_cm_tight=10.0,
+        penalty_per_cm_loose=8.0,
+        weight=1.0,
+        is_critical=True,
+        rationale=(
+            "An elasticated waistband is cut *under* the body measurement and "
+            "stretched on - hence a band that starts negative, which no woven "
+            "waistband would. It still vetoes, but the penalties are half the "
+            "woven ones because the elastic absorbs error a woven band cannot."
+        ),
+    ),
+    GarmentDimension.SEAT_WIDTH: EaseBand(
+        ideal_min_cm=0.0,
+        ideal_max_cm=8.0,
+        penalty_per_cm_tight=7.0,
+        penalty_per_cm_loose=3.0,
+        weight=0.8,
+        rationale="A knit supplies its own give over the seat, so it is cut closer.",
+    ),
+    GarmentDimension.THIGH_WIDTH: EaseBand(
+        ideal_min_cm=0.0,
+        ideal_max_cm=10.0,
+        penalty_per_cm_tight=6.0,
+        penalty_per_cm_loose=2.0,
+        weight=0.7,
+        rationale="Cut closer than a woven for the same reason a t-shirt is.",
+    ),
+    GarmentDimension.KNEE_WIDTH: EaseBand(
+        ideal_min_cm=2.0,
+        ideal_max_cm=16.0,
+        penalty_per_cm_tight=4.0,
+        penalty_per_cm_loose=1.5,
+        weight=0.35,
+        rationale="Clears the knee; beyond that it is cut.",
+    ),
+    GarmentDimension.LEG_OPENING_WIDTH: EaseBand(
+        ideal_min_cm=2.0,
+        ideal_max_cm=20.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=1.0,
+        weight=0.25,
+        rationale=(
+            "Often cuffed, which narrows the opening deliberately - so the "
+            "band starts lower than a woven's and a snug opening is not a "
+            "fault."
+        ),
+    ),
+    GarmentDimension.INSEAM_LENGTH: EaseBand(
+        ideal_min_cm=-3.0,
+        ideal_max_cm=2.0,
+        penalty_per_cm_tight=5.0,
+        penalty_per_cm_loose=2.5,
+        weight=0.7,
+        rationale=(
+            "A jogger is worn shorter than a trouser and often gathered at "
+            "the ankle, so a shorter inseam is a cut rather than a mistake."
+        ),
+    ),
+    GarmentDimension.FRONT_RISE: EaseBand(
+        ideal_min_cm=0.0,
+        ideal_max_cm=4.0,
+        penalty_per_cm_tight=7.0,
+        penalty_per_cm_loose=2.0,
+        weight=0.45,
+        rationale="Cut with a slightly longer rise than a woven trouser, by convention.",
+    ),
+}
+
 BASE_BANDS: dict[GarmentClass, dict[GarmentDimension, EaseBand]] = {
     GarmentClass.WOVEN_SHIRT: _WOVEN_SHIRT_BANDS,
     GarmentClass.KNIT_TOP: _KNIT_TOP_BANDS,
+    GarmentClass.WOVEN_BOTTOMS: _WOVEN_BOTTOMS_BANDS,
+    GarmentClass.KNIT_BOTTOMS: _KNIT_BOTTOMS_BANDS,
 }
 
 
@@ -447,11 +681,61 @@ _FEMALE_KNIT_TOP_BANDS: dict[GarmentDimension, EaseBand] = {
     ),
 }
 
+# Women's bottoms.
+#
+# One structural difference drives the changes: the hip is the fullest trunk
+# level on a female body rather than the chest, so a women's trouser is cut
+# with a larger waist-to-seat difference than a men's. The seat band is
+# therefore shifted up and weighted higher, and the waistband band is
+# unchanged because a waistband has to grip whatever it sits on.
+_FEMALE_WOVEN_BOTTOMS_BANDS: dict[GarmentDimension, EaseBand] = {
+    **_WOVEN_BOTTOMS_BANDS,
+    GarmentDimension.SEAT_WIDTH: EaseBand(
+        ideal_min_cm=5.0,
+        ideal_max_cm=14.0,
+        penalty_per_cm_tight=9.0,
+        penalty_per_cm_loose=3.0,
+        weight=1.0,
+        rationale=(
+            "The seat is the fullest trunk level on a female body, so a "
+            "women's trouser is drafted with a larger waist-to-seat "
+            "difference than a men's. The band sits higher and carries full "
+            "weight: a women's trouser that does not clear the seat cannot be "
+            "worn whatever the waist measurement says."
+        ),
+    ),
+    GarmentDimension.THIGH_WIDTH: EaseBand(
+        ideal_min_cm=3.0,
+        ideal_max_cm=11.0,
+        penalty_per_cm_tight=8.0,
+        penalty_per_cm_loose=2.5,
+        weight=0.8,
+        rationale=(
+            "Cut marginally closer than a men's trouser, following the same "
+            "shaping that gives the larger waist-to-seat difference."
+        ),
+    ),
+}
+
+_FEMALE_KNIT_BOTTOMS_BANDS: dict[GarmentDimension, EaseBand] = {
+    **_KNIT_BOTTOMS_BANDS,
+    GarmentDimension.SEAT_WIDTH: EaseBand(
+        ideal_min_cm=1.0,
+        ideal_max_cm=10.0,
+        penalty_per_cm_tight=7.0,
+        penalty_per_cm_loose=3.0,
+        weight=0.9,
+        rationale="The same seat shaping as the woven, with the knit's own give on top.",
+    ),
+}
+
 BANDS_BY_BODY_TYPE: dict[BodyType, dict[GarmentClass, dict[GarmentDimension, EaseBand]]] = {
     BodyType.MALE: BASE_BANDS,
     BodyType.FEMALE: {
         GarmentClass.WOVEN_SHIRT: _FEMALE_WOVEN_SHIRT_BANDS,
         GarmentClass.KNIT_TOP: _FEMALE_KNIT_TOP_BANDS,
+        GarmentClass.WOVEN_BOTTOMS: _FEMALE_WOVEN_BOTTOMS_BANDS,
+        GarmentClass.KNIT_BOTTOMS: _FEMALE_KNIT_BOTTOMS_BANDS,
     },
 }
 
@@ -476,6 +760,19 @@ _SHOULDER_SHIFT: dict[FitIntent, float] = {
 
 _NO_SHIFT: dict[FitIntent, float] = dict.fromkeys(FitIntent, 0.0)
 
+_LEG_GIRTH_SHIFT: dict[FitIntent, float] = {
+    FitIntent.SLIM: -3.0,
+    FitIntent.REGULAR: 0.0,
+    FitIntent.RELAXED: 4.0,
+}
+"""Leg girths move half as far as trunk girths.
+
+A slim trouser is slim through the leg, but the absolute room available
+there is far smaller to begin with - a thigh band is 4-12 cm where a shirt
+chest is 14-22 - so shifting by the trunk figure would push a slim fit
+straight through the bottom of the band.
+"""
+
 INTENT_SHIFT_CM: dict[GarmentDimension, dict[FitIntent, float]] = {
     GarmentDimension.CHEST_WIDTH: _GIRTH_SHIFT,
     GarmentDimension.WAIST_WIDTH: _GIRTH_SHIFT,
@@ -485,6 +782,18 @@ INTENT_SHIFT_CM: dict[GarmentDimension, dict[FitIntent, float]] = {
     GarmentDimension.BODY_LENGTH: _NO_SHIFT,
     GarmentDimension.NECK_WIDTH: _NO_SHIFT,
     GarmentDimension.CUFF_WIDTH: _GIRTH_SHIFT,
+    # The waistband never moves: it has to grip whatever fit was asked for.
+    # A "relaxed" trouser is relaxed through the leg and seat, not falling
+    # down.
+    GarmentDimension.WAISTBAND_WIDTH: _NO_SHIFT,
+    GarmentDimension.SEAT_WIDTH: _LEG_GIRTH_SHIFT,
+    GarmentDimension.THIGH_WIDTH: _LEG_GIRTH_SHIFT,
+    GarmentDimension.KNEE_WIDTH: _LEG_GIRTH_SHIFT,
+    GarmentDimension.LEG_OPENING_WIDTH: _LEG_GIRTH_SHIFT,
+    # Lengths do not move, here for the same reason as sleeves: wanting a
+    # slim fit does not mean wanting short trousers.
+    GarmentDimension.INSEAM_LENGTH: _NO_SHIFT,
+    GarmentDimension.FRONT_RISE: _NO_SHIFT,
 }
 
 

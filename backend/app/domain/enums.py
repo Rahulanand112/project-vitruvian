@@ -74,6 +74,41 @@ class BodySite(StrEnum):
     convention.
     """
 
+    # --- Lower body ---------------------------------------------------------
+    #
+    # Trousers are not shirts with the labels changed. A shirt hangs from the
+    # shoulders and only has to clear the body; a trouser is *supported* by
+    # the waist and seat, so those two carry the fit in a way no shirt
+    # dimension does, and the thigh is the dimension people actually notice.
+
+    THIGH_GIRTH = "thigh_girth"
+    """Around the fullest part of one thigh, just below the crotch.
+
+    The dimension most often responsible for a trouser that "fits" at the
+    waist and still cannot be worn.
+    """
+
+    KNEE_GIRTH = "knee_girth"
+    """Around the knee, standing. Decides whether a slim leg binds when seated."""
+
+    ANKLE_GIRTH = "ankle_girth"
+    """Around the narrowest part of the ankle. What a leg opening must clear."""
+
+    INSEAM = "inseam"
+    """Crotch to floor along the inside of the leg.
+
+    The length measurement trousers are actually sold by, and the one a
+    wearer can state from a garment they already own.
+    """
+
+    RISE = "rise"
+    """Natural waist to crotch, measured down the front.
+
+    Decides where a trouser sits on the body. Two trousers with identical
+    waist and inseam fit completely differently if their rises differ, which
+    is why it is a measurement here rather than a style note.
+    """
+
 
 GIRTH_SITES: frozenset[BodySite] = frozenset(
     {
@@ -82,6 +117,9 @@ GIRTH_SITES: frozenset[BodySite] = frozenset(
         BodySite.WAIST_GIRTH,
         BodySite.HIP_GIRTH,
         BodySite.UPPER_ARM_GIRTH,
+        BodySite.THIGH_GIRTH,
+        BodySite.KNEE_GIRTH,
+        BodySite.ANKLE_GIRTH,
     }
 )
 
@@ -105,6 +143,42 @@ class GarmentDimension(StrEnum):
     ARMHOLE_DEPTH = "armhole_depth"
     CUFF_WIDTH = "cuff_width"
 
+    # --- Lower body ---------------------------------------------------------
+    WAISTBAND_WIDTH = "waistband_width"  # flat, relaxed
+    SEAT_WIDTH = "seat_width"  # flat, at the fullest point
+    THIGH_WIDTH = "thigh_width"  # flat, just below the crotch seam
+    KNEE_WIDTH = "knee_width"  # flat, at the knee
+    LEG_OPENING_WIDTH = "leg_opening_width"  # flat, at the hem
+    INSEAM_LENGTH = "inseam_length"  # crotch seam to hem
+    OUTSEAM_LENGTH = "outseam_length"  # waistband to hem
+    FRONT_RISE = "front_rise"  # waistband to crotch seam, down the front
+
+
+class GarmentRegion(StrEnum):
+    """Which half of the body a garment covers.
+
+    Not cosmetic: it decides which dimensions are even considered. A trouser
+    has no chest and a shirt has no inseam, and a system that scored both
+    against every dimension would spend most of its output explaining what it
+    could not compare.
+    """
+
+    UPPER = "upper"
+    LOWER = "lower"
+
+
+class LegStyle(StrEnum):
+    """How far down the leg a garment reaches.
+
+    The lower-body counterpart of ``SleeveStyle``, and it exists for the same
+    reason: comparing a 25 cm short against a 78 cm inseam would report a
+    catastrophic misfit on a perfectly normal pair of shorts.
+    """
+
+    LONG = "long"
+    CROPPED = "cropped"
+    SHORT = "short"
+
 
 class GarmentClass(StrEnum):
     """Construction class, which governs how much ease a garment needs.
@@ -117,6 +191,16 @@ class GarmentClass(StrEnum):
 
     WOVEN_SHIRT = "woven_shirt"
     KNIT_TOP = "knit_top"
+
+    WOVEN_BOTTOMS = "woven_bottoms"
+    """Trousers, chinos, jeans, tailored shorts. No give of its own."""
+
+    KNIT_BOTTOMS = "knit_bottoms"
+    """Joggers, track pants, anything cut from jersey or a heavy knit.
+
+    Cut far closer than a woven for the same body, for exactly the reason a
+    t-shirt is cut closer than a shirt.
+    """
 
 
 class GarmentType(StrEnum):
@@ -139,12 +223,36 @@ class GarmentType(StrEnum):
     """Women's woven shirt or top. One type rather than the men's formal/casual
     split, because the two are not distinguished as sharply at retail."""
 
+    # --- Lower body ---------------------------------------------------------
+    TROUSERS = "trousers"
+    JEANS = "jeans"
+    SHORTS = "shorts"
+    JOGGERS = "joggers"
+
 
 _GARMENT_TYPE_CLASS: dict[GarmentType, GarmentClass] = {
     GarmentType.FORMAL_SHIRT: GarmentClass.WOVEN_SHIRT,
     GarmentType.CASUAL_SHIRT: GarmentClass.WOVEN_SHIRT,
     GarmentType.TSHIRT: GarmentClass.KNIT_TOP,
     GarmentType.SHIRT_TOP: GarmentClass.WOVEN_SHIRT,
+    GarmentType.TROUSERS: GarmentClass.WOVEN_BOTTOMS,
+    GarmentType.JEANS: GarmentClass.WOVEN_BOTTOMS,
+    GarmentType.SHORTS: GarmentClass.WOVEN_BOTTOMS,
+    GarmentType.JOGGERS: GarmentClass.KNIT_BOTTOMS,
+}
+
+_CLASS_REGION: dict[GarmentClass, GarmentRegion] = {
+    GarmentClass.WOVEN_SHIRT: GarmentRegion.UPPER,
+    GarmentClass.KNIT_TOP: GarmentRegion.UPPER,
+    GarmentClass.WOVEN_BOTTOMS: GarmentRegion.LOWER,
+    GarmentClass.KNIT_BOTTOMS: GarmentRegion.LOWER,
+}
+
+_GARMENT_TYPE_LEG_STYLE: dict[GarmentType, LegStyle] = {
+    GarmentType.TROUSERS: LegStyle.LONG,
+    GarmentType.JEANS: LegStyle.LONG,
+    GarmentType.JOGGERS: LegStyle.LONG,
+    GarmentType.SHORTS: LegStyle.SHORT,
 }
 
 _GARMENT_TYPE_BODY_TYPES: dict[GarmentType, frozenset[BodyType]] = {
@@ -152,6 +260,10 @@ _GARMENT_TYPE_BODY_TYPES: dict[GarmentType, frozenset[BodyType]] = {
     GarmentType.CASUAL_SHIRT: frozenset({BodyType.MALE}),
     GarmentType.TSHIRT: frozenset({BodyType.MALE, BodyType.FEMALE}),
     GarmentType.SHIRT_TOP: frozenset({BodyType.FEMALE}),
+    GarmentType.TROUSERS: frozenset({BodyType.MALE, BodyType.FEMALE}),
+    GarmentType.JEANS: frozenset({BodyType.MALE, BodyType.FEMALE}),
+    GarmentType.SHORTS: frozenset({BodyType.MALE, BodyType.FEMALE}),
+    GarmentType.JOGGERS: frozenset({BodyType.MALE, BodyType.FEMALE}),
 }
 
 _GARMENT_TYPE_LABELS: dict[GarmentType, str] = {
@@ -159,6 +271,10 @@ _GARMENT_TYPE_LABELS: dict[GarmentType, str] = {
     GarmentType.CASUAL_SHIRT: "Casual Shirt",
     GarmentType.TSHIRT: "T-Shirt",
     GarmentType.SHIRT_TOP: "Shirt / Top",
+    GarmentType.TROUSERS: "Trousers",
+    GarmentType.JEANS: "Jeans",
+    GarmentType.SHORTS: "Shorts",
+    GarmentType.JOGGERS: "Joggers",
 }
 
 
@@ -184,6 +300,17 @@ def garment_types_for(body_type: BodyType) -> tuple[GarmentType, ...]:
 def garment_type_suits(garment_type: GarmentType, body_type: BodyType) -> bool:
     """Whether this type is cut for this body type."""
     return body_type in _GARMENT_TYPE_BODY_TYPES[garment_type]
+
+
+def region_of(garment_class: GarmentClass) -> GarmentRegion:
+    """Which half of the body this class covers."""
+    return _CLASS_REGION[garment_class]
+
+
+def leg_style_of(garment_type: GarmentType) -> LegStyle:
+    """How far down the leg this type reaches. ``LONG`` for upper-body types,
+    which never have the comparison applied to them anyway."""
+    return _GARMENT_TYPE_LEG_STYLE.get(garment_type, LegStyle.LONG)
 
 
 class SleeveStyle(StrEnum):
