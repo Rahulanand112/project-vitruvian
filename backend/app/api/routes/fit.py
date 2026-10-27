@@ -24,7 +24,13 @@ from app.domain.enums import (
 from app.domain.fit.engine import ClearanceLookup, InsufficientFitDataError
 from app.domain.fit.targets import GarmentTargets, garment_targets
 from app.domain.fit.trace import SizeFitResult
-from app.domain.garment import Garment
+from app.domain.garment import (
+    FABRIC_CHOICE_HINTS,
+    FABRIC_CHOICE_LABELS,
+    FabricChoice,
+    Garment,
+    fabric_for,
+)
 from app.domain.recommendation import (
     CrossBrandTranslation,
     SizeRecommendation,
@@ -32,6 +38,7 @@ from app.domain.recommendation import (
     translate_across_brands,
 )
 from app.schemas.body import BodyProfileInput
+from app.schemas.garment import InlineGarmentInput
 from app.services import catalogue as catalogue_service
 from app.services.geometry import clearance_lookup
 
@@ -212,3 +219,94 @@ def ideal_garment(
         garment_type_label=garment_type_label(request.garment_type),
         targets=garment_targets(profile, garment_class_of(request.garment_type)),
     )
+
+
+class AnalyseInlineRequest(BaseModel):
+    """A body, and a garment the user typed in rather than chose."""
+
+    profile: BodyProfileInput
+    garment: InlineGarmentInput
+    measured_sections: list[CrossSection] = Field(default_factory=list)
+
+
+@router.post(
+    "/analyse-inline",
+    response_model=AnalyseResponse,
+    summary="Analyse a garment the user typed in",
+)
+def analyse_inline(request: AnalyseInlineRequest = Body(...)) -> AnalyseResponse:
+    """Score a garment that is not in the catalogue.
+
+    **Nothing is written anywhere.** There is deliberately no ``session``
+    parameter on this route: it cannot reach the database even by accident,
+    so a garment somebody types cannot become a catalogue entry other people
+    see, and cannot accumulate on a server that was never meant to hold
+    anyone's wardrobe. The garment is built in memory, scored, and discarded
+    with the request - exactly as the body profile already is.
+
+    The same engine, the same bands and the same body as the catalogue path,
+    so a typed garment and a catalogue one can be compared like for like. The
+    only difference travels in the output rather than the arithmetic: every
+    measurement is stamped ``USER_ENTERED``, whose confidence weight is well
+    below a measured garment's, so the result reports its own standing.
+    """
+    profile = request.profile.to_domain()
+
+    if not garment_type_suits(request.garment.garment_type, profile.body_type):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"{garment_type_label(request.garment.garment_type)} is not cut "
+                f"for a {profile.body_type.value} body. Scoring it against this "
+                f"profile would use ease targets drafted for a different body."
+            ),
+        )
+
+    garment = request.garment.to_domain(profile.body_type)
+    lookup: ClearanceLookup | None = clearance_lookup(
+        profile, garment, request.measured_sections
+    )
+
+    try:
+        recommendation = recommend_size(profile, garment, clearance_for=lookup)
+    except InsufficientFitDataError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return AnalyseResponse(
+        recommendation=recommendation,
+        results=list(recommendation.all_results),
+    )
+
+
+class FabricChoiceOut(BaseModel):
+    """One answer to "how stretchy is it?", with what it assumes."""
+
+    value: FabricChoice
+    label: str
+    hint: str
+    stretch_pct: float
+    is_knit: bool
+
+
+@router.get(
+    "/fabric-choices",
+    response_model=list[FabricChoiceOut],
+    summary="The stretch options a typed-in garment can declare",
+)
+def fabric_choices() -> list[FabricChoiceOut]:
+    """Published rather than hard-coded in the interface.
+
+    The stretch figure behind each answer is a modelling assumption, and it
+    belongs beside the other modelling assumptions. Returning it means the
+    interface can show the user what their answer actually assumed.
+    """
+    return [
+        FabricChoiceOut(
+            value=choice,
+            label=FABRIC_CHOICE_LABELS[choice],
+            hint=FABRIC_CHOICE_HINTS[choice],
+            stretch_pct=fabric_for(choice).stretch_pct,
+            is_knit=fabric_for(choice).is_knit,
+        )
+        for choice in FabricChoice
+    ]

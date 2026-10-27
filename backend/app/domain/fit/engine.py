@@ -251,7 +251,12 @@ def analyse_garment(
             f"could be compared against this body profile."
         )
 
-    return tuple(sorted(analysed, key=lambda r: r.final_score, reverse=True))
+    # Score first, then how centred the size sits in its bands. The second
+    # term only ever separates sizes the first cannot - which happens often,
+    # because the scoring curve is a plateau and neighbouring sizes routinely
+    # both score 100. Sorting on score alone left that to the order the sizes
+    # arrived in, which is a decision nobody made.
+    return tuple(sorted(analysed, key=lambda r: r.ranking_key))
 
 
 # ---------------------------------------------------------------------------

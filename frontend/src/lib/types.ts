@@ -676,6 +676,46 @@ export interface IdealGarmentResponse {
   targets: GarmentTargets
 }
 
+// ---- A garment the user typed in (mirrors app/schemas/garment.py) ----
+
+/** How stretchy a typed-in garment is, in the terms a shopper can answer. */
+export type FabricChoice = 'no_stretch' | 'slight_stretch' | 'stretchy' | 'very_stretchy'
+
+export interface FabricChoiceOption {
+  value: FabricChoice
+  label: string
+  hint: string
+  /** What the answer assumes, so the user can see what they committed to. */
+  stretch_pct: number
+  is_knit: boolean
+}
+
+export interface InlineMeasurement {
+  dimension: GarmentDimension
+  value_cm: number
+}
+
+export interface InlineSize {
+  size_label: string
+  measurements: InlineMeasurement[]
+}
+
+/**
+ * A garment described by the person holding it.
+ *
+ * Scored by the same engine as a catalogue garment and then discarded: there
+ * is no endpoint that stores one, so typing a garment in cannot change the
+ * catalogue anyone else sees.
+ */
+export interface InlineGarmentInput {
+  name: string
+  brand: string
+  garment_type: GarmentType
+  sleeve_style: SleeveStyle
+  fabric: FabricChoice
+  sizes: InlineSize[]
+}
+
 export const SITE_LABELS: Record<BodySite, string> = {
   height: 'Height',
   neck_girth: 'Neck',

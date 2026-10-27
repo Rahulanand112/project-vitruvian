@@ -227,6 +227,28 @@ export const crossBrand = (
     product_ids: productIds ?? null,
   })
 
+/**
+ * Score a garment the user typed in.
+ *
+ * Deliberately a different endpoint from `analyseFit` rather than an optional
+ * field on it: the inline route has no database session at all, so a typed
+ * garment cannot reach the catalogue even by mistake.
+ */
+export const analyseInlineGarment = (
+  profile: T.BodyProfileInput,
+  garment: T.InlineGarmentInput,
+  measuredSections: T.CrossSection[] = [],
+): Promise<T.AnalyseResponse> =>
+  api.post<T.AnalyseResponse>('/fit/analyse-inline', {
+    profile,
+    garment,
+    measured_sections: measuredSections,
+  })
+
+/** The stretch options a typed-in garment can declare, and what each assumes. */
+export const getFabricChoices = (): Promise<T.FabricChoiceOption[]> =>
+  api.get<T.FabricChoiceOption[]>('/fit/fabric-choices')
+
 // ---- Validation ----
 
 /**

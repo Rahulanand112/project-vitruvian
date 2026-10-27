@@ -255,3 +255,47 @@ class SizeFitResult(BaseModel):
     def is_recommendable(self) -> bool:
         """Whether this size may be offered as a recommendation at all."""
         return not self.veto_applied and self.verdict is not FitVerdict.UNSUITABLE
+
+    @property
+    def band_offset(self) -> float:
+        """How far off-centre this size sits in its bands, 0 (centred) to 1 (at an edge).
+
+        The scoring curve is a plateau: anywhere inside a band scores full
+        marks, so two neighbouring sizes can both score exactly 100 and the
+        engine has no opinion between them. Something has to decide, and
+        leaving it to the order sizes happen to appear in is not an answer -
+        it is the same arbitrary choice, just harder to see.
+
+        This is the tie-break: prefer the size sitting nearest the middle of
+        its bands. The argument is specific to this system rather than a
+        general preference for middles. Every body measurement here is an
+        *estimate* carrying a stated confidence, so the real question between
+        two sizes that both fit is which one still fits if the measurement is
+        a little wrong - and that is the centred one, which has room to drift
+        in either direction before it leaves the band.
+
+        Weighted by each dimension's importance, so being centred at the
+        shoulder counts for more than being centred at the hem. Dimensions
+        with a degenerate band contribute nothing rather than a division by
+        zero.
+        """
+        total_weight = 0.0
+        total = 0.0
+        for dimension in self.dimensions:
+            half_width = (dimension.ideal_max_cm - dimension.ideal_min_cm) / 2.0
+            if half_width <= 0.0:
+                continue
+            midpoint = (dimension.ideal_min_cm + dimension.ideal_max_cm) / 2.0
+            offset = abs(dimension.effective_ease_cm - midpoint) / half_width
+            total += dimension.weight * min(1.0, offset)
+            total_weight += dimension.weight
+
+        return total / total_weight if total_weight > 0.0 else 1.0
+
+    @property
+    def ranking_key(self) -> tuple[float, float]:
+        """Sort key placing the best size first.
+
+        Score dominates; ``band_offset`` only separates sizes the score cannot.
+        """
+        return (-self.final_score, self.band_offset)

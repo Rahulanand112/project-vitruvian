@@ -221,3 +221,96 @@ class Garment(BaseModel):
     @property
     def size_labels(self) -> tuple[str, ...]:
         return tuple(s.size_label for s in self.sizes)
+
+
+class FabricChoice(StrEnum):
+    """How stretchy a garment is, in words a shopper can answer.
+
+    A user entering a garment from its label cannot be asked for a weft
+    elongation fraction. They can be asked whether the thing stretches, so
+    these four presets are what that question maps onto.
+
+    Each preset is a **stated assumption about a class of cloth**, not a
+    measurement of the specific garment in front of the user. Anything scored
+    through one is marked ``USER_ENTERED`` provenance, which carries the
+    lowest non-zero confidence weight in the system, so a comparison built on
+    these never reports the confidence of one built on a measured garment.
+    """
+
+    NO_STRETCH = "no_stretch"
+    SLIGHT_STRETCH = "slight_stretch"
+    STRETCHY = "stretchy"
+    VERY_STRETCHY = "very_stretchy"
+
+
+FABRIC_PRESETS: dict[FabricChoice, Fabric] = {
+    FabricChoice.NO_STRETCH: Fabric(
+        name="Non-stretch woven",
+        stretch_pct=0.02,
+        warp_stretch_ratio=0.2,
+        usable_stretch_fraction=0.5,
+        recovery=0.95,
+        stiffness=0.8,
+        is_knit=False,
+        source_note=(
+            "Preset for a rigid woven - shirting cotton, linen, denim without "
+            "elastane. A stated assumption for a class of cloth, not a "
+            "measurement of any particular garment."
+        ),
+    ),
+    FabricChoice.SLIGHT_STRETCH: Fabric(
+        name="Woven with a little give",
+        stretch_pct=0.08,
+        warp_stretch_ratio=0.25,
+        usable_stretch_fraction=0.5,
+        recovery=0.9,
+        stiffness=0.65,
+        is_knit=False,
+        source_note=(
+            "Preset for a woven with a small elastane content, the kind that "
+            "gives slightly when pulled but holds its shape."
+        ),
+    ),
+    FabricChoice.STRETCHY: Fabric(
+        name="Knit jersey",
+        stretch_pct=0.15,
+        warp_stretch_ratio=0.6,
+        usable_stretch_fraction=0.5,
+        recovery=0.85,
+        stiffness=0.35,
+        is_knit=True,
+        source_note="Preset for a plain cotton jersey, as a t-shirt is made from.",
+    ),
+    FabricChoice.VERY_STRETCHY: Fabric(
+        name="High-stretch knit",
+        stretch_pct=0.25,
+        warp_stretch_ratio=0.6,
+        usable_stretch_fraction=0.5,
+        recovery=0.8,
+        stiffness=0.25,
+        is_knit=True,
+        source_note=(
+            "Preset for a knit with noticeable elastane - ribbed, performance "
+            "or athleisure cloth."
+        ),
+    ),
+}
+
+FABRIC_CHOICE_LABELS: dict[FabricChoice, str] = {
+    FabricChoice.NO_STRETCH: "No stretch",
+    FabricChoice.SLIGHT_STRETCH: "A little give",
+    FabricChoice.STRETCHY: "Stretchy",
+    FabricChoice.VERY_STRETCHY: "Very stretchy",
+}
+
+FABRIC_CHOICE_HINTS: dict[FabricChoice, str] = {
+    FabricChoice.NO_STRETCH: "Shirting cotton, linen, rigid denim.",
+    FabricChoice.SLIGHT_STRETCH: "A woven with a touch of elastane.",
+    FabricChoice.STRETCHY: "An ordinary t-shirt jersey.",
+    FabricChoice.VERY_STRETCHY: "Ribbed or performance knit.",
+}
+
+
+def fabric_for(choice: FabricChoice) -> Fabric:
+    """The preset fabric behind a shopper's answer."""
+    return FABRIC_PRESETS[choice]
