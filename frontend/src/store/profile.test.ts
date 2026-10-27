@@ -263,3 +263,134 @@ describe('startingPointFor', () => {
     expect(tall.height).toBe(192.5)
   })
 })
+
+describe('changing height', () => {
+  /**
+   * Height is the calibration input: a photographed body is measured in pixels
+   * and converted through the stated height, and a typed body starts from
+   * proportions for it. So a change to it has to carry the derived values with
+   * it - and must not touch the ones the user supplied, which is the half of
+   * the rule that is easy to get wrong and impossible to notice afterwards.
+   */
+
+  it('scales a photo-derived estimate by the change in height', () => {
+    useProfile.getState().applyCapture(captureResult()) // 178 cm, chest 101.5
+    useProfile.getState().setHeight(89) // exactly half
+
+    const chest = useProfile.getState().measurements.chest_girth
+    expect(chest?.valueCm).toBeCloseTo(50.8, 1)
+    expect(chest?.source).toBe('estimated')
+    expect(chest?.method).toMatch(/rescaled/)
+  })
+
+  it('never alters a value the user typed', () => {
+    useProfile.getState().setMeasurement('chest_girth', 104)
+    useProfile.getState().setHeight(200)
+
+    const chest = useProfile.getState().measurements.chest_girth
+    expect(chest?.valueCm).toBe(104)
+    expect(chest?.source).toBe('tape_measured')
+    expect(chest?.method).not.toMatch(/rescaled/)
+  })
+
+  it('never alters a value the user confirmed', () => {
+    const before = useProfile.getState().measurements.waist_girth!.valueCm
+    useProfile.getState().confirmMeasurement('waist_girth')
+    useProfile.getState().setHeight(200)
+
+    const waist = useProfile.getState().measurements.waist_girth
+    expect(waist?.valueCm).toBe(before)
+    expect(waist?.source).toBe('user_confirmed')
+  })
+
+  it('recomputes an untouched starting point from the proportions, not by scaling', () => {
+    // Recomputing is exact: it gives what the user would have been handed had
+    // they typed the new height first. Scaling a rounded value twice would
+    // drift away from that.
+    useProfile.getState().setHeight(192.5)
+
+    const expected = startingPointFor('male', 192.5)
+    const chest = useProfile.getState().measurements.chest_girth
+    expect(chest?.valueCm).toBe(expected.chest_girth)
+    expect(chest?.method).not.toMatch(/rescaled/)
+  })
+
+  it('scales the measured cross-sections too, so the body and the figures agree', () => {
+    // These feed the 3D view. Leaving them would leave the picture describing
+    // the old body while the numbers beside it described the new one - the one
+    // thing this project claims cannot happen.
+    useProfile.getState().applyCapture(captureResult())
+    const before = useProfile.getState().measuredSections[0]!.girth_cm
+
+    useProfile.getState().setHeight(89) // half of 178
+
+    const after = useProfile.getState().measuredSections[0]!.girth_cm
+    expect(after).toBeCloseTo(before / 2, 1)
+  })
+
+  it('reports what it changed and what it left alone', () => {
+    useProfile.getState().applyCapture(captureResult())
+    useProfile.getState().setMeasurement('chest_girth', 104)
+    useProfile.getState().setHeight(180)
+
+    const change = useProfile.getState().heightChange
+    expect(change?.fromCm).toBe(178)
+    expect(change?.toCm).toBe(180)
+    expect(change?.kept).toContain('chest_girth')
+    expect(change?.scaled).toContain('waist_girth')
+    expect(change?.scaled).not.toContain('chest_girth')
+  })
+
+  it('does nothing at all when the height has not moved', () => {
+    const before = useProfile.getState().measurements
+    useProfile.getState().setHeight(useProfile.getState().heightCm)
+
+    expect(useProfile.getState().measurements).toBe(before)
+    expect(useProfile.getState().heightChange).toBeNull()
+  })
+
+  it('ignores a height that is not a usable number', () => {
+    const before = useProfile.getState().heightCm
+    useProfile.getState().setHeight(Number.NaN)
+    useProfile.getState().setHeight(0)
+    useProfile.getState().setHeight(-180)
+
+    expect(useProfile.getState().heightCm).toBe(before)
+  })
+
+  it('does not stack a rescale note on every change', () => {
+    // Otherwise the method string grows a tail of every height ever tried,
+    // and the row's caption becomes unreadable.
+    useProfile.getState().applyCapture(captureResult())
+    useProfile.getState().setHeight(180)
+    useProfile.getState().setHeight(182)
+    useProfile.getState().setHeight(184)
+
+    const method = useProfile.getState().measurements.chest_girth!.method
+    expect(method.match(/rescaled/g)).toHaveLength(1)
+  })
+
+  it('clears a stale note when the profile is replaced', () => {
+    useProfile.getState().setHeight(180)
+    expect(useProfile.getState().heightChange).not.toBeNull()
+
+    useProfile.getState().applyCapture(captureResult())
+    expect(useProfile.getState().heightChange).toBeNull()
+  })
+
+  it('rescaling twice lands where one change of the same size would', () => {
+    // The composition property. Scaling is multiplicative, so two steps must
+    // agree with one - otherwise the value a user ends up with depends on the
+    // path they took to get there.
+    useProfile.getState().applyCapture(captureResult())
+    useProfile.getState().setHeight(89)
+    const halved = useProfile.getState().measurements.waist_girth!.valueCm
+
+    useProfile.getState().applyCapture(captureResult())
+    useProfile.getState().setHeight(133.5) // three quarters
+    useProfile.getState().setHeight(89) // then down to half overall
+    const stepped = useProfile.getState().measurements.waist_girth!.valueCm
+
+    expect(stepped).toBeCloseTo(halved, 0)
+  })
+})

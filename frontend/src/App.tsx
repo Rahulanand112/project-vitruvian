@@ -11,6 +11,7 @@ import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
 import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
+import { IdealGarmentPanel } from '@/features/fit/IdealGarmentPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
 import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
@@ -147,7 +148,8 @@ export default function App() {
           <div className="space-y-4">
             <CapturePanel />
             <CalibrationPanel />
-            <MeasurementPanel />
+            <MeasurementPanel profile={profile} />
+            <IdealGarmentPanel profile={profile} />
             <BarcodeScanner
               onResolved={(resolution) => {
                 setProduct({

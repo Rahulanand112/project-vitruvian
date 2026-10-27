@@ -15,7 +15,14 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.domain.body import BodyProfile
 from app.domain.bodymodel.cross_section import CrossSection
+from app.domain.enums import (
+    GarmentType,
+    garment_class_of,
+    garment_type_label,
+    garment_type_suits,
+)
 from app.domain.fit.engine import ClearanceLookup, InsufficientFitDataError
+from app.domain.fit.targets import GarmentTargets, garment_targets
 from app.domain.fit.trace import SizeFitResult
 from app.domain.garment import Garment
 from app.domain.recommendation import (
@@ -152,3 +159,56 @@ def cross_brand(
         )
 
     return translate_across_brands(profile, garments)
+
+
+class IdealGarmentRequest(BaseModel):
+    """Which body, and which kind of garment the targets are for."""
+
+    profile: BodyProfileInput
+    garment_type: GarmentType = Field(
+        description=(
+            "The kind of garment being shopped for. Its construction class "
+            "decides the ease targets: a knit top is cut far closer than a "
+            "woven shirt for the same body."
+        )
+    )
+
+
+class IdealGarmentResponse(BaseModel):
+    garment_type: GarmentType
+    garment_type_label: str
+    targets: GarmentTargets
+
+
+@router.post(
+    "/ideal-garment",
+    response_model=IdealGarmentResponse,
+    summary="Garment measurements that would fit this body",
+)
+def ideal_garment(
+    request: IdealGarmentRequest = Body(...),
+) -> IdealGarmentResponse:
+    """Run the ease bands backwards: body + band, converted back to flat.
+
+    No database, because no product is involved - this is what a garment that
+    fits *would* measure, not a search for one that does. The numbers come
+    from the same ``band_for()`` the engine scores against, so the targets
+    shown beside a recommendation cannot contradict it.
+    """
+    profile = request.profile.to_domain()
+
+    if not garment_type_suits(request.garment_type, profile.body_type):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"{garment_type_label(request.garment_type)} is not cut for a "
+                f"{profile.body_type.value} body, so there are no ease targets "
+                f"for that combination."
+            ),
+        )
+
+    return IdealGarmentResponse(
+        garment_type=request.garment_type,
+        garment_type_label=garment_type_label(request.garment_type),
+        targets=garment_targets(profile, garment_class_of(request.garment_type)),
+    )

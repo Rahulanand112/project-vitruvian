@@ -147,6 +147,43 @@ export const getSurface = (
     size_label: options.sizeLabel ?? null,
   })
 
+// ---- Measurement bounds and review ----
+
+/**
+ * The bounds each measurement is held to, for one body type.
+ *
+ * The source of truth is the backend. Fetching them keeps the number the form
+ * accepts and the number the API accepts the same number.
+ */
+export const getMeasurementRanges = (
+  bodyType: T.BodyType,
+): Promise<T.MeasurementRange[]> =>
+  api.get<T.MeasurementRange[]>(`/body/measurement-ranges?body_type=${bodyType}`)
+
+/**
+ * What is worth confirming about a profile.
+ *
+ * Nothing is stored: the profile is read, reviewed and forgotten. An empty
+ * warning list is a real answer, not a missing one.
+ */
+export const reviewProfile = (profile: T.BodyProfileInput): Promise<T.ProfileReview> =>
+  api.post<T.ProfileReview>('/body/validate', profile)
+
+/**
+ * The measurements a garment of this kind would need to fit this body.
+ *
+ * Computed server-side from the same ease bands the recommendation is scored
+ * against, so the targets shown beside a verdict cannot contradict it.
+ */
+export const getIdealGarment = (
+  profile: T.BodyProfileInput,
+  garmentType: T.GarmentType,
+): Promise<T.IdealGarmentResponse> =>
+  api.post<T.IdealGarmentResponse>('/fit/ideal-garment', {
+    profile,
+    garment_type: garmentType,
+  })
+
 // ---- Measurement ----
 
 export const estimateMeasurements = (

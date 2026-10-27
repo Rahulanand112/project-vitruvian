@@ -575,6 +575,90 @@ export interface ValidationResponse {
   reportable: boolean
 }
 
+// ---- Measurement bounds and review (mirrors app/domain/measurement/plausibility.py) ----
+
+/**
+ * What a measurement is allowed to be, for one site and one body type.
+ *
+ * Two tiers, and the difference matters. `min_cm`/`max_cm` are what the API
+ * refuses: values that can only be a typing mistake. `typical_min_cm`/
+ * `typical_max_cm` are the range this project's proportional model was written
+ * around - outside them a value is flagged for confirmation and used exactly
+ * as given, never altered and never rejected.
+ *
+ * Fetched rather than declared here. A second copy of these limits in the
+ * frontend would drift, and it would drift silently: the form would accept a
+ * value the API then refused, or warn about one the engine was happy with.
+ */
+export interface MeasurementRange {
+  site: BodySite
+  label: string
+  min_cm: number
+  max_cm: number
+  typical_min_cm: number
+  typical_max_cm: number
+  step_cm: number
+  hard_note: string
+  typical_note: string
+}
+
+/** Something worth confirming - never a refusal, never a correction. */
+export interface MeasurementWarning {
+  sites: BodySite[]
+  message: string
+  detail: string
+}
+
+export interface ProfileReview {
+  body_type: BodyType
+  warnings: MeasurementWarning[]
+  checked_sites: BodySite[]
+}
+
+// ---- Ideal garment measurements (mirrors app/domain/fit/targets.py) ----
+
+/** What one dimension of a garment that fits this body would measure. */
+export interface GarmentTarget {
+  dimension: GarmentDimension
+  label: string
+  comparison: 'circumference' | 'linear' | 'length'
+  body_site: BodySite
+  body_label: string
+  body_value_cm: number
+  ease_min_cm: number
+  ease_max_cm: number
+  /** The flat measurement a size chart publishes: half a girth. */
+  flat_min_cm: number
+  flat_max_cm: number
+  is_half_measure: boolean
+  weight: number
+  is_critical: boolean
+  rationale: string
+}
+
+export interface MissingGarmentTarget {
+  dimension: GarmentDimension
+  label: string
+  body_site: BodySite
+  body_label: string
+  reason: string
+}
+
+export interface GarmentTargets {
+  body_type: BodyType
+  fit_intent: FitIntent
+  garment_class: GarmentClass
+  targets: GarmentTarget[]
+  missing: MissingGarmentTarget[]
+  note: string
+}
+
+export interface IdealGarmentResponse {
+  garment_type: GarmentType
+  garment_type_label: string
+  targets: GarmentTargets
+}
+
 export const SITE_LABELS: Record<BodySite, string> = {
   height: 'Height',
   neck_girth: 'Neck',
