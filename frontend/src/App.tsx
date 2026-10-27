@@ -13,17 +13,20 @@ import { FitPanel } from '@/features/fit/FitPanel'
 import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
 import { IdealGarmentPanel } from '@/features/fit/IdealGarmentPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
-import { GarmentPicker } from '@/features/garment/GarmentPicker'
+import {
+  GarmentSource,
+  type GarmentSelection,
+} from '@/features/garment/GarmentSource'
 import { ValidationPanel } from '@/features/validation/ValidationPanel'
 import {
   analyseFit,
+  analyseInlineGarment,
   ApiUnreachableError,
   getBodyModel,
   getHealth,
   getSurface,
 } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import type { ProductSummary } from '@/lib/types'
 import { useProfile } from '@/store/profile'
 
 // Deferred: three.js, MediaPipe and zxing between them are most of the
@@ -127,10 +130,11 @@ export default function App() {
   const profileState = useProfile()
   const profile = useMemo(() => profileState.toInput(), [profileState])
 
-  // Only the id and a label are needed here; the full product comes back
-  // with the analysis. Keeping it small lets a scan and a catalogue pick feed
-  // the same state without one of them carrying fields the other lacks.
-  const [product, setProduct] = useState<{ id: number; label: string } | null>(null)
+  // A garment is either one the catalogue knows or one the user measured.
+  // Both drive everything downstream - the verdict, the 3D body, the
+  // clearance field and the heatmap - so the whole page works the same way
+  // whichever it is.
+  const [product, setProduct] = useState<GarmentSelection | null>(null)
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
   const [showGarment, setShowGarment] = useState(true)
   const [showSections, setShowSections] = useState(true)
@@ -154,9 +158,17 @@ export default function App() {
   const analysis = useQuery({
     // measuredSections is part of the key as well as the request: the fit
     // clearance is computed against them, so a capture must invalidate it.
-    queryKey: ['analysis', profile, measuredSections, product?.id],
-    queryFn: () => analyseFit(profile, product!.id, measuredSections),
+    queryKey: ['analysis', profile, measuredSections, product],
+    queryFn: () =>
+      product!.kind === 'catalogue'
+        ? analyseFit(profile, product!.id, measuredSections)
+        : analyseInlineGarment(
+            profile,
+            (product as Extract<GarmentSelection, { kind: 'manual' }>).garment,
+            measuredSections,
+          ),
     enabled: product !== null,
+    retry: false,
   })
 
   const recommendation = analysis.data?.recommendation ?? null
@@ -171,11 +183,12 @@ export default function App() {
   const surfaceSize = shownFit?.size_label ?? null
 
   const surface = useQuery({
-    queryKey: ['surface', profile, measuredSections, product?.id, surfaceSize],
+    queryKey: ['surface', profile, measuredSections, product, surfaceSize],
     queryFn: () =>
       getSurface(profile, {
         measuredSections,
-        productId: product?.id ?? null,
+        productId: product?.kind === 'catalogue' ? product.id : null,
+        garment: product?.kind === 'manual' ? product.garment : null,
         sizeLabel: surfaceSize,
       }),
   })
@@ -202,10 +215,10 @@ export default function App() {
           <div className="space-y-6">
             <div ref={garmentRef}>
               <Section title="The garment" subtitle="what you are trying on">
-                <GarmentPicker
-                  selectedId={product?.id ?? null}
-                  onSelect={(next: ProductSummary) => {
-                    setProduct({ id: next.id, label: `${next.brand} ${next.name}` })
+                <GarmentSource
+                  selection={product}
+                  onSelect={(next) => {
+                    setProduct(next)
                     setSelectedSize(null)
                   }}
                 />
@@ -217,6 +230,7 @@ export default function App() {
                     <BarcodeScanner
                       onResolved={(resolution) => {
                         setProduct({
+                          kind: 'catalogue',
                           id: resolution.product.id,
                           label: `${resolution.product.brand} ${resolution.product.name}`,
                         })
@@ -238,6 +252,16 @@ export default function App() {
                 )}
               </Section>
             </div>
+
+            {analysis.error && (
+              <div className="rounded-panel border border-fit-critical/30 bg-fit-critical/5 px-4 py-3">
+                <p className="text-sm text-fit-poor">
+                  {analysis.error instanceof Error
+                    ? analysis.error.message
+                    : 'That garment could not be analysed.'}
+                </p>
+              </div>
+            )}
 
             {recommendation && (
               <Section title="The verdict" subtitle={product?.label}>

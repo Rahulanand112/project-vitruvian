@@ -28,8 +28,10 @@ from app.domain.bodymodel.surface import (
     SurfaceRing,
     build_body_surface,
 )
+from app.domain.enums import garment_type_label, garment_type_suits
 from app.domain.fit.heatmap import FitHeatmap
 from app.schemas.body import BodyProfileInput
+from app.schemas.garment import InlineGarmentInput
 from app.services.catalogue import ProductNotFoundError, load_garment
 from app.services.geometry import body_model_for, dressed_body, upper_arm_girth_of
 
@@ -37,11 +39,22 @@ router = APIRouter(prefix="/bodymodel", tags=["body model"])
 
 
 class SurfaceRequest(BaseModel):
-    """A profile, and optionally a garment to build a clearance field against."""
+    """A profile, and optionally a garment to build a clearance field against.
+
+    The garment may come from the catalogue (``product_id``) or be described
+    in the request (``garment``). Both paths produce the same response from
+    the same geometry: a garment somebody typed in gets the 3D body, the
+    clearance field and the fit heatmap exactly as a catalogue one does.
+
+    Supplying both is refused rather than silently preferring one, because
+    the caller clearly meant something and guessing which would eventually be
+    wrong.
+    """
 
     profile: BodyProfileInput
     measured_sections: list[CrossSection] = Field(default_factory=list)
     product_id: int | None = None
+    garment: InlineGarmentInput | None = None
     size_label: str | None = None
     angles: int = Field(
         default=DEFAULT_ANGLES,
@@ -94,13 +107,39 @@ def surface(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    if request.product_id is None or request.size_label is None:
+    if request.product_id is not None and request.garment is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Supply either a product_id or a garment, not both - there is "
+                "no sensible way to choose between them."
+            ),
+        )
+
+    product_id = request.product_id
+    inline = request.garment
+    if request.size_label is None or (product_id is None and inline is None):
         return SurfaceResponse(body=body)
 
-    try:
-        garment = load_garment(session, request.product_id)
-    except ProductNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if inline is not None:
+        if not garment_type_suits(inline.garment_type, profile.body_type):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"{garment_type_label(inline.garment_type)} is not cut for a "
+                    f"{profile.body_type.value} body."
+                ),
+            )
+        # Built in memory and discarded with the request, exactly as on the
+        # fit route. No session is touched on this path.
+        garment = inline.to_domain(profile.body_type)
+    elif product_id is not None:
+        try:
+            garment = load_garment(session, product_id)
+        except ProductNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+    else:  # pragma: no cover - excluded by the guard above
+        return SurfaceResponse(body=body)
 
     if garment.body_type is not profile.body_type:
         # The same refusal the fit route makes, for the same reason: the 3D

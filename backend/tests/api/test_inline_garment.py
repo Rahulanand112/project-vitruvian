@@ -241,3 +241,92 @@ def test_the_fabric_choices_publish_what_they_assume(client: TestClient) -> None
     assert by_value["stretchy"]["stretch_pct"] < by_value["very_stretchy"]["stretch_pct"]
     assert by_value["no_stretch"]["is_knit"] is False
     assert by_value["very_stretchy"]["is_knit"] is True
+
+
+# ---------------------------------------------------------------------------
+# The 3D body, for a garment nobody published
+# ---------------------------------------------------------------------------
+
+
+def test_a_typed_garment_gets_the_same_3d_body_as_a_catalogue_one(
+    client: TestClient,
+) -> None:
+    """Otherwise typing one in would be a second-class path.
+
+    The point of entering a garment by hand is to get the same answer about
+    it, and the answer includes the picture. A verdict without the shell and
+    the heatmap would leave the user reading numbers with no way to see where
+    the garment actually sits.
+    """
+    response = client.post(
+        "/api/bodymodel/surface",
+        json={
+            "profile": reference_profile(),
+            "garment": inline_garment(),
+            "size_label": "M",
+        },
+    )
+    assert response.status_code == 200, response.text
+
+    body = response.json()
+    assert body["garment"] is not None, "no garment shell was built"
+    assert body["heatmap"] is not None, "no fit heatmap was computed"
+    assert body["clearance"] is not None
+
+    scored = [ring for ring in body["heatmap"]["rings"] if ring["site"]]
+    assert len(scored) >= 3
+
+
+def test_supplying_both_a_product_and_a_garment_is_refused(client: TestClient) -> None:
+    """There is no sensible way to choose between them, so it does not try."""
+    response = client.post(
+        "/api/bodymodel/surface",
+        json={
+            "profile": reference_profile(),
+            "product_id": 1,
+            "garment": inline_garment(),
+            "size_label": "M",
+        },
+    )
+    assert response.status_code == 422
+    assert "not both" in response.json()["detail"]
+
+
+def test_the_surface_route_refuses_a_garment_cut_for_another_body(
+    client: TestClient,
+) -> None:
+    """The same refusal the fit route makes, for the same reason.
+
+    If the two disagreed, the 3D view would happily draw a garment the fit
+    panel had just declined to assess.
+    """
+    response = client.post(
+        "/api/bodymodel/surface",
+        json={
+            "profile": reference_profile(),
+            "garment": inline_garment(garment_type="shirt_top"),
+            "size_label": "M",
+        },
+    )
+    assert response.status_code == 422
+    assert "not cut for a male body" in response.json()["detail"]
+
+
+def test_a_typed_garment_writes_nothing_even_through_the_surface_route(
+    client: TestClient,
+) -> None:
+    """The route has no session; this checks the consequence rather than the code."""
+    before = client.get("/api/catalogue/products").json()
+
+    for _ in range(3):
+        client.post(
+            "/api/bodymodel/surface",
+            json={
+                "profile": reference_profile(),
+                "garment": inline_garment(),
+                "size_label": "M",
+            },
+        )
+
+    after = client.get("/api/catalogue/products").json()
+    assert [p["id"] for p in after] == [p["id"] for p in before]

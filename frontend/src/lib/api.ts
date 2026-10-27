@@ -132,18 +132,28 @@ export const getBodyModel = (
     measured_sections: measuredSections,
   })
 
+/**
+ * The body surface, and the garment shell over it when a garment is given.
+ *
+ * The garment may be a catalogue product or one the user typed in. Both
+ * produce the same response from the same geometry, so a typed garment gets
+ * the 3D body, the clearance field and the fit heatmap exactly as a catalogue
+ * one does. Supplying both is refused by the server rather than guessed at.
+ */
 export const getSurface = (
   profile: T.BodyProfileInput,
   options: {
     measuredSections?: T.CrossSection[]
     productId?: number | null
+    garment?: T.InlineGarmentInput | null
     sizeLabel?: string | null
   } = {},
 ): Promise<T.SurfaceResponse> =>
   api.post<T.SurfaceResponse>('/bodymodel/surface', {
     profile,
     measured_sections: options.measuredSections ?? [],
-    product_id: options.productId ?? null,
+    product_id: options.garment ? null : (options.productId ?? null),
+    garment: options.garment ?? null,
     size_label: options.sizeLabel ?? null,
   })
 
