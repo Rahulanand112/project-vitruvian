@@ -171,10 +171,69 @@ function captionedTable(caption, header, rows) {
 // The title block, which spans both columns.
 // ---------------------------------------------------------------------------
 
+const AUTHORS = [
+  ['Bheemavarapu Rahul Anand', 'bheemavarapu.rahul2023@vitstudent.ac.in'],
+  ['Vishnu Vardhan Boddu', 'Vishnuvardhan.boddu2023@vitstudent.ac.in'],
+  ['Veekshith Gali', 'veekshith.gali2023@vitstudent.ac.in'],
+]
+
+const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+const NO_BORDERS = {
+  top: NO_BORDER,
+  bottom: NO_BORDER,
+  left: NO_BORDER,
+  right: NO_BORDER,
+  insideHorizontal: NO_BORDER,
+  insideVertical: NO_BORDER,
+}
+
+/**
+ * One author's block: name, school, institution, city, email.
+ *
+ * Laid out as a borderless table rather than a three-column section, because
+ * the body below already switches to two columns and one continuous section
+ * cannot hold two different column counts. A table gives the three
+ * side-by-side blocks IEEE format expects without disturbing that.
+ */
+function authorCell(name, email, width) {
+  const line = (text, opts = {}) =>
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 20 },
+      children: [
+        new TextRun({
+          text,
+          font: FONT,
+          size: opts.size ?? 20,
+          italics: Boolean(opts.italics),
+          color: opts.link ? '0563C1' : undefined,
+          underline: opts.link ? {} : undefined,
+        }),
+      ],
+    })
+
+  return new TableCell({
+    width: { size: width, type: WidthType.DXA },
+    borders: NO_BORDERS,
+    margins: { top: 0, bottom: 0, left: 60, right: 60 },
+    children: [
+      line(name, { size: 22, italics: true }),
+      line('School of Computer Science and Engineering'),
+      line('Vellore Institute of Technology'),
+      line('Vellore, India'),
+      line(email, { link: true }),
+    ],
+  })
+}
+
+const AUTHOR_WIDTH = Math.floor(
+  (PAGE.width - MARGIN.left - MARGIN.right) / AUTHORS.length,
+)
+
 const titleBlock = [
   new Paragraph({
     alignment: AlignmentType.CENTER,
-    spacing: { after: 160 },
+    spacing: { after: 200 },
     children: [
       new TextRun({
         text:
@@ -185,23 +244,19 @@ const titleBlock = [
       }),
     ],
   }),
-  new Paragraph({
-    alignment: AlignmentType.CENTER,
-    spacing: { after: 40 },
-    children: [new TextRun({ text: 'Rahul Anand', font: FONT, size: 22 })],
-  }),
-  new Paragraph({
-    alignment: AlignmentType.CENTER,
-    spacing: { after: 240 },
-    children: [
-      new TextRun({
-        text: 'Department of Computer Science and Engineering, [Institution], [City], India',
-        font: FONT,
-        size: 20,
-        italics: true,
+  new Table({
+    width: { size: AUTHOR_WIDTH * AUTHORS.length, type: WidthType.DXA },
+    columnWidths: AUTHORS.map(() => AUTHOR_WIDTH),
+    borders: NO_BORDERS,
+    rows: [
+      new TableRow({
+        children: AUTHORS.map(([name, email]) =>
+          authorCell(name, email, AUTHOR_WIDTH),
+        ),
       }),
     ],
   }),
+  new Paragraph({ spacing: { after: 240 }, children: [] }),
 ]
 
 // ---------------------------------------------------------------------------
@@ -787,7 +842,7 @@ const content = [
 
   heading('Acknowledgment'),
   body(
-    'The author thanks the project supervisor for guidance throughout, and acknowledges the ' +
+    'The authors thank the project supervisor for guidance throughout, and acknowledge the ' +
       'maintainers of the open-source pose estimation and segmentation models on which the capture ' +
       'pipeline depends.',
     { noIndent: true },
