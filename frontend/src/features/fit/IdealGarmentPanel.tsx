@@ -1,10 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 
 import { Panel } from '@/components/ui/Panel'
 import { getGarmentTypes, getIdealGarment } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import type { BodyProfileInput, GarmentTarget, GarmentType } from '@/lib/types'
+import type { BodyProfileInput, GarmentTarget } from '@/lib/types'
 import { useProfile } from '@/store/profile'
 
 /**
@@ -74,7 +73,8 @@ function TargetRow({ target }: { target: GarmentTarget }) {
 
 export function IdealGarmentPanel({ profile }: { profile: BodyProfileInput }) {
   const bodyType = useProfile((s) => s.bodyType)
-  const [chosen, setChosen] = useState<GarmentType | null>(null)
+  const chosen = useProfile((s) => s.garmentType)
+  const setGarmentType = useProfile((s) => s.setGarmentType)
 
   const types = useQuery({
     queryKey: ['garment-types', bodyType],
@@ -82,8 +82,10 @@ export function IdealGarmentPanel({ profile }: { profile: BodyProfileInput }) {
     staleTime: Infinity,
   })
 
-  // A type chosen for the other body type would be refused by the API, so the
-  // selection only holds while it is still on offer.
+  // The choice lives in the store, so switching it here is the same switch
+  // onboarding made and the top bar reports. A type chosen for the other body
+  // type would be refused by the API, so the selection only holds while it is
+  // still on offer.
   const offered = types.data ?? []
   const active =
     offered.find((option) => option.garment_type === chosen)?.garment_type ??
@@ -113,7 +115,7 @@ export function IdealGarmentPanel({ profile }: { profile: BodyProfileInput }) {
               <button
                 key={option.garment_type}
                 type="button"
-                onClick={() => setChosen(option.garment_type)}
+                onClick={() => setGarmentType(option.garment_type)}
                 aria-pressed={active === option.garment_type}
                 className={cn(
                   'rounded-md border px-2 py-1 text-xs transition-colors',

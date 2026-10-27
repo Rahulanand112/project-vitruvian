@@ -4,6 +4,7 @@ import type { DemoProfile } from '@/store/demoProfiles'
 import type {
   BodyProfileInput,
   BodyType,
+  GarmentType,
   Correction,
   CrossSection,
   BodySite,
@@ -183,6 +184,25 @@ interface ProfileState {
   /** What the last height change did, or null if none has happened. */
   heightChange: HeightChange | null
 
+  /**
+   * What the user said they are shopping for.
+   *
+   * Chosen during onboarding and kept, because it decides which ease targets
+   * every figure on the page is measured against - a shirt and a t-shirt on
+   * the same body want measurements four centimetres apart. Null until asked.
+   */
+  garmentType: GarmentType | null
+
+  /**
+   * Whether the user has been through onboarding in this session.
+   *
+   * In memory only, like everything else here. A reload starts again, which
+   * is the honest consequence of keeping a name and a set of body
+   * measurements off the disk: there is nowhere to remember it that would not
+   * also be somewhere to leak it.
+   */
+  onboarded: boolean
+
   setName: (name: string) => void
   /** Change the height, rescaling everything that was derived from it. */
   setHeight: (cm: number) => void
@@ -191,6 +211,11 @@ interface ProfileState {
   /** Switch body type, resetting any measurement the user has not supplied. */
   setBodyType: (bodyType: BodyType) => void
   setFitIntent: (intent: FitIntent) => void
+  setGarmentType: (garmentType: GarmentType | null) => void
+  /** Mark onboarding finished, so the workspace will open. */
+  completeOnboarding: () => void
+  /** Return to onboarding without discarding anything already entered. */
+  reopenOnboarding: () => void
   /** Record a value the user typed. */
   setMeasurement: (site: BodySite, valueCm: number) => void
   /** Accept an estimate unchanged. */
@@ -217,6 +242,8 @@ export const useProfile = create<ProfileState>((set, get) => ({
   captureResult: null,
   measuredSections: [],
   heightChange: null,
+  garmentType: null,
+  onboarded: false,
   demoProfileId: null,
 
   setName: (name) => set({ name }),
@@ -317,10 +344,20 @@ export const useProfile = create<ProfileState>((set, get) => ({
         measuredSections: [],
         // The note would be describing measurements that no longer exist.
         heightChange: null,
+        // Garment types are offered per body type, and the API refuses a
+        // mismatch. Clearing it is better than carrying a choice that is
+        // about to be rejected.
+        garmentType: null,
       }
     }),
 
   setFitIntent: (intent) => set({ fitIntent: intent }),
+
+  setGarmentType: (garmentType) => set({ garmentType }),
+
+  completeOnboarding: () => set({ onboarded: true }),
+
+  reopenOnboarding: () => set({ onboarded: false }),
 
   setMeasurement: (site, valueCm) =>
     set((state) => ({
