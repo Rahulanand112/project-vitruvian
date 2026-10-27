@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import type { ClearanceField, Surface, SurfaceRing } from '@/lib/types'
+import type { ClearanceField, FitHeatmap, Surface, SurfaceRing } from '@/lib/types'
 
 /**
  * Building meshes from server-computed surfaces.
@@ -328,4 +328,175 @@ export function clearanceColours(
 /** Metres of body height, for camera framing and ring placement. */
 export function surfaceHeightM(surface: Surface): number {
   return surface.height_cm * CM_TO_M
+}
+
+// ---------------------------------------------------------------------------
+// Fit states
+//
+// The states themselves are decided in the backend, inside the same geometry
+// pipeline the fit engine reads, and classified against the same ease bands by
+// the same function. Nothing here decides what a colour means; this module
+// only says which colour each state is painted.
+//
+// That division is the point. The previous scale lived here and was keyed on
+// absolute distance, so it could not see the garment's class, the wearer's
+// body type or their fit intent - and a knit tee that the engine called a
+// good fit was painted as a warning, because its radial gap was under a
+// centimetre. A colour scale that cannot see the band cannot agree with it.
+// ---------------------------------------------------------------------------
+
+/** Every state the backend can report, worst first. */
+export const FIT_STATES = [
+  'cannot_close',
+  'too_tight',
+  'tight',
+  'good',
+  'loose',
+  'too_loose',
+] as const
+
+export type FitState = (typeof FIT_STATES)[number]
+
+/**
+ * A diverging scale with a neutral midpoint at "good".
+ *
+ * Deliberately not red-to-green. Red and green are the two hues most often
+ * confused, and they are exactly the two a fit scale would otherwise put at
+ * its extremes - so the one chart a colour-blind reader most needs to read
+ * would be the one they could not. This runs warm (tight) through neutral
+ * (good) to cool (loose), which separates by lightness and by hue, and every
+ * state also carries a label and a pattern in the legend so the colour is
+ * never the only carrier of meaning.
+ */
+const FIT_STATE_STYLE: Record<FitState, { colour: THREE.Color; label: string; hex: string }> = {
+  cannot_close: { colour: new THREE.Color('#6b1f2e'), label: 'Cannot be worn', hex: '#6b1f2e' },
+  too_tight: { colour: new THREE.Color('#c0392b'), label: 'Too tight', hex: '#c0392b' },
+  tight: { colour: new THREE.Color('#e08a3c'), label: 'Tight', hex: '#e08a3c' },
+  good: { colour: new THREE.Color('#d8d4c8'), label: 'Good fit', hex: '#d8d4c8' },
+  loose: { colour: new THREE.Color('#6aa6c8'), label: 'Loose', hex: '#6aa6c8' },
+  too_loose: { colour: new THREE.Color('#2f6f9f'), label: 'Too loose', hex: '#2f6f9f' },
+}
+
+/** Colour for one fit state. */
+export function fitStateColour(state: string): THREE.Color {
+  const style = FIT_STATE_STYLE[state as FitState]
+  return (style ? style.colour : UNKNOWN).clone()
+}
+
+/** Human label for one fit state. */
+export function fitStateLabel(state: string): string {
+  return FIT_STATE_STYLE[state as FitState]?.label ?? 'Not assessed'
+}
+
+/** Hex for one fit state, for legends and badges outside the 3D canvas. */
+export function fitStateHex(state: string): string {
+  return FIT_STATE_STYLE[state as FitState]?.hex ?? '#8b93a1'
+}
+
+/** The legend, in the order it should be shown. */
+export const FIT_LEGEND: { state: FitState; label: string; hex: string }[] = [
+  'cannot_close',
+  'too_tight',
+  'tight',
+  'good',
+  'loose',
+  'too_loose',
+].map((state) => ({
+  state: state as FitState,
+  label: FIT_STATE_STYLE[state as FitState].label,
+  hex: FIT_STATE_STYLE[state as FitState].hex,
+}))
+
+/**
+ * Build per-vertex colours from the backend's fit heatmap.
+ *
+ * The backend decides every state; this shades between them. It interpolates
+ * `fit_position` - a continuous, signed distance from the band, zero when
+ * ideal and ±1 at the state boundaries - rather than the states themselves,
+ * because a state is categorical and interpolating categories would stripe
+ * the surface at every level. Mapping the interpolated coordinate back
+ * through the same boundaries keeps the gradient smooth while leaving the
+ * meaning exactly where the backend put it.
+ *
+ * A level the garment does not cover stays neutral: a shirt says nothing
+ * about the legs.
+ */
+export function fitStateColours(
+  rings: SurfaceRing[],
+  heatmap: FitHeatmap | null,
+): (THREE.Color | null)[][] {
+  if (!heatmap || heatmap.rings.length === 0) {
+    return rings.map((r) => r.points.map(() => UNKNOWN))
+  }
+
+  const known = heatmap.rings
+    .map((r) => ({
+      height: r.height_fraction,
+      positions: r.fit_position,
+      states: r.states,
+    }))
+    .sort((a, b) => a.height - b.height)
+
+  const first = known[0]!
+  const last = known[known.length - 1]!
+
+  const sampleAt = (height: number, index: number): { t: number; state: string } | null => {
+    if (height < first.height || height > last.height) return null
+    for (let i = 0; i < known.length - 1; i++) {
+      const lower = known[i]!
+      const upper = known[i + 1]!
+      if (height >= lower.height && height <= upper.height) {
+        const span = upper.height - lower.height
+        const k = span === 0 ? 0 : (height - lower.height) / span
+        const a = lower.positions[index % lower.positions.length] ?? 0
+        const b = upper.positions[index % upper.positions.length] ?? 0
+        // The nearer ring supplies the categorical state, so a point can
+        // never be painted a state no ring actually reported.
+        const source = k < 0.5 ? lower : upper
+        return {
+          t: a + (b - a) * k,
+          state: source.states[index % source.states.length] ?? 'good',
+        }
+      }
+    }
+    return {
+      t: last.positions[index % last.positions.length] ?? 0,
+      state: last.states[index % last.states.length] ?? 'good',
+    }
+  }
+
+  return rings.map((ring) =>
+    ring.points.map((_, index) => {
+      const sample = sampleAt(ring.height_fraction, index)
+      if (sample === null) return UNKNOWN
+      // Unwearable is a geometric fact, not a position on a scale.
+      if (sample.state === 'cannot_close') return fitStateColour('cannot_close')
+      return fitPositionColour(sample.t)
+    }),
+  )
+}
+
+/**
+ * Colour for a point on the signed fit scale.
+ *
+ * The stops sit exactly where the backend's classification boundaries are, so
+ * the gradient and the discrete legend describe the same thing: -1 is where
+ * "tight" becomes "too tight", 0 is ideal, +1 is where "loose" becomes "too
+ * loose".
+ */
+export function fitPositionColour(t: number): THREE.Color {
+  const clamped = Math.max(-2, Math.min(2, t))
+  if (clamped <= -1) {
+    const k = Math.min(1, (-clamped - 1) / 1)
+    return fitStateColour('too_tight').lerp(fitStateColour('cannot_close'), k * 0.6)
+  }
+  if (clamped < 0) {
+    const k = -clamped // 0 at ideal, 1 at the too-tight boundary
+    return fitStateColour('good').lerp(fitStateColour('too_tight'), k)
+  }
+  if (clamped === 0) return fitStateColour('good')
+  if (clamped <= 1) {
+    return fitStateColour('good').lerp(fitStateColour('too_loose'), clamped)
+  }
+  return fitStateColour('too_loose')
 }

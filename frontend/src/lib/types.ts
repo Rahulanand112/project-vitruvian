@@ -44,6 +44,18 @@ export type FitClassification = 'too_tight' | 'tight' | 'good' | 'loose' | 'too_
 
 export type FitVerdict = 'excellent' | 'good' | 'acceptable' | 'poor' | 'unsuitable'
 
+/**
+ * Which set of proportional assumptions the body model is built from.
+ *
+ * Not a claim about any individual: two people of the same body type still
+ * get entirely different bodies, because every outline is scaled to their own
+ * measured girths. It selects level positions, section shapes and ease bands.
+ */
+export type BodyType = 'male' | 'female'
+
+/** What a shopper calls a garment. `GarmentClass` is how it is constructed. */
+export type GarmentType = 'formal_shirt' | 'casual_shirt' | 'tshirt' | 'shirt_top'
+
 export type FitIntent = 'slim' | 'regular' | 'relaxed'
 
 export type GarmentClass = 'woven_shirt' | 'knit_top'
@@ -64,6 +76,8 @@ export interface MeasurementInput {
 export interface BodyProfileInput {
   label: string
   height_cm: number
+  /** Which set of proportions the body is built from. */
+  body_type: BodyType
   fit_intent: FitIntent
   measurements: MeasurementInput[]
 }
@@ -201,6 +215,51 @@ export interface SleeveContact {
   crosses_axis: boolean
 }
 
+/**
+ * One body level, coloured by how the garment fits it.
+ *
+ * Every judgement here was made in the backend, against the same ease bands
+ * the fit engine scores with. The interface maps states to colours and
+ * decides nothing itself.
+ */
+export interface HeatmapRing {
+  label: string
+  height_fraction: number
+  site: BodySite | null
+  dimension: GarmentDimension
+  dimension_label: string
+  /** The level whose band governed this one, for derived rings. */
+  governed_by: string
+  states: FitStateName[]
+  /** Signed distance from the band: 0 ideal, -1 too tight, +1 too loose. */
+  fit_position: number[]
+  local_ease_cm: number[]
+  raw_local_ease_cm: number[]
+  ideal_min_cm: number
+  ideal_max_cm: number
+  mean_ease_cm: number
+  mean_raw_ease_cm: number
+  /** The level's own ease, and the quantity its verdict classifies. */
+  ring_ease_cm: number
+  /** What this level mostly is; agrees with the dimension's score. */
+  dominant_state: FitStateName
+  /** The most severe state anywhere on the ring. */
+  worst_state: FitStateName
+}
+
+export type FitStateName =
+  | 'cannot_close'
+  | 'too_tight'
+  | 'tight'
+  | 'good'
+  | 'loose'
+  | 'too_loose'
+
+export interface FitHeatmap {
+  rings: HeatmapRing[]
+  angles: number
+}
+
 export interface SurfaceResponse {
   body: Surface
   garment: Surface | null
@@ -211,6 +270,7 @@ export interface SurfaceResponse {
   seams: Seam[]
   sleeve_contacts: SleeveContact[]
   clearance: ClearanceField | null
+  heatmap: FitHeatmap | null
   deformation: DeformationReport | null
   notes: string[]
   note: string | null
@@ -281,10 +341,22 @@ export interface ProductSummary {
   brand: string
   name: string
   garment_class: GarmentClass
+  /** What a shopper calls it, as distinct from how it is constructed. */
+  garment_type: GarmentType
+  garment_type_label: string
+  /** The body this garment is cut for. */
+  body_type: BodyType
   sleeve_style: SleeveStyle
   description: string
   fabric_name: string
   size_labels: string[]
+}
+
+/** One kind of garment offered for a body type. */
+export interface GarmentTypeOption {
+  garment_type: GarmentType
+  label: string
+  garment_class: GarmentClass
 }
 
 export interface BarcodeResolution {
@@ -435,6 +507,8 @@ export interface ViewCapture {
 
 export interface CaptureSubmission {
   height_cm: number
+  /** Which anatomical levels and depth proportions to measure against. */
+  body_type: BodyType
   front: ViewCapture
   side?: ViewCapture | null
 }
@@ -460,13 +534,28 @@ export interface MeasurementEstimate {
   note: string | null
 }
 
+/**
+ * Whether a capture was good enough to measure, and how loudly to hedge.
+ *
+ * A capture that fails the gate never reaches here - the request is refused
+ * with the reasons instead. `provisional` marks the band above the floor but
+ * below the point where figures should be shown without a caveat.
+ */
+export interface QualityGate {
+  usable: boolean
+  provisional: boolean
+  reasons: string[]
+}
+
 export interface MeasurementResult {
   height_cm: number
   estimates: MeasurementEstimate[]
   cross_sections: CrossSection[]
   quality: CaptureQuality
+  gate: QualityGate
   centimetres_per_pixel: number
   side_view_used: boolean
+  body_type: BodyType
 }
 
 // ---- Presentation helpers ----
@@ -501,6 +590,130 @@ export interface ValidationResponse {
   measurement_sites: MetricSummary[]
   size_agreement: SizeAgreement | null
   reportable: boolean
+}
+
+// ---- Measurement bounds and review (mirrors app/domain/measurement/plausibility.py) ----
+
+/**
+ * What a measurement is allowed to be, for one site and one body type.
+ *
+ * Two tiers, and the difference matters. `min_cm`/`max_cm` are what the API
+ * refuses: values that can only be a typing mistake. `typical_min_cm`/
+ * `typical_max_cm` are the range this project's proportional model was written
+ * around - outside them a value is flagged for confirmation and used exactly
+ * as given, never altered and never rejected.
+ *
+ * Fetched rather than declared here. A second copy of these limits in the
+ * frontend would drift, and it would drift silently: the form would accept a
+ * value the API then refused, or warn about one the engine was happy with.
+ */
+export interface MeasurementRange {
+  site: BodySite
+  label: string
+  min_cm: number
+  max_cm: number
+  typical_min_cm: number
+  typical_max_cm: number
+  step_cm: number
+  hard_note: string
+  typical_note: string
+}
+
+/** Something worth confirming - never a refusal, never a correction. */
+export interface MeasurementWarning {
+  sites: BodySite[]
+  message: string
+  detail: string
+}
+
+export interface ProfileReview {
+  body_type: BodyType
+  warnings: MeasurementWarning[]
+  checked_sites: BodySite[]
+}
+
+// ---- Ideal garment measurements (mirrors app/domain/fit/targets.py) ----
+
+/** What one dimension of a garment that fits this body would measure. */
+export interface GarmentTarget {
+  dimension: GarmentDimension
+  label: string
+  comparison: 'circumference' | 'linear' | 'length'
+  body_site: BodySite
+  body_label: string
+  body_value_cm: number
+  ease_min_cm: number
+  ease_max_cm: number
+  /** The flat measurement a size chart publishes: half a girth. */
+  flat_min_cm: number
+  flat_max_cm: number
+  is_half_measure: boolean
+  weight: number
+  is_critical: boolean
+  rationale: string
+}
+
+export interface MissingGarmentTarget {
+  dimension: GarmentDimension
+  label: string
+  body_site: BodySite
+  body_label: string
+  reason: string
+}
+
+export interface GarmentTargets {
+  body_type: BodyType
+  fit_intent: FitIntent
+  garment_class: GarmentClass
+  targets: GarmentTarget[]
+  missing: MissingGarmentTarget[]
+  note: string
+}
+
+export interface IdealGarmentResponse {
+  garment_type: GarmentType
+  garment_type_label: string
+  targets: GarmentTargets
+}
+
+// ---- A garment the user typed in (mirrors app/schemas/garment.py) ----
+
+/** How stretchy a typed-in garment is, in the terms a shopper can answer. */
+export type FabricChoice = 'no_stretch' | 'slight_stretch' | 'stretchy' | 'very_stretchy'
+
+export interface FabricChoiceOption {
+  value: FabricChoice
+  label: string
+  hint: string
+  /** What the answer assumes, so the user can see what they committed to. */
+  stretch_pct: number
+  is_knit: boolean
+}
+
+export interface InlineMeasurement {
+  dimension: GarmentDimension
+  value_cm: number
+}
+
+export interface InlineSize {
+  size_label: string
+  measurements: InlineMeasurement[]
+}
+
+/**
+ * A garment described by the person holding it.
+ *
+ * Scored by the same engine as a catalogue garment and then discarded: there
+ * is no endpoint that stores one, so typing a garment in cannot change the
+ * catalogue anyone else sees.
+ */
+export interface InlineGarmentInput {
+  name: string
+  brand: string
+  garment_type: GarmentType
+  sleeve_style: SleeveStyle
+  fabric: FabricChoice
+  sizes: InlineSize[]
 }
 
 export const SITE_LABELS: Record<BodySite, string> = {

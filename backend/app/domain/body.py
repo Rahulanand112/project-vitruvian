@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.enums import BodySite, ConfidenceLevel, FitIntent, MeasurementSource
+from app.domain.enums import (
+    BodySite,
+    BodyType,
+    ConfidenceLevel,
+    FitIntent,
+    MeasurementSource,
+    site_label,
+)
 from app.domain.values import Centimetres, UnitInterval
 
 
@@ -55,11 +62,23 @@ class BodyProfile(BaseModel):
 
     label: str
     height_cm: Centimetres
+    body_type: BodyType = BodyType.MALE
+    """Which set of proportional assumptions to build this body from.
+
+    Defaults to ``MALE`` so every request written before this field existed
+    keeps its previous behaviour exactly.
+    """
+
     fit_intent: FitIntent = FitIntent.REGULAR
     measurements: dict[BodySite, BodyMeasurement] = Field(default_factory=dict)
 
     def get(self, site: BodySite) -> BodyMeasurement | None:
         return self.measurements.get(site)
+
+    def label_for(self, site: BodySite) -> str:
+        """How this profile names a site - "Bust" rather than "Chest" for a
+        female body, for instance."""
+        return site_label(site, self.body_type)
 
     def value(self, site: BodySite) -> float | None:
         measurement = self.measurements.get(site)

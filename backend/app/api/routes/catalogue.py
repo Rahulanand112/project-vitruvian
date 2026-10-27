@@ -10,10 +10,15 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.domain.enums import (
+    BodyType,
     GarmentClass,
     GarmentDimension,
     GarmentProvenance,
+    GarmentType,
     SleeveStyle,
+    garment_class_of,
+    garment_type_label,
+    garment_types_for,
 )
 from app.models.catalogue import ProductRow
 from app.services import catalogue as catalogue_service
@@ -75,6 +80,9 @@ class ProductSummaryOut(BaseModel):
     brand: str
     name: str
     garment_class: GarmentClass
+    garment_type: GarmentType
+    garment_type_label: str
+    body_type: BodyType
     sleeve_style: SleeveStyle
     description: str
     fabric_name: str
@@ -129,6 +137,9 @@ def _to_summary(row: ProductRow) -> ProductSummaryOut:
         brand=row.brand.name,
         name=row.name,
         garment_class=row.garment_class,
+        garment_type=row.garment_type,
+        garment_type_label=garment_type_label(row.garment_type),
+        body_type=row.body_type,
         sleeve_style=row.sleeve_style,
         description=row.description,
         fabric_name=row.fabric.name,
@@ -147,9 +158,56 @@ def get_brands(session: Session = Depends(get_db)) -> list[BrandOut]:
 @router.get("/products", response_model=list[ProductSummaryOut], summary="List products")
 def get_products(
     brand: str | None = Query(default=None, description="Filter to one brand by name."),
+    body_type: BodyType | None = Query(
+        default=None,
+        description="Only garments cut for this body type. Omit to list everything.",
+    ),
+    garment_type: GarmentType | None = Query(
+        default=None,
+        description="Only this kind of garment, e.g. formal_shirt.",
+    ),
     session: Session = Depends(get_db),
 ) -> list[ProductSummaryOut]:
-    return [_to_summary(row) for row in catalogue_service.list_products(session, brand=brand)]
+    return [
+        _to_summary(row)
+        for row in catalogue_service.list_products(
+            session, brand=brand, body_type=body_type, garment_type=garment_type
+        )
+    ]
+
+
+class GarmentTypeOut(BaseModel):
+    """One kind of garment a shopper can choose from."""
+
+    garment_type: GarmentType
+    label: str
+    garment_class: GarmentClass
+
+
+@router.get(
+    "/garment-types",
+    response_model=list[GarmentTypeOut],
+    summary="Garment types offered for a body type",
+)
+def get_garment_types(
+    body_type: BodyType = Query(
+        default=BodyType.MALE, description="Whose wardrobe to list."
+    ),
+) -> list[GarmentTypeOut]:
+    """What onboarding offers, so the choices live in one place.
+
+    The frontend must not hard-code this list: which types exist for which
+    body type is a catalogue fact, and a copy of it in the interface would be
+    the first thing to go stale.
+    """
+    return [
+        GarmentTypeOut(
+            garment_type=garment_type,
+            label=garment_type_label(garment_type),
+            garment_class=garment_class_of(garment_type),
+        )
+        for garment_type in garment_types_for(body_type)
+    ]
 
 
 @router.get("/products/{product_id}", response_model=ProductOut, summary="Product detail")

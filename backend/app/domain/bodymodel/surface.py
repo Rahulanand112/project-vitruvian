@@ -49,7 +49,7 @@ __all__ = [
     "build_body_surface",
     "clearance_between",
 ]
-from app.domain.enums import BodySite
+from app.domain.enums import BodySite, BodyType
 from app.domain.measurement.geometry import superellipse_point
 
 SectionOrigin = Literal["measured", "derived", "interpolated"]
@@ -144,6 +144,84 @@ SHAPES: dict[str, SectionShape] = {
     ),
 }
 
+FEMALE_SHAPES: dict[str, SectionShape] = {
+    "neck": SectionShape(
+        exponent=2.0,
+        front_ratio=0.50,
+        rationale="A neck is close to circular whatever the body type.",
+    ),
+    "shoulder": SectionShape(
+        exponent=2.4,
+        front_ratio=0.50,
+        rationale=(
+            "Broad and flat across like the male shoulder, but slightly less so: "
+            "a narrower shoulder girdle spans less flat width before it turns."
+        ),
+    ),
+    "chest": SectionShape(
+        exponent=2.1,
+        front_ratio=0.63,
+        rationale=(
+            "The bust is the strongest forward projection on the body, so this "
+            "section carries far more of its depth in front than the male chest "
+            "(0.63 against 0.56) and is rounder-sided rather than flat, because "
+            "the fullness is concentrated at the bust point rather than spread "
+            "across the rib cage."
+        ),
+    ),
+    "underbust": SectionShape(
+        exponent=2.45,
+        front_ratio=0.52,
+        rationale=(
+            "Directly below the bust the section collapses back towards the rib "
+            "cage: the forward bias nearly disappears and the sides flatten. "
+            "This is the sharpest shape transition anywhere on the body, and it "
+            "is what makes a female trunk read as shaped rather than tapered."
+        ),
+    ),
+    "waist": SectionShape(
+        exponent=2.6,
+        front_ratio=0.52,
+        rationale=(
+            "More defined than the male waist - a flatter-sided, more rectangular "
+            "section - because the female trunk narrows further at this level "
+            "relative to the levels above and below it."
+        ),
+    ),
+    "abdomen": SectionShape(
+        exponent=2.25,
+        front_ratio=0.56,
+        rationale=(
+            "Carries its volume forward like the male abdomen, but less strongly: "
+            "on a female body more of the trunk's lower volume sits at the hip "
+            "below rather than the abdomen itself."
+        ),
+    ),
+    "hip": SectionShape(
+        exponent=2.15,
+        front_ratio=0.44,
+        rationale=(
+            "The fullest trunk section on a female body, and the most strongly "
+            "rear-biased: the seat projects further behind the axis than on a "
+            "male body, so the bias reverses harder relative to the bust."
+        ),
+    ),
+}
+"""Female trunk shapes.
+
+Every value is a **modelling assumption** about how a fixed perimeter is
+distributed, exactly like its male counterpart. None of them changes a girth:
+a bust measured at 92 cm renders as an outline of perimeter 92 cm whatever the
+exponent and front ratio say. What they change is the silhouette - where the
+body projects forward, where it is flat, and how sharply it narrows.
+"""
+
+SHAPES_BY_BODY_TYPE: dict[BodyType, dict[str, SectionShape]] = {
+    BodyType.MALE: SHAPES,
+    BodyType.FEMALE: FEMALE_SHAPES,
+}
+
+
 GARMENT_SHAPE = SectionShape(
     exponent=2.1,
     front_ratio=0.51,
@@ -154,9 +232,9 @@ GARMENT_SHAPE = SectionShape(
 )
 
 
-def shape_for(label: str) -> SectionShape:
+def shape_for(label: str, body_type: BodyType = BodyType.MALE) -> SectionShape:
     """Shape parameters for a named level, defaulting to a plain ellipse."""
-    return SHAPES.get(label.strip().lower(), SectionShape())
+    return SHAPES_BY_BODY_TYPE[body_type].get(label.strip().lower(), SectionShape())
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +366,7 @@ class Surface(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     height_cm: float = Field(gt=0)
+    body_type: BodyType = BodyType.MALE
     rings: tuple[SurfaceRing, ...]
     angles: int = DEFAULT_ANGLES
 
@@ -328,6 +407,66 @@ Between the waist (0.38) and the hip (0.50), around the navel.
 """
 
 
+class SurfaceProportions(BaseModel):
+    """Where the derived levels sit, for one body type.
+
+    The shoulder, underbust and abdomen levels are not measured by anything.
+    They exist so the trunk narrows and projects where a body actually does
+    rather than running straight between the levels that *were* measured. All
+    five numbers are **modelling assumptions**.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    shoulder_height_fraction: float
+    shoulder_depth_of_chest: float
+    underbust_height_fraction: float
+    abdomen_height_fraction: float
+    waist_height_fraction: float
+    hip_height_fraction: float
+    rationale: str
+
+
+MALE_PROPORTIONS = SurfaceProportions(
+    shoulder_height_fraction=SHOULDER_HEIGHT_FRACTION,
+    shoulder_depth_of_chest=SHOULDER_DEPTH_OF_CHEST,
+    underbust_height_fraction=UNDERBUST_HEIGHT_FRACTION,
+    abdomen_height_fraction=ABDOMEN_HEIGHT_FRACTION,
+    waist_height_fraction=WAIST_HEIGHT_FRACTION,
+    hip_height_fraction=HIP_HEIGHT_FRACTION,
+    rationale="The original adult-male proportions this project was built on.",
+)
+
+FEMALE_PROPORTIONS = SurfaceProportions(
+    shoulder_height_fraction=0.188,
+    shoulder_depth_of_chest=0.80,
+    underbust_height_fraction=0.287,
+    abdomen_height_fraction=0.445,
+    waist_height_fraction=0.372,
+    hip_height_fraction=0.512,
+    rationale=(
+        "Four differences from the male proportions, each visible in the "
+        "rendered silhouette. The shoulder sits marginally higher and is "
+        "notably shallower relative to the bust below it (0.80 against 0.86), "
+        "because a female shoulder girdle is slight where the bust is deep - "
+        "this is what stops the shoulders reading as a male yoke. The "
+        "underbust sits higher and closer to the bust, giving the sharp "
+        "narrowing directly below it that defines a female trunk. The abdomen "
+        "sits lower, between a higher waist and a lower hip."
+    ),
+)
+
+PROPORTIONS_BY_BODY_TYPE: dict[BodyType, SurfaceProportions] = {
+    BodyType.MALE: MALE_PROPORTIONS,
+    BodyType.FEMALE: FEMALE_PROPORTIONS,
+}
+
+
+def proportions_for(body_type: BodyType = BodyType.MALE) -> SurfaceProportions:
+    """Derived-level placement for a body type."""
+    return PROPORTIONS_BY_BODY_TYPE[body_type]
+
+
 def interpolate_girth(
     lower_girth_cm: float,
     lower_height: float,
@@ -347,7 +486,11 @@ def interpolate_girth(
     return lower_girth_cm + t * (upper_girth_cm - lower_girth_cm)
 
 
-def abdomen_girth_cm(waist_girth_cm: float, hip_girth_cm: float) -> float:
+def abdomen_girth_cm(
+    waist_girth_cm: float,
+    hip_girth_cm: float,
+    body_type: BodyType = BodyType.MALE,
+) -> float:
     """Girth at the abdomen level, interpolated between waist and hip.
 
     **This is a derivation, not a measurement.** No abdomen circumference is
@@ -368,10 +511,11 @@ def abdomen_girth_cm(waist_girth_cm: float, hip_girth_cm: float) -> float:
     to the other, which is both anatomically right and visible in the
     clearance field at the front of a garment.
     """
-    span = HIP_HEIGHT_FRACTION - WAIST_HEIGHT_FRACTION
+    p = proportions_for(body_type)
+    span = p.hip_height_fraction - p.waist_height_fraction
     if span <= 0:
         return waist_girth_cm
-    t = (ABDOMEN_HEIGHT_FRACTION - WAIST_HEIGHT_FRACTION) / span
+    t = (p.abdomen_height_fraction - p.waist_height_fraction) / span
     return waist_girth_cm + t * (hip_girth_cm - waist_girth_cm)
 
 
@@ -396,6 +540,9 @@ def build_body_surface(
     if not model.sections:
         raise ValueError("cannot build a surface from a model with no cross-sections")
 
+    body_type = model.body_type
+    proportions = proportions_for(body_type)
+
     @dataclass
     class Control:
         label: str
@@ -412,7 +559,7 @@ def build_body_surface(
             height_fraction=section.height_fraction,
             girth_cm=section.girth_cm,
             depth_to_width=section.depth_cm / section.width_cm,
-            shape=shape_for(section.label),
+            shape=shape_for(section.label, body_type),
             origin="measured",
             site=section.site,
         )
@@ -421,17 +568,17 @@ def build_body_surface(
 
     chest = next((s for s in model.sections if s.site is BodySite.CHEST_GIRTH), None)
     if model.shoulder_width_cm and chest:
-        shoulder_depth = chest.depth_cm * SHOULDER_DEPTH_OF_CHEST
+        shoulder_depth = chest.depth_cm * proportions.shoulder_depth_of_chest
         outline = section_outline(
-            model.shoulder_width_cm, shoulder_depth, shape_for("shoulder"), angles
+            model.shoulder_width_cm, shoulder_depth, shape_for("shoulder", body_type), angles
         )
         controls.append(
             Control(
                 label="Shoulder",
-                height_fraction=SHOULDER_HEIGHT_FRACTION,
+                height_fraction=proportions.shoulder_height_fraction,
                 girth_cm=polygon_perimeter(outline),
                 depth_to_width=shoulder_depth / model.shoulder_width_cm,
-                shape=shape_for("shoulder"),
+                shape=shape_for("shoulder", body_type),
                 origin="derived",
                 site=None,
             )
@@ -444,8 +591,18 @@ def build_body_surface(
     # projects where a body actually does instead of running straight between
     # measurements.
     derived_levels = (
-        ("Underbust", UNDERBUST_HEIGHT_FRACTION, BodySite.CHEST_GIRTH, BodySite.WAIST_GIRTH),
-        ("Abdomen", ABDOMEN_HEIGHT_FRACTION, BodySite.WAIST_GIRTH, BodySite.HIP_GIRTH),
+        (
+            "Underbust",
+            proportions.underbust_height_fraction,
+            BodySite.CHEST_GIRTH,
+            BodySite.WAIST_GIRTH,
+        ),
+        (
+            "Abdomen",
+            proportions.abdomen_height_fraction,
+            BodySite.WAIST_GIRTH,
+            BodySite.HIP_GIRTH,
+        ),
     )
     for label, height, lower_site, upper_site in derived_levels:
         lower_section = next((s for s in model.sections if s.site is lower_site), None)
@@ -470,7 +627,7 @@ def build_body_surface(
                     height,
                 ),
                 depth_to_width=lower_ratio + share * (upper_ratio - lower_ratio),
-                shape=shape_for(label),
+                shape=shape_for(label, body_type),
                 origin="derived",
                 site=None,
             )
@@ -536,7 +693,12 @@ def build_body_surface(
         )
 
     rings.sort(key=lambda r: r.height_fraction)
-    return Surface(height_cm=model.height_cm, rings=tuple(rings), angles=angles)
+    return Surface(
+        height_cm=model.height_cm,
+        body_type=body_type,
+        rings=tuple(rings),
+        angles=angles,
+    )
 
 
 # ---------------------------------------------------------------------------

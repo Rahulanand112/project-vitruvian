@@ -23,6 +23,7 @@ from app.domain.measurement.geometry import (
     girth_from_width_and_depth,
     solve_shape_coefficient,
 )
+from app.domain.measurement.quality import assess_capture
 
 from tests.domain import capture_fixtures as cf
 
@@ -226,33 +227,101 @@ def test_a_clean_capture_scores_well() -> None:
 
 
 def test_a_tilted_subject_is_penalised_and_advised() -> None:
-    tilted = cf.front_view(shoulder_tilt_fraction=0.05)
-    quality = estimate_measurements(cf.submission(front=tilted)).quality
+    """A subject turned this far is now refused outright, not merely penalised.
 
+    Updated for the quality gate. The fixture's tilt is past the point where
+    ``pose_squareness`` scores zero, which took the geometric mean to zero
+    too - so before gating this capture produced a full set of girths, every
+    one of them labelled with a confidence of 0.0, and the application went on
+    to recommend a size from them. Scoring the problem was never the gap; not
+    acting on the score was.
+
+    The measurement is still the same measurement, and the advice is still the
+    same advice. What changed is that the advice now arrives instead of a
+    number rather than beside one.
+    """
+    tilted = cf.front_view(shoulder_tilt_fraction=0.05)
+    submission = cf.submission(front=tilted)
+
+    quality = assess_capture(submission)
     squareness = quality.component("pose_squareness")
     assert squareness is not None and squareness.score is not None
     assert squareness.score < 0.6
     assert any("square to the camera" in warning for warning in quality.warnings)
 
+    with pytest.raises(MeasurementError) as refusal:
+        estimate_measurements(submission)
+    assert "turned too far" in str(refusal.value)
+    assert "square to the camera" in str(refusal.value)
+
 
 def test_poor_landmark_visibility_lowers_confidence() -> None:
-    faint = cf.front_view(visibility=0.3)
-    quality = estimate_measurements(cf.submission(front=faint)).quality
+    """Low visibility lowers confidence; very low visibility stops the capture.
 
+    Updated for the quality gate. Every body level is placed from the shoulder
+    and hip landmarks, so when the model reports it can barely see them the
+    levels are guesswork - and a girth measured at a guessed level is not a
+    measurement of anything. Note the overall score here is a respectable
+    0.74: five good components outvoted the one that had failed, which is
+    precisely why the floor is per-component rather than on the average.
+    """
+    faint = cf.front_view(visibility=0.3)
+    submission = cf.submission(front=faint)
+
+    quality = assess_capture(submission)
     visibility = quality.component("landmark_visibility")
     assert visibility is not None and visibility.score == pytest.approx(0.3)
     assert quality.overall < 0.8
 
+    with pytest.raises(MeasurementError) as refusal:
+        estimate_measurements(submission)
+    assert "30%" in str(refusal.value)
+
+
+def test_middling_landmark_visibility_still_measures() -> None:
+    """The gate must not become a wall.
+
+    Just above the floor the capture is measured as normal. A system that
+    refused anything imperfect would refuse most real photographs, which is
+    how a safety check turns into a feature nobody can use.
+    """
+    result = estimate_measurements(cf.submission(front=cf.front_view(visibility=0.5)))
+
+    assert result.gate.usable
+    assert result.estimates
+
 
 def test_a_distant_subject_is_flagged_for_framing() -> None:
-    """Filling too little of the frame means too few pixels per centimetre."""
-    distant = cf.front_view(subject_top_px=400.0, subject_bottom_px=700.0)
-    quality = estimate_measurements(cf.submission(front=distant)).quality
+    """Filling too little of the frame means too few pixels per centimetre.
 
+    Updated for the quality gate. This fixture shrinks the front view without
+    touching the side view, so the two end up disagreeing about the subject's
+    height by more than the tolerated margin - and pairing a width from one
+    view with a depth from the other is then meaningless. The capture is
+    refused for that disagreement, which is the more specific fault of the
+    two, and the framing component still records what it recorded before.
+    """
+    distant = cf.front_view(subject_top_px=400.0, subject_bottom_px=700.0)
+    submission = cf.submission(front=distant)
+
+    quality = assess_capture(submission)
     framing = quality.component("framing")
     assert framing is not None and framing.score is not None
     assert framing.score < 0.8
     assert any("further back" in w or "fills more" in w for w in quality.warnings)
+
+    with pytest.raises(MeasurementError) as refusal:
+        estimate_measurements(submission)
+    assert "disagree about how tall" in str(refusal.value)
+
+
+def test_a_distant_subject_in_a_single_view_is_refused_for_framing() -> None:
+    """With no second view to disagree with, framing is the fault named."""
+    distant = cf.front_view(subject_top_px=430.0, subject_bottom_px=560.0)
+
+    with pytest.raises(MeasurementError) as refusal:
+        estimate_measurements(cf.submission(with_side=False, front=distant))
+    assert "too little of the frame" in str(refusal.value)
 
 
 def test_quality_components_that_cannot_be_computed_are_reported_as_unavailable() -> None:

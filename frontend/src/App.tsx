@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { lazy, useCallback, useMemo, useRef, useState } from 'react'
 
+import { Deferred } from '@/components/Deferred'
+import { TopBar } from '@/components/TopBar'
 import { Panel } from '@/components/ui/Panel'
 import { StatusDot, type Status } from '@/components/ui/StatusDot'
-import { BodyView } from '@/features/body3d/BodyView'
+import { HeatmapLegend } from '@/features/body3d/HeatmapLegend'
 import { MeasurementPanel } from '@/features/body/MeasurementPanel'
 import { CalibrationPanel } from '@/features/capture/CalibrationPanel'
-import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
 import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
+import { IdealGarmentPanel } from '@/features/fit/IdealGarmentPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
-import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
 import { ValidationPanel } from '@/features/validation/ValidationPanel'
 import {
@@ -24,6 +25,20 @@ import {
 import { cn } from '@/lib/cn'
 import type { ProductSummary } from '@/lib/types'
 import { useProfile } from '@/store/profile'
+
+// Deferred: three.js, MediaPipe and zxing between them are most of the
+// bundle, and none is needed to show a verdict. See components/Deferred.
+const BodyView = lazy(() =>
+  import('@/features/body3d/BodyView').then((m) => ({ default: m.BodyView })),
+)
+const CapturePanel = lazy(() =>
+  import('@/features/capture/CapturePanel').then((m) => ({ default: m.CapturePanel })),
+)
+const BarcodeScanner = lazy(() =>
+  import('@/features/garment/BarcodeScanner').then((m) => ({
+    default: m.BarcodeScanner,
+  })),
+)
 
 function BackendBanner() {
   const { error } = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: 1 })
@@ -66,6 +81,48 @@ function ViewToggle({
   )
 }
 
+/**
+ * A titled group of panels.
+ *
+ * The workspace was eleven panels in one column, which left the answer the
+ * user came for - which size fits - no more prominent than the validation
+ * tooling underneath it. Grouping puts the garment and its verdict at the
+ * top, and lets the rest fold away until wanted.
+ */
+function Section({
+  title,
+  subtitle,
+  children,
+  defaultOpen = true,
+}: {
+  title: string
+  subtitle?: string | undefined
+  children: React.ReactNode
+  defaultOpen?: boolean
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+
+  return (
+    <section className="space-y-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-baseline justify-between gap-3 text-left"
+      >
+        <span className="min-w-0">
+          <span className="text-xs uppercase tracking-wider text-ink-muted">{title}</span>
+          {subtitle && <span className="ml-2 text-xs text-ink-faint">{subtitle}</span>}
+        </span>
+        <span aria-hidden className="shrink-0 text-xs text-ink-faint">
+          {open ? '−' : '+'}
+        </span>
+      </button>
+      {open && <div className="space-y-4">{children}</div>}
+    </section>
+  )
+}
+
 export default function App() {
   const profileState = useProfile()
   const profile = useMemo(() => profileState.toInput(), [profileState])
@@ -77,6 +134,15 @@ export default function App() {
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
   const [showGarment, setShowGarment] = useState(true)
   const [showSections, setShowSections] = useState(true)
+  const [showScanner, setShowScanner] = useState(false)
+
+  const garmentRef = useRef<HTMLDivElement>(null)
+
+  const changeGarment = useCallback(() => {
+    setProduct(null)
+    setSelectedSize(null)
+    garmentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
 
   const measuredSections = profileState.measuredSections
 
@@ -123,50 +189,58 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-[1500px] px-6 py-8">
-        <header className="mb-6 flex items-end justify-between gap-6">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-              Project Vitruvian
-            </p>
-            <h1 className="mt-2 text-2xl font-light tracking-tight text-ink">
-              Garment&ndash;body compatibility
-            </h1>
-          </div>
-          <p className="hidden max-w-md text-right text-xs leading-relaxed text-ink-faint lg:block">
-            The body, the garment and the fit are one geometry. The avatar shows the
-            cross-sections the engine actually compares &mdash; change a measurement and
-            it changes.
-          </p>
-        </header>
+        <TopBar onChangeGarment={changeGarment} />
 
         <BackendBanner />
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {/* minmax(0,1fr) at every width, not just lg. A grid item defaults to
+            min-width:auto, so below the breakpoint the single implicit column
+            sized to its widest child and pushed the page 240px past a 360px
+            viewport. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* Controls */}
-          <div className="space-y-4">
-            <CapturePanel />
-            <CalibrationPanel />
-            <MeasurementPanel />
-            <BarcodeScanner
-              onResolved={(resolution) => {
-                setProduct({
-                  id: resolution.product.id,
-                  label: `${resolution.product.brand} ${resolution.product.name}`,
-                })
-                // A scan identifies the size the user is physically holding,
-                // so show that size rather than jumping to the recommendation.
-                setSelectedSize(resolution.size_label)
-              }}
-            />
-            <GarmentPicker
-              selectedId={product?.id ?? null}
-              onSelect={(next: ProductSummary) => {
-                setProduct({ id: next.id, label: `${next.brand} ${next.name}` })
-                setSelectedSize(null)
-              }}
-            />
+          <div className="space-y-6">
+            <div ref={garmentRef}>
+              <Section title="The garment" subtitle="what you are trying on">
+                <GarmentPicker
+                  selectedId={product?.id ?? null}
+                  onSelect={(next: ProductSummary) => {
+                    setProduct({ id: next.id, label: `${next.brand} ${next.name}` })
+                    setSelectedSize(null)
+                  }}
+                />
+                {/* The scanner pulls in a whole barcode-decoding library,
+                    which is 126 kB gzipped and most people never scan. It
+                    arrives when asked for, not before. */}
+                {showScanner ? (
+                  <Deferred label="Loading the scanner…" minHeight="8rem">
+                    <BarcodeScanner
+                      onResolved={(resolution) => {
+                        setProduct({
+                          id: resolution.product.id,
+                          label: `${resolution.product.brand} ${resolution.product.name}`,
+                        })
+                        // A scan identifies the size the user is physically
+                        // holding, so show that size rather than jumping to the
+                        // recommendation.
+                        setSelectedSize(resolution.size_label)
+                      }}
+                    />
+                  </Deferred>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowScanner(true)}
+                    className="w-full rounded-panel border border-dashed border-border px-4 py-3 text-sm text-ink-muted transition-colors hover:border-accent hover:text-accent"
+                  >
+                    Scan a barcode instead
+                  </button>
+                )}
+              </Section>
+            </div>
+
             {recommendation && (
-              <>
+              <Section title="The verdict" subtitle={product?.label}>
                 <FitPanel
                   recommendation={recommendation}
                   selectedSize={selectedSize}
@@ -178,15 +252,38 @@ export default function App() {
                   selectedSize={selectedSize}
                   onSelectSize={setSelectedSize}
                 />
-              </>
+              </Section>
             )}
-            <CrossBrandPanel profile={profile} />
-            <GarmentComparisonPanel profile={profile} />
-            <ValidationPanel />
+
+            <Section title="Your body" subtitle="what everything is measured against">
+              <MeasurementPanel profile={profile} />
+              <IdealGarmentPanel profile={profile} />
+            </Section>
+
+            <Section
+              title="Re-measure"
+              subtitle="photographs and tape calibration"
+              defaultOpen={false}
+            >
+              <Deferred label="Loading the camera tools…" minHeight="12rem">
+                <CapturePanel />
+              </Deferred>
+              <CalibrationPanel />
+            </Section>
+
+            <Section
+              title="Go further"
+              subtitle="across brands, and against a tape"
+              defaultOpen={false}
+            >
+              <CrossBrandPanel profile={profile} />
+              <GarmentComparisonPanel profile={profile} />
+              <ValidationPanel />
+            </Section>
           </div>
 
           {/* 3D view */}
-          <div className="lg:sticky lg:top-8">
+          <div className="lg:sticky lg:top-8 lg:self-start">
             <Panel
               title="Your body"
               subtitle={
@@ -211,18 +308,21 @@ export default function App() {
             >
               <div className="h-[clamp(420px,calc(100vh-15rem),780px)] overflow-hidden rounded-md border border-border bg-canvas">
                 {bodyModel.data && surface.data ? (
-                  <BodyView
-                    model={bodyModel.data}
-                    surface={surface.data.body}
-                    garmentSurface={surface.data.garment}
-                    collar={surface.data.collar}
-                    sleeves={surface.data.sleeves}
-                    seams={surface.data.seams}
-                    clearance={surface.data.clearance}
-                    showGarment={showGarment}
-                    showSections={showSections}
-                    className="h-full w-full"
-                  />
+                  <Deferred label="Loading the 3D view…" minHeight="100%">
+                    <BodyView
+                      model={bodyModel.data}
+                      surface={surface.data.body}
+                      garmentSurface={surface.data.garment}
+                      collar={surface.data.collar}
+                      sleeves={surface.data.sleeves}
+                      seams={surface.data.seams}
+                      clearance={surface.data.clearance}
+                      heatmap={surface.data.heatmap}
+                      showGarment={showGarment}
+                      showSections={showSections}
+                      className="h-full w-full"
+                    />
+                  </Deferred>
                 ) : (
                   <div className="flex h-full items-center justify-center">
                     <p className="text-sm text-ink-faint">
@@ -231,6 +331,8 @@ export default function App() {
                   </div>
                 )}
               </div>
+
+              {showGarment && <HeatmapLegend heatmap={surface.data?.heatmap ?? null} />}
 
               <div className="mt-3 flex items-center justify-between text-xs text-ink-faint">
                 <span>Drag to rotate &middot; scroll to zoom</span>

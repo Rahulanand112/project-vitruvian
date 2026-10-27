@@ -216,6 +216,89 @@ Only levels corresponding to a real body site are summarised. The field also
 contains rings interpolated for rendering, and naming "chest-waist-1" in an
 explanation would present a rendering artefact as an anatomical finding.
 
+## 5b. Body type
+
+Every shape constant in this document comes in two sets. The body type
+selects which, and it is a selection of **modelling assumptions**, not a claim
+about any individual — two people of the same body type still get entirely
+different bodies, because every outline is scaled to *their* girths.
+
+What differs:
+
+| | Men's | Women's |
+|---|---|---|
+| Bust/chest level, from shoulder to hip | 0.20 | 0.17 |
+| Waist level | 0.68 | 0.62 |
+| Hip level | 1.08 | 1.14 |
+| Chest depth-to-width | 0.72 | 0.80 |
+| Waist depth-to-width | 0.78 | 0.76 |
+| Hip depth-to-width | 0.75 | 0.72 |
+| Shoulder depth of chest | 0.86 | 0.80 |
+
+The depth-to-width ratios matter most visually: they decide the width/depth
+split when only a girth is known, so they are what makes a typed-in female
+profile render as a female silhouette rather than a narrow male one. The
+shoulder being notably shallower relative to the bust below it is what stops
+the shoulders reading as a male yoke.
+
+The same table is read by the measurement engine when no side photograph was
+supplied. It used to keep its own copy of the three male numbers, which meant
+a single-photograph capture and the rendered body could silently disagree
+about the shape of the same person — and that the women's ratios existed in
+one place and were unreachable from the other.
+
+---
+
+## 5c. The fit heatmap
+
+The 3D body is coloured by **how each level compares with its own ease band**,
+not by absolute distance from the garment.
+
+This was the central defect Release 2 set out to fix. The view used to colour
+by the radial gap against fixed thresholds — under 0.4 cm "contact", under
+1.2 cm "close" — while the engine scored each dimension against a band that
+depends on the garment's class, the wearer's body type and their fit intent. A
+knit tee with +4 cm of chest ease is *good* to the engine, because the knit
+band starts at 4 cm, but its mean gap is about 0.64 cm, so the picture painted
+a warning colour beside a passing verdict. The project's central claim is that
+the picture and the numbers cannot disagree; a colour scale that ignored the
+band broke it.
+
+Three things make the agreement structural rather than coincidental:
+
+**Both sides call the same functions.** The heatmap classifies with
+`scoring.classify()` against the band `config.band_for()` returns — the same
+two calls the engine makes.
+
+**A level's verdict is a girth difference.** Not the most common per-angle
+state: a garment shell is rounder than the body it covers, so a majority of
+angles can sit tighter than the ring's average while the ring is comfortably
+in band. The verdict comes from `shell girth − body girth`, which is exactly
+the subtraction the engine performs, so the two agree to floating-point
+precision rather than to within a tolerance.
+
+**The radial-to-girth conversion is exact.** Converting a per-angle gap back
+into a girth ease uses
+
+```
+E_local(theta) = c(theta) * G_body / r_body(theta)
+```
+
+and **not** `2*pi*mean_radius`. The latter is exact only for a circle, and
+these sections are deliberately not circles — the error reached 2.5 cm of
+apparent ease on the trunk, enough to colour a level two states from its
+score.
+
+Levels between the measured ones are coloured too, and carry their governing
+level's band. They are not listed in the legend, because listing them would
+imply the engine measured something there.
+
+The palette is warm-to-cool with a neutral midpoint rather than red-to-green:
+those are the two hues most often confused, and they would have sat at the two
+extremes of the scale. Every state is captioned in words as well.
+
+---
+
 ## 6. Rendering
 
 `loftSurface` builds one closed mesh through the stack with per-vertex

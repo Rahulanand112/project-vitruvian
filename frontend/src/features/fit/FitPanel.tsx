@@ -217,7 +217,10 @@ function ClearanceSection({ result }: { result: SizeFitResult }) {
         {clearance.regions.map((region) => {
           const state = CONTACT_STATES.find((s) => s.state === region.state)
           return (
-            <div key={region.label} className="flex items-baseline gap-2.5 text-xs">
+            <div
+              key={region.label}
+              className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs"
+            >
               <span
                 aria-hidden
                 className="mt-0.5 size-2 shrink-0 rounded-full"
@@ -228,7 +231,7 @@ function ClearanceSection({ result }: { result: SizeFitResult }) {
                 {region.minimum_cm.toFixed(1)} cm
               </span>
               <span className="w-28 shrink-0 text-ink-muted">{state?.label ?? region.state}</span>
-              <span className="leading-relaxed text-ink-faint">
+              <span className="min-w-0 basis-full leading-relaxed text-ink-faint sm:basis-auto">
                 narrowest at {region.tightest_direction}
                 {region.tight_fraction > 0.02 && (
                   <span> &middot; {(region.tight_fraction * 100).toFixed(0)}% of the way round</span>

@@ -17,10 +17,23 @@ rendered in 3D *is* the ring the garment's chest is measured against.
 
 ## Status
 
-Early development. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is
-actually implemented — the processing-pipeline panel in the running app is
-generated from the same source of truth, so the UI cannot claim a capability
-the codebase does not have.
+**Feature-complete and tested; not validated against real bodies.** Those are
+two different things, and the distinction is the point of this project.
+
+What that means concretely: 466 backend tests and 88 frontend tests pass, an
+end-to-end suite walks both body types from the first question to a
+recommendation in a real browser at two screen widths, and every number the
+system shows can be traced to the rule that produced it. What it does *not*
+mean is that any measurement has been checked against a tape on a real person.
+**No accuracy figure is claimed anywhere**, because none has been earned —
+see [docs/VALIDATION.md](docs/VALIDATION.md) for the study that would earn one.
+
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the feature-by-feature state.
+The processing-pipeline panel in the running app is generated from the same
+source of truth, so the UI cannot claim a capability the codebase does not
+have.
+
+![The workspace at 1440px](docs/screenshots/workspace-male-1440.png)
 
 ---
 
@@ -83,13 +96,21 @@ been up longer than your last edit is serving the previous version.
 npm run check
 ```
 
-Runs lint, type-check and tests across both halves of the project. Individually:
+Runs lint, type-check, colour contrast and tests across both halves of the
+project. Individually:
 
 | Command | What it does |
 |---|---|
-| `npm run test` | pytest + vitest |
+| `npm run test` | pytest + vitest (466 + 88) |
 | `npm run lint` | ruff + oxlint |
 | `npm run typecheck` | mypy (strict) + tsc (strict) |
+| `npm run check:contrast` | every colour token against WCAG AA |
+| `npm run test:e2e` | Playwright, both body types, 1440px and 390px |
+| `npm run screenshots` | rewrite `docs/screenshots/` from the running app |
+
+`npm run test:e2e` needs the backend running (`npm run dev`); it starts the
+frontend itself if one is not already up. `npm run benchmark` times the
+endpoints that do real work and states its own method.
 
 ---
 

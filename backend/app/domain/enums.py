@@ -9,6 +9,30 @@ from __future__ import annotations
 from enum import StrEnum
 
 
+class BodyType(StrEnum):
+    """Which set of proportions the body model is built from.
+
+    This selects a set of **modelling assumptions** - anatomical level
+    positions, cross-section shapes, depth-to-width ratios and garment ease
+    bands - not a claim about any individual. Two people of the same body type
+    still get entirely different bodies, because every outline is scaled to
+    *their* measured girths; the body type only decides how a fixed perimeter
+    is distributed and where along the torso each level sits.
+
+    ``MALE`` is the default throughout, so a request that predates this field
+    behaves exactly as it did before.
+
+    Only two values exist because only two sets of constants have been
+    written. Someone whose proportions are not described well by either should
+    enter their measurements directly, which overrides every assumption here -
+    the measurability invariant guarantees the rendered body matches the
+    girths given, whatever the body type says.
+    """
+
+    MALE = "male"
+    FEMALE = "female"
+
+
 class BodySite(StrEnum):
     """A place on the body where a measurement is taken.
 
@@ -93,6 +117,73 @@ class GarmentClass(StrEnum):
 
     WOVEN_SHIRT = "woven_shirt"
     KNIT_TOP = "knit_top"
+
+
+class GarmentType(StrEnum):
+    """What a shopper calls a garment, as distinct from how it is constructed.
+
+    ``GarmentClass`` is the engineering fact that decides ease: a woven has no
+    give, a knit does. ``GarmentType`` is the word on the label. Several types
+    map onto one class - a formal shirt and a casual shirt are both woven
+    shirts and are scored identically - but they are listed, filtered and
+    shopped for separately, so the catalogue records both.
+
+    Keeping them apart means the fit engine never has to know what a garment
+    is called, and the interface never has to know how it is scored.
+    """
+
+    FORMAL_SHIRT = "formal_shirt"
+    CASUAL_SHIRT = "casual_shirt"
+    TSHIRT = "tshirt"
+    SHIRT_TOP = "shirt_top"
+    """Women's woven shirt or top. One type rather than the men's formal/casual
+    split, because the two are not distinguished as sharply at retail."""
+
+
+_GARMENT_TYPE_CLASS: dict[GarmentType, GarmentClass] = {
+    GarmentType.FORMAL_SHIRT: GarmentClass.WOVEN_SHIRT,
+    GarmentType.CASUAL_SHIRT: GarmentClass.WOVEN_SHIRT,
+    GarmentType.TSHIRT: GarmentClass.KNIT_TOP,
+    GarmentType.SHIRT_TOP: GarmentClass.WOVEN_SHIRT,
+}
+
+_GARMENT_TYPE_BODY_TYPES: dict[GarmentType, frozenset[BodyType]] = {
+    GarmentType.FORMAL_SHIRT: frozenset({BodyType.MALE}),
+    GarmentType.CASUAL_SHIRT: frozenset({BodyType.MALE}),
+    GarmentType.TSHIRT: frozenset({BodyType.MALE, BodyType.FEMALE}),
+    GarmentType.SHIRT_TOP: frozenset({BodyType.FEMALE}),
+}
+
+_GARMENT_TYPE_LABELS: dict[GarmentType, str] = {
+    GarmentType.FORMAL_SHIRT: "Formal Shirt",
+    GarmentType.CASUAL_SHIRT: "Casual Shirt",
+    GarmentType.TSHIRT: "T-Shirt",
+    GarmentType.SHIRT_TOP: "Shirt / Top",
+}
+
+
+def garment_class_of(garment_type: GarmentType) -> GarmentClass:
+    """How this type is constructed, and therefore how it is scored."""
+    return _GARMENT_TYPE_CLASS[garment_type]
+
+
+def garment_type_label(garment_type: GarmentType) -> str:
+    """The name a shopper would recognise."""
+    return _GARMENT_TYPE_LABELS[garment_type]
+
+
+def garment_types_for(body_type: BodyType) -> tuple[GarmentType, ...]:
+    """The types offered for a body type, in the order they are shown."""
+    return tuple(
+        garment_type
+        for garment_type in GarmentType
+        if body_type in _GARMENT_TYPE_BODY_TYPES[garment_type]
+    )
+
+
+def garment_type_suits(garment_type: GarmentType, body_type: BodyType) -> bool:
+    """Whether this type is cut for this body type."""
+    return body_type in _GARMENT_TYPE_BODY_TYPES[garment_type]
 
 
 class SleeveStyle(StrEnum):
@@ -229,3 +320,43 @@ class ConfidenceLevel(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
+
+
+# ---------------------------------------------------------------------------
+# Body-type-dependent presentation
+# ---------------------------------------------------------------------------
+
+_FEMALE_SITE_LABELS: dict[BodySite, str] = {
+    BodySite.CHEST_GIRTH: "Bust",
+}
+"""Sites a female profile names differently.
+
+Only the label changes. ``CHEST_GIRTH`` deliberately remains the site a bust
+is stored under rather than gaining a ``BUST_GIRTH`` of its own, because the
+site is the join between the body and the garment: it appears in ``PAIRINGS``,
+in every ease-band table, in the cross-section stack and in the measurement
+engine's output. A parallel site would double all of that to express a
+difference that is purely one of naming, and would silently score a female
+profile against nothing the first time a table was missed.
+"""
+
+_DEFAULT_SITE_LABELS: dict[BodySite, str] = {
+    BodySite.NECK_GIRTH: "Neck",
+    BodySite.CHEST_GIRTH: "Chest",
+    BodySite.WAIST_GIRTH: "Waist",
+    BodySite.HIP_GIRTH: "Hip",
+    BodySite.SHOULDER_WIDTH: "Shoulder",
+    BodySite.UPPER_ARM_GIRTH: "Upper arm",
+    BodySite.SLEEVE_LENGTH: "Sleeve length",
+    BodySite.OUTSEAM_TO_HIP: "Shoulder to hip",
+    BodySite.BACK_WIDTH: "Back width",
+    BodySite.TORSO_LENGTH: "Torso length",
+    BodySite.HEIGHT: "Height",
+}
+
+
+def site_label(site: BodySite, body_type: BodyType = BodyType.MALE) -> str:
+    """How a site is named in the interface for this body type."""
+    if body_type is BodyType.FEMALE and site in _FEMALE_SITE_LABELS:
+        return _FEMALE_SITE_LABELS[site]
+    return _DEFAULT_SITE_LABELS.get(site, site.value.replace("_", " ").title())

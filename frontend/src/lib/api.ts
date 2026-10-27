@@ -91,10 +91,29 @@ export const getHealth = (): Promise<HealthResponse> => api.get<HealthResponse>(
 
 export const getBrands = (): Promise<T.Brand[]> => api.get<T.Brand[]>('/catalogue/brands')
 
-export const getProducts = (brand?: string): Promise<T.ProductSummary[]> =>
-  api.get<T.ProductSummary[]>(
-    brand ? `/catalogue/products?brand=${encodeURIComponent(brand)}` : '/catalogue/products',
+export const getProducts = (filters: {
+  brand?: string
+  bodyType?: T.BodyType
+  garmentType?: T.GarmentType
+} = {}): Promise<T.ProductSummary[]> => {
+  const query = new URLSearchParams()
+  if (filters.brand) query.set('brand', filters.brand)
+  if (filters.bodyType) query.set('body_type', filters.bodyType)
+  if (filters.garmentType) query.set('garment_type', filters.garmentType)
+  const suffix = query.toString()
+  return api.get<T.ProductSummary[]>(
+    suffix ? `/catalogue/products?${suffix}` : '/catalogue/products',
   )
+}
+
+/**
+ * Which garment types are offered for a body type.
+ *
+ * Fetched rather than hard-coded: which types exist for which body type is a
+ * catalogue fact, and a copy of it here would be the first thing to go stale.
+ */
+export const getGarmentTypes = (bodyType: T.BodyType): Promise<T.GarmentTypeOption[]> =>
+  api.get<T.GarmentTypeOption[]>(`/catalogue/garment-types?body_type=${bodyType}`)
 
 export const getProduct = (id: number): Promise<T.Product> =>
   api.get<T.Product>(`/catalogue/products/${id}`)
@@ -126,6 +145,43 @@ export const getSurface = (
     measured_sections: options.measuredSections ?? [],
     product_id: options.productId ?? null,
     size_label: options.sizeLabel ?? null,
+  })
+
+// ---- Measurement bounds and review ----
+
+/**
+ * The bounds each measurement is held to, for one body type.
+ *
+ * The source of truth is the backend. Fetching them keeps the number the form
+ * accepts and the number the API accepts the same number.
+ */
+export const getMeasurementRanges = (
+  bodyType: T.BodyType,
+): Promise<T.MeasurementRange[]> =>
+  api.get<T.MeasurementRange[]>(`/body/measurement-ranges?body_type=${bodyType}`)
+
+/**
+ * What is worth confirming about a profile.
+ *
+ * Nothing is stored: the profile is read, reviewed and forgotten. An empty
+ * warning list is a real answer, not a missing one.
+ */
+export const reviewProfile = (profile: T.BodyProfileInput): Promise<T.ProfileReview> =>
+  api.post<T.ProfileReview>('/body/validate', profile)
+
+/**
+ * The measurements a garment of this kind would need to fit this body.
+ *
+ * Computed server-side from the same ease bands the recommendation is scored
+ * against, so the targets shown beside a verdict cannot contradict it.
+ */
+export const getIdealGarment = (
+  profile: T.BodyProfileInput,
+  garmentType: T.GarmentType,
+): Promise<T.IdealGarmentResponse> =>
+  api.post<T.IdealGarmentResponse>('/fit/ideal-garment', {
+    profile,
+    garment_type: garmentType,
   })
 
 // ---- Measurement ----
@@ -170,6 +226,28 @@ export const crossBrand = (
     profile,
     product_ids: productIds ?? null,
   })
+
+/**
+ * Score a garment the user typed in.
+ *
+ * Deliberately a different endpoint from `analyseFit` rather than an optional
+ * field on it: the inline route has no database session at all, so a typed
+ * garment cannot reach the catalogue even by mistake.
+ */
+export const analyseInlineGarment = (
+  profile: T.BodyProfileInput,
+  garment: T.InlineGarmentInput,
+  measuredSections: T.CrossSection[] = [],
+): Promise<T.AnalyseResponse> =>
+  api.post<T.AnalyseResponse>('/fit/analyse-inline', {
+    profile,
+    garment,
+    measured_sections: measuredSections,
+  })
+
+/** The stretch options a typed-in garment can declare, and what each assumes. */
+export const getFabricChoices = (): Promise<T.FabricChoiceOption[]> =>
+  api.get<T.FabricChoiceOption[]>('/fit/fabric-choices')
 
 // ---- Validation ----
 

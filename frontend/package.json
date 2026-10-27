@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest"
+    "test": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "screenshots": "playwright test screenshots --project=desktop",
+    "fixtures": "node ../scripts/capture-fixtures.mjs",
+    "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",
@@ -20,11 +25,13 @@
     "clsx": "^2.1.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-router": "^7.18.4",
     "tailwind-merge": "^3.6.0",
     "three": "^0.185.1",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

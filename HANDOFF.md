@@ -24,21 +24,27 @@ disagree.
 ## 2. Current state — verified, not remembered
 
 ```
-126 backend tests (pytest)  +  12 frontend specs (vitest)   all passing
-ruff · mypy strict · oxlint · tsc strict                     all clean
-10 API endpoints
+466 backend tests (pytest)  +  177 frontend (vitest)  +  20 end-to-end
+ruff · mypy strict · oxlint · tsc strict · WCAG AA contrast    all clean
+Frontend unit coverage 51.6%, enforced as a floor
 Runs with:  python start.py   →   http://127.0.0.1:8000
 ```
 
 | Area | Status |
 |---|---|
 | Fit engine, recommendation, cross-brand | ✅ complete, heavily tested |
-| 3D cross-section body + heatmap | ✅ complete |
+| Men's **and women's** bodies, end to end | ✅ complete |
+| 3D body + fit heatmap | ✅ complete; heatmap agrees with the engine by construction |
 | Measurement engine | ✅ complete, round-trip tested on synthetic data |
+| Guided onboarding, routing, workspace | ✅ complete |
+| Compare two garments, incl. one you type in | ✅ complete |
 | Browser capture (MediaPipe) | ⚠️ **built but never run on a real photograph** |
-| Garment catalogue | ⚠️ four **fictional** brands, labelled `SYNTHETIC_DEMO` |
+| Garment catalogue | ⚠️ three **fictional** brands, 39 products, all `SYNTHETIC_DEMO` |
 | Measurement accuracy | ❌ **no validation study — no figure is claimed anywhere** |
-| Documentation + 36-slide deck | ✅ complete |
+| Documentation | ✅ current as of Release 2 |
+
+Release 2 added ten commits on `feat/release-2`. `PROJECT_STATUS.md` has the
+phase-by-phase table.
 
 ---
 
@@ -56,6 +62,12 @@ Each of these was chosen for a reason and reversing it would cost days.
 | **Stretch is relief, not inflation** | Fabric stretch only helps a *tight* dimension, capped at the bottom of the ideal band. Applying it unconditionally made well-fitting knits read as oversized |
 | **Shoulder can veto a size** | Without it, ease-based scoring always picks the largest size |
 | **Fictional brand names** | Putting invented measurements under a real brand would misrepresent that company's sizing |
+| **Body type selects assumptions, not identity** | It picks level positions, depth ratios and ease bands. Every one is overridden by a measurement the user enters, and the rendered body always matches the girths given |
+| **The heatmap reads the ease bands** | Colouring by absolute distance made a good knit look like a warning. Both sides now call `classify()` against `band_for()`, and a level's verdict is the same girth subtraction the engine performs |
+| **Quality gating refuses, per component** | Five good components outvote one that has failed, so the floors are per component rather than on the weighted average. A capture whose landmarks could not be seen must not produce a number |
+| **Ties go to the more centred size** | Neighbouring sizes routinely both score 100. Every measurement is an estimate, so the right tie-break is which size still fits if the measurement is slightly wrong |
+| **Nothing about a person is persisted** | Not the name, not the measurements, not the photographs. A reload starts again; that cost is accepted deliberately |
+| **A typed-in garment reaches no database** | The inline route has no session at all, so it cannot write to the catalogue even by accident |
 
 ---
 
@@ -88,6 +100,8 @@ Each of these was chosen for a reason and reversing it would cost days.
 | 3 | **Tape-measure your own chest, waist, shoulder** | you | Calibrates the two unvalidated constants (see §6) |
 | 4 | Validation study against tape measurements | later | The biggest gap between a demo and a final-year project |
 | 5 | Real brand size charts (transcribed, with source URLs) | later | The provenance system already supports this |
+| 6 | Compare `pose_landmarker_heavy` against `full` | later | The harness is committed (`features/capture/modelBench.ts`) and refuses to quote a verdict without a subject. Needs photographs of people whose measurements are known |
+| 7 | Rebuild the deliverables in `docs/deliverables/` | later | They predate Release 2 and quote performance figures that do not reproduce. The IEEE paper's **source is lost**, so it must be rewritten rather than regenerated |
 
 ---
 
@@ -104,8 +118,14 @@ tailor_shoulder = (landmark_span + 5 cm) × 1.08
 
 The shoulder can veto a size, so an error here changes every recommendation.
 **One tape measurement of the shoulder is the highest-value calibration
-available.** The depth-to-width fallback ratios (chest 0.72, waist 0.78,
-hip 0.75) are the second.
+available.** The depth-to-width fallback ratios are the second — chest 0.72,
+waist 0.78, hip 0.75 for a male body; 0.80, 0.76, 0.72 for a female one.
+
+The women's constants are a third candidate and the least examined: bust,
+waist and hip level positions, the acromion offset (4.2 cm) and the back
+curvature factor (1.07) are all drafting convention rather than survey data.
+They sit beside the men's ones in the same files so a single study can correct
+both.
 
 ---
 

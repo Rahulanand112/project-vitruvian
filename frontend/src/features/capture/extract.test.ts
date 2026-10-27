@@ -1,7 +1,7 @@
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { describe, expect, it } from 'vitest'
 
-import { extractView, SilhouetteError } from '@/features/capture/extract'
+import { extractView, median, SilhouetteError } from '@/features/capture/extract'
 import type { SilhouetteMask } from '@/features/capture/mediapipe'
 
 /**
@@ -212,5 +212,145 @@ describe('framing', () => {
     const { warnings } = extractView('front', landmarks(), small, WIDTH, HEIGHT)
 
     expect(warnings.some((w) => w.includes('frame'))).toBe(true)
+  })
+})
+
+describe('sub-pixel edges', () => {
+  /**
+   * The segmenter returns a confidence mask, upsampled by MediaPipe from the
+   * model's own resolution to the image's. Each body edge therefore arrives
+   * as a ramp, not a step. Rounding that ramp to whole pixels throws away the
+   * only sub-pixel information in the capture.
+   */
+
+  /** A torso whose edges ramp linearly over `ramp` pixels on each side. */
+  function softMask(halfWidth: number, ramp: number): SilhouetteMask {
+    const data = new Float32Array(WIDTH * HEIGHT)
+    const centre = WIDTH / 2
+    for (let y = 20; y <= 180; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const offset = Math.abs(x - centre)
+        const distanceOutside = offset - halfWidth
+        let value: number
+        if (distanceOutside <= 0) value = 1
+        else if (distanceOutside >= ramp) value = 0
+        else value = 1 - distanceOutside / ramp
+        data[y * WIDTH + x] = value
+      }
+    }
+    return { data, width: WIDTH, height: HEIGHT }
+  }
+
+  it('reproduces the whole-pixel count exactly on a hard mask', () => {
+    // The guarantee that makes this a refinement rather than a redefinition:
+    // nothing that worked before moves.
+    const { capture } = extractView(
+      'front',
+      landmarks(),
+      buildMask(standardBands()),
+      WIDTH,
+      HEIGHT,
+    )
+    const mid = capture.widths_px[Math.floor(capture.widths_px.length / 2)]!
+    expect(mid).toBe(41) // 20 px either side of centre, plus the centre pixel
+  })
+
+  it('places a ramped edge where the confidence actually crosses', () => {
+    // A 4 px ramp from offset 20. The last pixel above the threshold sits at
+    // offset 21, so counting pixels gives a width of 43. The confidence
+    // reaches 0.5 at offset 22, so the true width is 44. The whole point is
+    // that these differ: the pixel count is not merely coarser, it is biased
+    // inward by however far the edge sits past the last pixel above 0.5.
+    const { capture } = extractView('front', landmarks(), softMask(20, 4), WIDTH, HEIGHT)
+    const mid = capture.widths_px[Math.floor(capture.widths_px.length / 2)]!
+
+    expect(mid).toBeCloseTo(44, 1)
+    expect(mid).not.toBe(43)
+  })
+
+  it('resolves a difference finer than one pixel', () => {
+    // Two bodies differing by less than a pixel must not measure the same.
+    // This is the whole point: at typical framing a pixel is about a
+    // millimetre of girth, and rounding discards it.
+    const a = extractView('front', landmarks(), softMask(20, 4), WIDTH, HEIGHT)
+    const b = extractView('front', landmarks(), softMask(20, 5), WIDTH, HEIGHT)
+
+    const widthOf = (r: typeof a) =>
+      r.capture.widths_px[Math.floor(r.capture.widths_px.length / 2)]!
+
+    const difference = Math.abs(widthOf(a) - widthOf(b))
+    expect(difference).toBeGreaterThan(0)
+    expect(difference).toBeLessThan(2)
+  })
+})
+
+describe('band medians', () => {
+  /**
+   * The engine reads one height off this profile and turns it into a girth,
+   * so a single bad row at that height corrupts a measurement outright.
+   */
+
+  /** A uniform torso with a few rows corrupted to a much larger width. */
+  function withBadRows(badRows: number[], badHalfWidth: number): SilhouetteMask {
+    const data = new Float32Array(WIDTH * HEIGHT)
+    const centre = WIDTH / 2
+    for (let y = 20; y <= 180; y++) {
+      const half = badRows.includes(y) ? badHalfWidth : 20
+      for (let x = 0; x < WIDTH; x++) {
+        if (Math.abs(x - centre) <= half) data[y * WIDTH + x] = 1
+      }
+    }
+    return { data, width: WIDTH, height: HEIGHT }
+  }
+
+  it('is unmoved by a minority of corrupted rows', () => {
+    // Row 100 claims the body is twice as wide - a shadow, or a background
+    // object brushing the silhouette. The sample covering it must not follow.
+    //
+    // This mask is 200 rows, so the band is at its three-row floor and one bad
+    // row is the most a median can absorb. A real capture has an order of
+    // magnitude more rows per sample, and correspondingly more tolerance.
+    const clean = extractView('front', landmarks(), withBadRows([], 20), WIDTH, HEIGHT)
+    const noisy = extractView('front', landmarks(), withBadRows([100], 40), WIDTH, HEIGHT)
+
+    const at = (r: typeof clean, y: number) => {
+      const fraction = (y - 20) / 160
+      const index = Math.round(fraction * (r.capture.widths_px.length - 1))
+      return r.capture.widths_px[index]!
+    }
+
+    expect(at(noisy, 100)).toBeCloseTo(at(clean, 100), 1)
+  })
+
+  it('still follows a real change in width', () => {
+    // Robustness must not become blindness: a body that genuinely narrows has
+    // to show it, or the median would be hiding the signal with the noise.
+    const { capture } = extractView(
+      'front',
+      landmarks(),
+      buildMask([
+        { from: 20, to: 100, torsoHalfWidth: 30 },
+        { from: 101, to: 180, torsoHalfWidth: 10 },
+      ]),
+      WIDTH,
+      HEIGHT,
+    )
+
+    const upper = capture.widths_px[Math.round(0.25 * (capture.widths_px.length - 1))]!
+    const lower = capture.widths_px[Math.round(0.75 * (capture.widths_px.length - 1))]!
+    expect(upper).toBeGreaterThan(55)
+    expect(lower).toBeLessThan(25)
+  })
+})
+
+describe('median', () => {
+  it('takes the middle value, and the mean of the middle two when even', () => {
+    expect(median([3, 1, 2])).toBe(2)
+    expect(median([4, 1, 3, 2])).toBe(2.5)
+    expect(median([])).toBe(0)
+  })
+
+  it('ignores an outlier that would move a mean', () => {
+    expect(median([10, 10, 10, 10, 1000])).toBe(10)
   })
 })

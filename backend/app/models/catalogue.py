@@ -28,9 +28,11 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.domain.enums import (
+    BodyType,
     GarmentClass,
     GarmentDimension,
     GarmentProvenance,
+    GarmentType,
     SleeveStyle,
 )
 
@@ -95,6 +97,26 @@ class ProductRow(Base):
     fabric_id: Mapped[int] = mapped_column(ForeignKey("fabric.id"))
 
     name: Mapped[str] = mapped_column(String(160))
+    body_type: Mapped[BodyType] = mapped_column(
+        Enum(BodyType, native_enum=False, length=16),
+        default=BodyType.MALE,
+        index=True,
+    )
+    """Which body this product is cut for.
+
+    Indexed because every catalogue listing filters on it: a shopper is only
+    ever shown garments cut for their own body type.
+    """
+
+    garment_type: Mapped[GarmentType] = mapped_column(
+        Enum(GarmentType, native_enum=False, length=24),
+        default=GarmentType.CASUAL_SHIRT,
+        index=True,
+    )
+    """What a shopper calls this garment, as distinct from how it is
+    constructed. ``garment_class`` below is the engineering fact that decides
+    ease; this is the word on the label."""
+
     garment_class: Mapped[GarmentClass] = mapped_column(
         Enum(GarmentClass, native_enum=False, length=32)
     )
@@ -111,7 +133,15 @@ class ProductRow(Base):
         order_by="ProductSizeRow.sort_order",
     )
 
-    __table_args__ = (UniqueConstraint("brand_id", "name", name="uq_product_brand_name"),)
+    # Body type is part of the key: a brand legitimately sells a men's and a
+    # women's garment of the same name, and they are different products with
+    # different measurements. Keying on (brand, name) alone made the seeder
+    # treat the second one as already present and skip it silently.
+    __table_args__ = (
+        UniqueConstraint(
+            "brand_id", "body_type", "name", name="uq_product_brand_body_name"
+        ),
+    )
 
 
 class ProductSizeRow(Base):

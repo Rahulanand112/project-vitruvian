@@ -18,11 +18,22 @@
   --color-surface-raised: #191c21;
   --color-border: #24282e;
   --color-border-strong: #333941;
+  /* The boundary of a control the user has to find. `border` is a decorative
+     separator between regions that are already distinguished, and WCAG does
+     not ask it to meet 3:1 - but an empty text field has no label, no fill
+     difference and no text inside it, so its border is the only thing saying
+     where it is. That one needs the contrast. */
+  --color-control: #626870;
 
   /* Text */
+  /* Every token below is checked against the three background tokens for
+     WCAG 2.1 AA contrast (4.5:1 for normal text). `ink-faint` carries most of
+     this app's explanatory prose, and at its original #646b73 it sat at
+     3.17:1 on surface-raised - failing AA on exactly the text that does the
+     explaining. `scripts/check-contrast.mjs` recomputes the whole table. */
   --color-ink: #e9ecef;
   --color-ink-muted: #949ba4;
-  --color-ink-faint: #646b73;
+  --color-ink-faint: #7d848c;
 
   /* Accent - interactive affordances only */
   --color-accent: #4d9fff;
@@ -33,7 +44,7 @@
   --color-fit-good: #8ed081;
   --color-fit-borderline: #f0b849;
   --color-fit-poor: #f4704f;
-  --color-fit-critical: #e2504b;
+  --color-fit-critical: #e3514c;
 
   /* Provenance / confidence semantics */
   --color-verified: #35d68a;
@@ -55,6 +66,15 @@
     @apply bg-canvas text-ink font-sans antialiased;
     margin: 0;
     min-height: 100vh;
+  }
+
+  /* Form controls carry their own boundary colour. Applied here rather than
+     per component so a new input cannot be added without it. Components may
+     still override the focus colour, which they do. */
+  input,
+  select,
+  textarea {
+    border-color: var(--color-control);
   }
 
   /* Numeric values appear constantly (measurements, ease, scores).

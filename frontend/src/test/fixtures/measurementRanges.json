@@ -1,0 +1,123 @@
+[
+  {
+    "site": "height",
+    "label": "Height",
+    "min_cm": 120.0,
+    "max_cm": 230.0,
+    "typical_min_cm": 150.0,
+    "typical_max_cm": 200.0,
+    "step_cm": 1.0,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "neck_girth",
+    "label": "Neck",
+    "min_cm": 20.0,
+    "max_cm": 70.0,
+    "typical_min_cm": 33.0,
+    "typical_max_cm": 48.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "shoulder_width",
+    "label": "Shoulder",
+    "min_cm": 25.0,
+    "max_cm": 70.0,
+    "typical_min_cm": 38.0,
+    "typical_max_cm": 52.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "chest_girth",
+    "label": "Chest",
+    "min_cm": 50.0,
+    "max_cm": 200.0,
+    "typical_min_cm": 80.0,
+    "typical_max_cm": 130.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "waist_girth",
+    "label": "Waist",
+    "min_cm": 40.0,
+    "max_cm": 200.0,
+    "typical_min_cm": 65.0,
+    "typical_max_cm": 130.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "hip_girth",
+    "label": "Hip",
+    "min_cm": 50.0,
+    "max_cm": 200.0,
+    "typical_min_cm": 80.0,
+    "typical_max_cm": 128.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "upper_arm_girth",
+    "label": "Upper arm",
+    "min_cm": 15.0,
+    "max_cm": 80.0,
+    "typical_min_cm": 24.0,
+    "typical_max_cm": 42.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "back_width",
+    "label": "Back width",
+    "min_cm": 20.0,
+    "max_cm": 70.0,
+    "typical_min_cm": 33.0,
+    "typical_max_cm": 48.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "sleeve_length",
+    "label": "Sleeve length",
+    "min_cm": 35.0,
+    "max_cm": 100.0,
+    "typical_min_cm": 55.0,
+    "typical_max_cm": 70.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "torso_length",
+    "label": "Torso length",
+    "min_cm": 25.0,
+    "max_cm": 80.0,
+    "typical_min_cm": 38.0,
+    "typical_max_cm": 52.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  },
+  {
+    "site": "outseam_to_hip",
+    "label": "Shoulder to hip",
+    "min_cm": 25.0,
+    "max_cm": 90.0,
+    "typical_min_cm": 48.0,
+    "typical_max_cm": 64.0,
+    "step_cm": 0.5,
+    "hard_note": "Outside this range the value is almost certainly a typing mistake - millimetres entered as centimetres, or a misplaced decimal point - so it is refused rather than analysed.",
+    "typical_note": "This project's proportional model, level positions and section shapes were written around this range. A value outside it is still used exactly as given; it is flagged only so you can confirm it was measured where this system expects. It is not a statement about bodies."
+  }
+]

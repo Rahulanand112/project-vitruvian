@@ -21,9 +21,11 @@ from sqlalchemy.orm import Session
 from app.core.config import REPO_ROOT
 from app.core.logging import get_logger
 from app.domain.enums import (
+    BodyType,
     GarmentClass,
     GarmentDimension,
     GarmentProvenance,
+    GarmentType,
     SleeveStyle,
 )
 from app.models.catalogue import (
@@ -137,9 +139,12 @@ def seed_catalogue(session: Session, path: Path | None = None) -> dict[str, int]
 
         for product_entry in brand_entry.get("products", []):
             product_name = product_entry["name"]
+            product_body_type = BodyType(product_entry.get("body_type", "male"))
             existing = session.scalars(
                 select(ProductRow).where(
-                    ProductRow.brand_id == brand.id, ProductRow.name == product_name
+                    ProductRow.brand_id == brand.id,
+                    ProductRow.body_type == product_body_type,
+                    ProductRow.name == product_name,
                 )
             ).one_or_none()
             if existing is not None:
@@ -155,6 +160,8 @@ def seed_catalogue(session: Session, path: Path | None = None) -> dict[str, int]
                 brand_id=brand.id,
                 fabric_id=fabrics[fabric_name].id,
                 name=product_name,
+                body_type=product_body_type,
+                garment_type=GarmentType(product_entry.get("garment_type", "casual_shirt")),
                 garment_class=GarmentClass(product_entry["garment_class"]),
                 sleeve_style=SleeveStyle(product_entry.get("sleeve_style", "long")),
                 description=product_entry.get("description", ""),

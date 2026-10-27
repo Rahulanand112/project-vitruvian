@@ -19,8 +19,30 @@ import {
  */
 
 const WASM_PATH = '/mediapipe-wasm'
-const POSE_MODEL = '/models/pose_landmarker_full.task'
 const SEGMENTER_MODEL = '/models/selfie_segmenter.tflite'
+
+/**
+ * Which pose variant to run.
+ *
+ * MediaPipe publishes three, in increasing size: lite, full and heavy. This
+ * project uses `full` and has **not measured** whether `heavy` places
+ * landmarks any better, because measuring that needs photographs of people
+ * whose real measurements are known, and this project has none. The option is
+ * here so the comparison can be run rather than argued about; the default is
+ * not a claim that `full` is as good.
+ *
+ * What *is* measured is the cost: `heavy` is 29.2 MB against 9.0 MB, and its
+ * inference is slower in proportion. Since a capture is a handful of
+ * single-image calls that the user waits on once, latency is close to
+ * irrelevant here - the download is the real price.
+ *
+ * Set `VITE_POSE_MODEL=heavy` and run `npm run fetch:models -- --all`.
+ */
+const POSE_VARIANT = import.meta.env['VITE_POSE_MODEL'] === 'heavy' ? 'heavy' : 'full'
+const POSE_MODEL = `/models/pose_landmarker_${POSE_VARIANT}.task`
+
+/** Which pose variant is in use, for the capture panel to report. */
+export const poseVariant = (): string => POSE_VARIANT
 
 export class ModelLoadError extends Error {
   constructor(cause: unknown) {

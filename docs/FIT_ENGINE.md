@@ -52,15 +52,44 @@ A woven shirt and a knit t-shirt fitting the same body have very different
 measurements, because a knit borrows ease from its own stretch and is cut far
 closer.
 
-| | Chest ease, regular fit |
-|---|---|
-| Woven shirt | 14–22 cm |
-| Knit top | 4–12 cm |
+| | Men's | Women's |
+|---|---|---|
+| Woven shirt, chest/bust | 14–22 cm | 10–18 cm |
+| Knit top, chest/bust | 4–12 cm | 2–10 cm |
 
 Applying woven targets to a knit would oversize the recommendation by up to
 two sizes. This is the single most common failure mode in ease-based
 recommenders, and it is why `garment_class` is a required field rather than an
 optional hint.
+
+### Body type
+
+Bands are selected by `(body_type, garment_class, dimension, fit_intent)`.
+Two structural differences drive every women's figure, and both come from
+drafting convention rather than from a validated study:
+
+1. **A bust needs less ease than a male chest.** The men's chest band is
+   generous partly because a man's chest and waist are close in girth, so a
+   straight-cut shirt must clear the larger of the two. A women's shirt is
+   shaped through the body, so the bust band can be tighter without binding.
+2. **The waist is a shaped dimension, not a formality.** On a men's shirt the
+   waist band is wide and lightly weighted because shirts are often cut
+   straight. On a women's shirt it is narrower and carries more weight
+   (0.8 against 0.6), because a shirt that does not follow the waist reads as
+   the wrong garment rather than merely a loose one.
+
+A garment records the body it is cut for. Scoring a women's shirt against a
+male profile is refused with 422 rather than computed: the arithmetic would
+run perfectly happily and the answer would mean nothing.
+
+### Garment type versus garment class
+
+`GarmentClass` is the engineering fact that decides ease — a woven has no
+give, a knit does. `GarmentType` is the word on the label. A formal shirt and
+a casual shirt are both woven shirts and are scored identically, but they are
+listed and shopped for separately. Keeping them apart means the fit engine
+never has to know what a garment is called, and the interface never has to
+know how it is scored.
 
 ---
 
@@ -230,7 +259,7 @@ around 57% overall rather than a comfortable number.
 ## 9. Recommendation
 
 ```
-rank every size by final score
+rank every size by (final score desc, band offset asc)
 drop any that were vetoed
 best remaining size wins
 ```
@@ -238,6 +267,28 @@ best remaining size wins
 If nothing remains, the recommendation is **empty** rather than a least-bad
 guess. Telling someone a garment does not come in their size is more useful
 than sending them a shirt that will not fit.
+
+### Breaking a tie
+
+The scoring curve is a plateau: anywhere inside a band scores full marks, so
+two neighbouring sizes routinely both score **exactly 100** and the score has
+no opinion between them. Sorting on score alone left the winner to whichever
+size happened to arrive first — the same arbitrary choice as picking at
+random, only harder to notice.
+
+The tie goes to the size nearest the middle of its bands, measured as
+`band_offset`: the weighted mean of each dimension's distance from its band
+midpoint, as a fraction of the band's half-width. Zero is perfectly centred,
+one is at an edge.
+
+The argument is specific to this system rather than a general preference for
+middles. Every body measurement here is an **estimate** carrying a stated
+confidence, so the real question between two sizes that both fit is which one
+*still* fits if the measurement is a little wrong — and that is the centred
+one, which has room to drift either way before it leaves the band.
+
+Score always dominates. `band_offset` may only separate sizes the score
+cannot.
 
 Every size not chosen carries a written reason naming the limiting dimension
 and its numbers.
@@ -277,7 +328,65 @@ ease 16.0 cm", that number is `effective_ease_cm` on the chest result.
 
 ---
 
-## 12. What is not claimed
+## 12. Running the engine backwards
+
+`domain/fit/targets.py` inverts the same arithmetic: given a body and a fit
+intent, what would a garment that fits have to measure?
+
+```
+ideal garment girth = body measurement + ease band
+flat measurement    = that girth / 2, for circumferences
+```
+
+Both steps are the engine's own. `band_for()` supplies the band, and the
+halving undoes the doubling `analyse_size()` applies to flat widths. It is
+computed server-side rather than in the interface because a second
+implementation of the ease rules in TypeScript would be free to drift — and
+it would drift in the most damaging possible place, with a user reading a
+verdict on one panel and, beside it, the figures that contradict it.
+
+Two honesty constraints travel with the figures:
+
+* **A range, not a number.** The band is a plateau, so anywhere inside it
+  scores full marks. Printing a single ideal figure would imply a precision
+  the model does not have.
+* **Stretch is not included.** The bands already differ by garment class, but
+  a specific stretch fabric can also be cut under the bottom of its band and
+  still be comfortable. No product is chosen here, so no fabric is known, and
+  inventing a stretch figure to widen the range would be inventing a garment.
+
+The test is the strong form: build a garment whose flat measurements are
+exactly the targets, score it with the real engine, and it must come out 100
+with every dimension `good` — at the bottom edge, the middle and the top
+edge, for both body types, all three intents and both garment classes.
+
+---
+
+## 13. A garment the user typed in
+
+`POST /fit/analyse-inline` scores a garment that is not in the catalogue —
+something the user is holding, entered from its label.
+
+**Nothing is written anywhere.** The route has no database session at all, so
+a typed garment cannot reach the catalogue even by accident. It is built in
+memory, scored, and discarded with the request, exactly as the body profile
+already is.
+
+The same engine, the same bands and the same body as the catalogue path, so a
+typed garment and a catalogue one can be compared like for like. The only
+difference travels in the *output* rather than the arithmetic: every
+measurement is stamped `USER_ENTERED`, whose confidence weight is 0.4 against
+a tape-measured garment's 1.0, so the result reports its own standing without
+anyone having to remember to say so.
+
+Stretch is asked as *"how stretchy is it"* and mapped to one of four fabric
+presets. Each preset is a stated assumption about a class of cloth, not a
+measurement of the garment in the user's hands, and the assumed figure is
+published by the API so the interface can show what the answer committed to.
+
+---
+
+## 14. What is not claimed
 
 - No accuracy figure. The engine has not been validated against real wearers'
   judgements of fit.

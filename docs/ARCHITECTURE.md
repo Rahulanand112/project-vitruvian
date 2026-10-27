@@ -125,6 +125,66 @@ Both run as WebAssembly in the browser. No model is trained by this project;
 no model weights are modified or redistributed. Assets are fetched into
 `frontend/public/models/` and are git-ignored.
 
+## Routing and the shape of a session
+
+Two routes. `/` asks seven questions — name, body model, height, garment,
+fit, photographs, review — in the order the answers depend on each other:
+the body model decides which garment types exist and what proportions a height
+is turned into, so it is asked before either. `/app` is the workspace.
+
+Arriving at `/app` without answers redirects to the questions rather than
+showing a page built on defaults nobody saw. The redirect **replaces** rather
+than pushes; without that, Back from onboarding returns to `/app`, is
+redirected again, and traps the user in a loop they cannot leave.
+
+Onboarding does not accumulate answers and submit them at the end. Each step
+writes to the profile store as it is answered, because the store already knows
+how to rescale estimates when the height changes and what to discard when the
+body model does — and routing the answers around it would mean
+reimplementing both somewhere with less reason to be careful.
+
+---
+
+## State, and what is deliberately not stored
+
+| | Where it lives | Survives a reload |
+|---|---|---|
+| Photographs | Browser memory, during the capture | No |
+| The user's name | Browser memory | No |
+| Measurements | Browser memory; sent per request | No |
+| Garment and fit choices | Browser memory | No |
+| Catalogue | Server, SQLite | Yes |
+
+**Nothing about a person is persisted anywhere.** Not on the server, not in
+`localStorage`, not in a cookie. The body profile is sent with each request,
+analysed, and discarded; the name is never sent at all, because
+`BodyProfileInput` has no field that could carry it.
+
+A reload therefore starts again. That is a real usability cost and it is
+accepted deliberately: there is nowhere to keep a name and a set of body
+measurements that would not also be somewhere to lose them.
+
+The end-to-end suite asserts this against a real browser rather than against
+the store — watching every request for the name while it is visible on
+screen, and checking that `localStorage`, `sessionStorage` and cookies are all
+empty at the end.
+
+---
+
+## Loading
+
+Three libraries dominate the bundle and none is needed to answer a question:
+three.js draws the body, MediaPipe measures a photograph, zxing reads a
+barcode. Loading all three before the first screen meant onboarding — seven
+text questions — pulling down a WebGL renderer and a pose model it never
+uses.
+
+All three are behind `React.lazy`, so the initial download is 214 kB gzipped
+rather than 532 kB. The barcode scanner goes further and waits for a click,
+since it is 126 kB on its own and most people pick from the catalogue.
+
+---
+
 ## What this system does not do
 
 - It does not simulate cloth physics. The garment shell is geometric, and

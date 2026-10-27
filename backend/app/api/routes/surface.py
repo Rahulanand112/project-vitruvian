@@ -28,6 +28,7 @@ from app.domain.bodymodel.surface import (
     SurfaceRing,
     build_body_surface,
 )
+from app.domain.fit.heatmap import FitHeatmap
 from app.schemas.body import BodyProfileInput
 from app.services.catalogue import ProductNotFoundError, load_garment
 from app.services.geometry import body_model_for, dressed_body, upper_arm_girth_of
@@ -71,6 +72,10 @@ class SurfaceResponse(BaseModel):
     seams: list[Seam] = Field(default_factory=list)
     sleeve_contacts: list[SleeveContact] = Field(default_factory=list)
     clearance: ClearanceField | None = None
+    heatmap: FitHeatmap | None = None
+    """Per-vertex fit states, already classified against the fit engine's own
+    bands. The interface maps these to colours and decides nothing itself, so
+    the picture cannot disagree with the numbers beside it."""
     deformation: DeformationReport | None = None
     notes: list[str] = Field(default_factory=list)
     note: str | None = None
@@ -97,6 +102,19 @@ def surface(
     except ProductNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    if garment.body_type is not profile.body_type:
+        # The same refusal the fit route makes, for the same reason: the 3D
+        # view and the fit panel must never disagree about whether a garment
+        # can be assessed at all.
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"{garment.brand} {garment.name} is cut for a "
+                f"{garment.body_type.value} body, and this profile is "
+                f"{profile.body_type.value}."
+            ),
+        )
+
     size = garment.size(request.size_label)
     if size is None:
         raise HTTPException(
@@ -105,7 +123,11 @@ def surface(
         )
 
     dressed = dressed_body(
-        body, garment, size, upper_arm_girth_cm=upper_arm_girth_of(profile)
+        body,
+        garment,
+        size,
+        upper_arm_girth_cm=upper_arm_girth_of(profile),
+        profile=profile,
     )
     if dressed is None:
         # A garment with too few girth dimensions still has a valid body
@@ -130,6 +152,7 @@ def surface(
             sleeve_contacts(dressed.shell, upper_arm_girth_of(profile))
         ),
         clearance=dressed.clearance,
+        heatmap=dressed.heatmap,
         deformation=dressed.deformation,
         notes=list(dressed.shell.notes),
     )

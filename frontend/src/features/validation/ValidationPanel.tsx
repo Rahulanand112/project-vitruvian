@@ -96,7 +96,7 @@ export function ValidationPanel() {
               ? Number(row.estimated) - Number(row.reference)
               : null
           return (
-            <div key={row.id} className="flex items-center gap-2">
+            <div key={row.id} className="flex items-center gap-2 flex-wrap">
               <input
                 aria-label="Subject identifier"
                 className="w-28 rounded border border-border bg-canvas px-1.5 py-1 text-xs text-ink"
@@ -167,7 +167,8 @@ export function ValidationPanel() {
           <p className="text-[11px] leading-relaxed text-ink-muted">{report.status}</p>
 
           {report.measurement_sites.length > 0 && (
-            <table className="mt-2.5 w-full text-xs">
+            <div className="mt-2.5 overflow-x-auto">
+            <table className="w-full text-xs">
               <thead>
                 <tr className="text-[10px] uppercase tracking-wider text-ink-faint">
                   <th className="pb-1 text-left font-normal">Site</th>
@@ -195,6 +196,7 @@ export function ValidationPanel() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
 
           {!report.reportable && report.has_data && (
