@@ -15,7 +15,7 @@
     "build": "npm --prefix frontend run build",
     "test": "npm run test:backend && npm run test:frontend",
     "test:backend": "node scripts/py.mjs -m pytest",
-    "test:frontend": "npm --prefix frontend run test -- --run",
+    "test:frontend": "npm --prefix frontend run test:coverage",
     "lint": "npm run lint:backend && npm run lint:frontend",
     "lint:backend": "node scripts/py.mjs -m ruff check app tests",
     "lint:frontend": "npm --prefix frontend run lint",
@@ -31,7 +31,8 @@
     "check:contrast": "node scripts/check-contrast.mjs",
     "test:e2e": "npm --prefix frontend run test:e2e",
     "screenshots": "node scripts/screenshots.mjs",
-    "benchmark": "node scripts/py.mjs backend/scripts/benchmark.py"
+    "benchmark": "node scripts/py.mjs backend/scripts/benchmark.py",
+    "fixtures": "node scripts/capture-fixtures.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

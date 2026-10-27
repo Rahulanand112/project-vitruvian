@@ -1,0 +1,173 @@
+[
+  {
+    "id": 20,
+    "brand": "Indigo Lane",
+    "name": "Oversized T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Deliberately baggy t-shirt with a dropped shoulder.",
+    "fabric_name": "Cotton jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 18,
+    "brand": "Indigo Lane",
+    "name": "Regular Fit Round-Neck T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Everyday jersey t-shirt, cut straight.",
+    "fabric_name": "Cotton jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 19,
+    "brand": "Indigo Lane",
+    "name": "Slim Fit Stretch T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Close-fitting stretch t-shirt that follows the body.",
+    "fabric_name": "Cotton-elastane jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 7,
+    "brand": "Mehra & Co.",
+    "name": "Oversized T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Deliberately baggy t-shirt with a dropped shoulder.",
+    "fabric_name": "Cotton jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 5,
+    "brand": "Mehra & Co.",
+    "name": "Regular Fit Round-Neck T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Everyday jersey t-shirt, cut straight.",
+    "fabric_name": "Cotton jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 6,
+    "brand": "Mehra & Co.",
+    "name": "Slim Fit Stretch T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Close-fitting stretch t-shirt that follows the body.",
+    "fabric_name": "Cotton-elastane jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 33,
+    "brand": "Tashan Clothing",
+    "name": "Oversized T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Deliberately baggy t-shirt with a dropped shoulder.",
+    "fabric_name": "Cotton jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 31,
+    "brand": "Tashan Clothing",
+    "name": "Regular Fit Round-Neck T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Everyday jersey t-shirt, cut straight.",
+    "fabric_name": "Cotton jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  },
+  {
+    "id": 32,
+    "brand": "Tashan Clothing",
+    "name": "Slim Fit Stretch T-Shirt",
+    "garment_class": "knit_top",
+    "garment_type": "tshirt",
+    "garment_type_label": "T-Shirt",
+    "body_type": "male",
+    "sleeve_style": "short",
+    "description": "Close-fitting stretch t-shirt that follows the body.",
+    "fabric_name": "Cotton-elastane jersey",
+    "size_labels": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ]
+  }
+]

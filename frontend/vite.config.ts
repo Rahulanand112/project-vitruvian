@@ -38,6 +38,20 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.{test,spec}.{ts,tsx}', 'src/test/**'],
+      // A floor, not a target. Set just under where the suite actually sits
+      // so an honest refactor does not trip it, but deleting tests does.
+      //
+      // The uncovered half is mostly code that needs a real browser to mean
+      // anything - the WebGL view, the MediaPipe wrapper, the camera panels.
+      // Those are exercised by the Playwright suite instead, which is why
+      // this number is a floor on unit coverage rather than a claim about
+      // how much of the app is tested.
+      thresholds: {
+        statements: 50,
+        lines: 50,
+        functions: 50,
+        branches: 44,
+      },
     },
   },
 })

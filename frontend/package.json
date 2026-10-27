@@ -12,7 +12,9 @@
     "test": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "screenshots": "playwright test screenshots --project=desktop"
+    "screenshots": "playwright test screenshots --project=desktop",
+    "fixtures": "node ../scripts/capture-fixtures.mjs",
+    "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",
