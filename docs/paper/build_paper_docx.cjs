@@ -13,6 +13,15 @@
  *
  * Two-column from the abstract onwards, as IEEE conference format requires,
  * with the title block spanning both columns.
+ *
+ * To produce the PDF afterwards, on a machine with Word installed:
+ *
+ *   powershell -Command "$w = New-Object -ComObject Word.Application;  *     $w.Visible = $false;  *     $d = $w.Documents.Open('<abs path>.docx');  *     $d.ExportAsFixedFormat('<abs path>.pdf', 17);  *     $d.Close(); $w.Quit()"
+ *
+ * LibreOffice (`soffice --headless --convert-to pdf`) does the same job and is
+ * the better option on a machine without Word. Neither is wired into an npm
+ * script, because a conversion that depends on which office suite happens to
+ * be installed is not something to hide behind `npm run`.
  */
 const fs = require('node:fs')
 const path = require('node:path')
