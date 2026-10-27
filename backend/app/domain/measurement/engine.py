@@ -26,8 +26,11 @@ from app.domain.body import BodyMeasurement, BodyProfile
 from app.domain.bodymodel.cross_section import CrossSection, section_geometry_for
 from app.domain.enums import BodySite, BodyType, FitIntent, MeasurementSource
 from app.domain.measurement.anatomy import (
+    ANKLE_HEIGHT_FRACTION,
     CHEST_LEVEL,
     HIP_LEVEL,
+    KNEE_HEIGHT_FRACTION,
+    THIGH_HEIGHT_FRACTION,
     WAIST_LEVEL,
     BodyLevel,
     Landmark,
@@ -448,6 +451,82 @@ def _linear_estimates(
     upper_arm = _upper_arm_girth(view, scale, confidence)
     if upper_arm is not None:
         estimates.append(upper_arm)
+
+    estimates.extend(_leg_estimates(view, scale, confidence, body_type))
+
+    return estimates
+
+
+# Depth-to-width ratios for the leg, used to turn a measured width into a
+# girth. Stated assumptions, like every other ratio in this module: a thigh
+# is close to round, a knee slightly flattened front-to-back, an ankle more
+# so. A side photograph does not help here - in profile the two legs overlap
+# completely, so there is no second view to measure a leg's depth from, which
+# is why these are assumptions rather than a fallback.
+_LEG_DEPTH_TO_WIDTH: dict[BodySite, float] = {
+    BodySite.THIGH_GIRTH: 0.92,
+    BodySite.KNEE_GIRTH: 0.88,
+    BodySite.ANKLE_GIRTH: 0.78,
+}
+
+_LEG_LEVELS: tuple[tuple[BodySite, float, str], ...] = (
+    (BodySite.THIGH_GIRTH, THIGH_HEIGHT_FRACTION, "just below the crotch"),
+    (BodySite.KNEE_GIRTH, KNEE_HEIGHT_FRACTION, "at the knee"),
+    (BodySite.ANKLE_GIRTH, ANKLE_HEIGHT_FRACTION, "above the ankle bone"),
+)
+
+
+def _leg_estimates(
+    view: ViewCapture,
+    scale: float,
+    confidence: float,
+    body_type: BodyType,
+) -> list[MeasurementEstimate]:
+    """Thigh, knee and ankle girths from the separated-leg profile.
+
+    These are the measurements trousers are actually fitted on, and until the
+    capture could separate the two legs there was no way to take them: the
+    torso profile follows the run containing the body midline, and below the
+    crotch that midline is the gap between the legs.
+
+    Every level here is measured from *one* leg, which is what a tape around
+    a thigh measures. Where the browser could not separate the legs the
+    profile carries a gap rather than a number, and this returns nothing for
+    that level - a skipped measurement with a stated reason, as everywhere
+    else in this engine.
+    """
+    estimates: list[MeasurementEstimate] = []
+
+    for site, height_fraction, where in _LEG_LEVELS:
+        width_px = view.leg_width_at(height_fraction)
+        if width_px is None or width_px <= 0:
+            continue
+
+        width_cm = width_px * scale
+        ratio = _LEG_DEPTH_TO_WIDTH[site]
+        girth_cm = girth_from_width_and_depth(width_cm, width_cm * ratio)
+
+        estimates.append(
+            MeasurementEstimate(
+                site=site,
+                value_cm=girth_cm,
+                method=(
+                    f"elliptical girth from a {width_cm:.1f} cm silhouette width "
+                    f"{where}, with depth assumed at {ratio:.2f} x width"
+                ),
+                # Lower than the trunk girths and deliberately so: a trunk
+                # depth can be measured from a side photograph, and a leg's
+                # cannot, because in profile the two legs overlap completely.
+                confidence=min(1.0, max(0.0, confidence * 0.7)),
+                note=(
+                    "Measured from one leg in the front view. The depth is a "
+                    "stated proportion rather than a measurement - a side "
+                    "photograph cannot supply it, because the legs overlap in "
+                    "profile. Enter a tape measurement if trouser fit matters "
+                    "to you."
+                ),
+            )
+        )
 
     return estimates
 

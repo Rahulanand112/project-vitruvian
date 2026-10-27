@@ -26,6 +26,16 @@ EXPECTED_LANDMARK_COUNT = 33
 MIN_PROFILE_SAMPLES = 32
 """Below this the silhouette is too coarsely sampled to locate a body level."""
 
+LEG_TOP_FRACTION = 0.55
+LEG_BOTTOM_FRACTION = 0.95
+"""Where the leg profile starts and ends, as fractions of subject height.
+
+The crotch sits around 53% of standing height and the ankle around 96%, so
+the profile covers the span where the two legs are separate objects in the
+silhouette. These must match the extractor in the browser; they are stated
+in both places because the array carries no coordinates of its own.
+"""
+
 
 class LandmarkPoint(BaseModel):
     """One pose landmark as MediaPipe reports it."""
@@ -81,6 +91,17 @@ class ViewCapture(BaseModel):
         ),
     )
 
+    leg_widths_px: list[float] = Field(
+        default_factory=list,
+        description=(
+            "One leg's width in pixels, sampled evenly between "
+            "LEG_TOP_FRACTION and LEG_BOTTOM_FRACTION of subject height. "
+            "A zero means the legs could not be separated at that height, "
+            "not that the leg has no width - the two are different answers "
+            "and only one of them is a measurement."
+        ),
+    )
+
     landmarks: list[LandmarkPoint] = Field(min_length=EXPECTED_LANDMARK_COUNT)
 
     @model_validator(mode="after")
@@ -94,6 +115,8 @@ class ViewCapture(BaseModel):
             raise ValueError("subject extends below the image")
         if any(width < 0 for width in self.widths_px):
             raise ValueError("silhouette widths cannot be negative")
+        if any(width < 0 for width in self.leg_widths_px):
+            raise ValueError("leg widths cannot be negative")
 
         indices = {landmark.index for landmark in self.landmarks}
         if len(indices) != len(self.landmarks):
@@ -106,6 +129,37 @@ class ViewCapture(BaseModel):
 
     def landmark(self, index: int) -> LandmarkPoint | None:
         return next((point for point in self.landmarks if point.index == index), None)
+
+    def leg_width_at(self, height_fraction: float) -> float | None:
+        """One leg's width at a fraction of the way down the subject.
+
+        Returns ``None`` rather than zero where the legs could not be
+        separated, so a caller cannot accidentally treat "we could not see"
+        as "it measured nothing". Interpolates between samples like
+        ``width_at``, but refuses to interpolate *across* a gap: a value
+        halfway between a real measurement and a zero would be a number
+        nobody observed.
+        """
+        samples = self.leg_widths_px
+        if len(samples) < 2:
+            return None
+        if not LEG_TOP_FRACTION <= height_fraction <= LEG_BOTTOM_FRACTION:
+            return None
+
+        span = LEG_BOTTOM_FRACTION - LEG_TOP_FRACTION
+        position = ((height_fraction - LEG_TOP_FRACTION) / span) * (len(samples) - 1)
+
+        lower = int(position)
+        if lower >= len(samples) - 1:
+            return samples[-1] if samples[-1] > 0 else None
+
+        low = samples[lower]
+        high = samples[lower + 1]
+        if low <= 0 or high <= 0:
+            return None
+
+        weight = position - lower
+        return low * (1.0 - weight) + high * weight
 
     def width_at(self, height_fraction: float) -> float:
         """Silhouette width at a fraction of the way down the subject.

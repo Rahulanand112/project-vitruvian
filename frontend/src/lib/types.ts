@@ -543,6 +543,13 @@ export interface ViewCapture {
   subject_top_px: number
   subject_bottom_px: number
   widths_px: number[]
+  /**
+   * One leg's width down the lower body, where the legs were separable.
+   *
+   * Zero means "not measured here", not "zero wide" - the server treats it
+   * as a gap. Legs that are touching cannot be halved honestly.
+   */
+  leg_widths_px?: number[]
   landmarks: LandmarkPoint[]
 }
 

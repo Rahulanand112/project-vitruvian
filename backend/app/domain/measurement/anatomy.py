@@ -108,6 +108,30 @@ HIP_LEVEL = BodyLevel(
     ),
 )
 
+# ---------------------------------------------------------------------------
+# Leg levels.
+#
+# Expressed as fractions of *standing height from the crown* rather than of
+# the shoulder-to-hip span, because that is what the leg profile is indexed
+# by and because below the hip there is no second landmark to interpolate
+# against - the knee and ankle landmarks exist, but they mark joints rather
+# than the widest circumference, exactly as the hip landmark does.
+# ---------------------------------------------------------------------------
+
+THIGH_HEIGHT_FRACTION = 0.58
+"""Just below the crotch, where a thigh is at its fullest.
+
+Placed a little below the crotch itself: at the crotch the two legs have
+barely separated, and a few rows either way change the width sharply.
+"""
+
+KNEE_HEIGHT_FRACTION = 0.73
+"""The knee joint, where a trouser has to clear the bend when seated."""
+
+ANKLE_HEIGHT_FRACTION = 0.93
+"""The narrowest part of the ankle, above the foot."""
+
+
 ALL_LEVELS: tuple[BodyLevel, ...] = (NECK_LEVEL, CHEST_LEVEL, WAIST_LEVEL, HIP_LEVEL)
 """The male levels, kept under their original name so existing callers and
 tests continue to read the same tuple."""

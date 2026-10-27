@@ -39,6 +39,17 @@ import type { LandmarkPoint, ViewCapture } from '@/lib/types'
 const FOREGROUND_THRESHOLD = 0.5
 const PROFILE_SAMPLES = 201
 
+/**
+ * Where the legs are sampled, as fractions of subject height from the crown.
+ *
+ * The crotch sits around 53% of standing height and the ankle around 96%.
+ * Starting just below the crotch avoids the few rows where the legs have not
+ * yet separated, which would otherwise all be discarded anyway.
+ */
+const LEG_TOP_FRACTION = 0.55
+const LEG_BOTTOM_FRACTION = 0.95
+const LEG_PROFILE_SAMPLES = 81
+
 /** A row must have at least this many foreground pixels to count as body. */
 const MIN_RUN_PIXELS = 3
 
@@ -158,6 +169,48 @@ function runContainingMidline(
   }
 
   return best ? refine(best.start, best.end) : null
+}
+
+/**
+ * The widths of the separate runs in one row, widest first.
+ *
+ * Below the crotch the silhouette is two legs, not one body, and the
+ * midline run is useless there - the midline is background between the legs,
+ * so the existing fallback takes the widest run and calls it the body. That
+ * is right for a torso and wrong for a thigh: it measures one leg and labels
+ * it the whole.
+ *
+ * Returning every run lets the caller say which it wanted. Two runs of
+ * similar width at thigh height are a pair of legs; one wide run is legs
+ * that are touching, which cannot be separated and is reported rather than
+ * guessed at.
+ */
+function runsInRow(mask: SilhouetteMask, y: number): number[] {
+  const rowStart = y * mask.width
+  const widths: number[] = []
+  let start = -1
+
+  for (let x = 0; x < mask.width; x++) {
+    const inside = mask.data[rowStart + x]! > FOREGROUND_THRESHOLD
+    if (inside && start === -1) {
+      start = x
+    } else if (!inside && start !== -1) {
+      if (x - start >= MIN_RUN_PIXELS) {
+        // Sub-pixel on both edges, as everywhere else.
+        const at = (i: number) => mask.data[rowStart + i]!
+        const left =
+          start > 0 ? crossing(start, at(start), start - 1, at(start - 1)) : start - 0.5
+        const right = crossing(x - 1, at(x - 1), x, at(x))
+        widths.push(right - left)
+      }
+      start = -1
+    }
+  }
+  if (start !== -1 && mask.width - start >= MIN_RUN_PIXELS) {
+    widths.push(mask.width - start)
+  }
+
+  return widths.sort((a, b) => b - a)
 }
 
 /** Total foreground pixels in a row, used to detect arms touching the torso. */
@@ -282,6 +335,43 @@ export function extractView(
     )
   }
 
+  // One leg's width, sampled down the lower half of the subject.
+  //
+  // Only recorded where the legs are genuinely separate. Where they touch,
+  // the row has a single wide run and no honest way to halve it - reporting
+  // a zero there means "not measured", which the server treats as a gap
+  // rather than as a measurement of nothing.
+  const legWidths: number[] = []
+  let separableRows = 0
+  for (let i = 0; i < LEG_PROFILE_SAMPLES; i++) {
+    const fraction = i / (LEG_PROFILE_SAMPLES - 1)
+    // From just below the crotch to the ankle.
+    const subjectFraction = LEG_TOP_FRACTION + fraction * (LEG_BOTTOM_FRACTION - LEG_TOP_FRACTION)
+    const y = Math.round(bounds.top + subjectFraction * subjectRows)
+    if (y < bounds.top || y > bounds.bottom) {
+      legWidths.push(0)
+      continue
+    }
+
+    const runs = runsInRow(mask, y)
+    if (runs.length >= 2 && runs[1]! > runs[0]! * 0.55) {
+      // Two comparable runs: a pair of legs. The wider is the nearer leg in
+      // a side view and either leg in a front view, so the mean of the two
+      // is the steadier figure.
+      legWidths.push(((runs[0]! + runs[1]!) / 2) * horizontalScale)
+      separableRows++
+    } else {
+      legWidths.push(0)
+    }
+  }
+
+  if (separableRows < LEG_PROFILE_SAMPLES * 0.4) {
+    warnings.push(
+      'Your legs are too close together to measure separately. Stand with your ' +
+        'feet about hip-width apart if you want trouser measurements.',
+    )
+  }
+
   const points: LandmarkPoint[] = landmarks.map((landmark, index) => ({
     index,
     x: landmark.x,
@@ -301,6 +391,7 @@ export function extractView(
       subject_top_px: bounds.top * verticalScale,
       subject_bottom_px: Math.min(imageHeight, bounds.bottom * verticalScale),
       widths_px: widths,
+      leg_widths_px: legWidths,
       landmarks: points,
     },
     warnings,

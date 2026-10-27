@@ -5,6 +5,12 @@ import {
   type NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
 
+import {
+  combinePasses,
+  stabilityFactor,
+  unmirror,
+} from '@/features/capture/ensemble'
+
 /**
  * Pose and segmentation inference, running in the browser.
  *
@@ -136,6 +142,40 @@ export class NoPersonDetectedError extends Error {
 export interface InferenceResult {
   landmarks: NormalizedLandmark[]
   mask: SilhouetteMask
+  /**
+   * How far apart the two pose passes placed the measurement landmarks, as a
+   * fraction of image size, and what that does to confidence.
+   *
+   * Reported rather than folded silently into a number, because a capture the
+   * model could not place twice the same way should say so.
+   */
+  stability: {
+    meanDisagreement: number
+    worstDisagreement: number
+    factor: number
+    ensembled: boolean
+  }
+}
+
+/** Draw the image mirrored, so the pose model can be asked a second time. */
+function mirrorOf(image: ImageBitmap | HTMLImageElement): OffscreenCanvas | null {
+  const width = 'width' in image ? image.width : 0
+  const height = 'height' in image ? image.height : 0
+  if (!width || !height) return null
+
+  try {
+    const canvas = new OffscreenCanvas(width, height)
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    context.translate(width, 0)
+    context.scale(-1, 1)
+    context.drawImage(image as CanvasImageSource, 0, 0)
+    return canvas
+  } catch {
+    // OffscreenCanvas is not everywhere. A single pass is still a valid
+    // capture; it just reports no stability figure.
+    return null
+  }
 }
 
 /** Run both models over one image. */
@@ -145,10 +185,30 @@ export async function analyseImage(
   const { pose, segmenter } = await loadModels()
 
   const poseResult = pose.detect(image)
-  const landmarks = poseResult.landmarks[0]
-  if (!landmarks || landmarks.length === 0) {
+  const primary = poseResult.landmarks[0]
+  if (!primary || primary.length === 0) {
     throw new NoPersonDetectedError()
   }
+
+  // A second pass on the mirrored image. A pose model is not symmetric, so
+  // the two disagree slightly - the midpoint is a better estimate than
+  // either, and the distance between them is a stability figure derived from
+  // the model's own behaviour rather than its opinion of itself.
+  let mirroredLandmarks: NormalizedLandmark[] | null = null
+  const mirror = mirrorOf(image)
+  if (mirror) {
+    try {
+      const flipped = pose.detect(mirror as unknown as ImageBitmap).landmarks[0]
+      if (flipped && flipped.length === primary.length) {
+        mirroredLandmarks = unmirror(flipped)
+      }
+    } catch {
+      // The mirrored pass is an improvement, not a requirement.
+    }
+  }
+
+  const ensemble = combinePasses(primary, mirroredLandmarks)
+  const landmarks = ensemble.landmarks
 
   const mask = await new Promise<SilhouetteMask>((resolve, reject) => {
     segmenter.segment(image, (result) => {
@@ -165,7 +225,16 @@ export async function analyseImage(
     })
   })
 
-  return { landmarks, mask }
+  return {
+    landmarks,
+    mask,
+    stability: {
+      meanDisagreement: ensemble.meanDisagreement,
+      worstDisagreement: ensemble.worstDisagreement,
+      factor: stabilityFactor(ensemble.meanDisagreement),
+      ensembled: ensemble.ensembled,
+    },
+  }
 }
 
 /** Release the models. Called when the capture flow is finished with them. */
