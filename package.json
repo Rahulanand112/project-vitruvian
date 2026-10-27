@@ -23,11 +23,12 @@
     "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
     "typecheck:backend": "node scripts/py.mjs -m mypy app",
     "typecheck:frontend": "npm --prefix frontend run typecheck",
-    "check": "npm run lint && npm run typecheck && npm run test",
+    "check": "npm run lint && npm run typecheck && npm run check:contrast && npm run test",
     "lock:backend": "node scripts/py.mjs -m pip freeze > backend/requirements.lock.txt",
     "fetch:models": "node scripts/fetch-models.mjs",
     "dev:backend:watch": "node scripts/dev-backend.mjs --watch",
-    "package": "node scripts/package.mjs"
+    "package": "node scripts/package.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

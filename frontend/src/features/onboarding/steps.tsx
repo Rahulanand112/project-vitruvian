@@ -1,11 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 
-import { CapturePanel } from '@/features/capture/CapturePanel'
+import { Deferred } from '@/components/Deferred'
 import { getGarmentTypes, getMeasurementRanges } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { SITE_LABELS, type BodyType, type FitIntent, type GarmentType } from '@/lib/types'
 import { EDITABLE_SITES, useProfile } from '@/store/profile'
+
+// MediaPipe is several megabytes and the first six questions are text, so
+// the capture panel arrives only when the user reaches it.
+const CapturePanel = lazy(() =>
+  import('@/features/capture/CapturePanel').then((m) => ({ default: m.CapturePanel })),
+)
 
 /**
  * The individual questions onboarding asks.
@@ -297,7 +303,9 @@ export function FitIntentStep() {
 export function PhotosStep() {
   return (
     <div className="space-y-3">
-      <CapturePanel />
+      <Deferred label="Loading the camera tools…" minHeight="12rem">
+        <CapturePanel />
+      </Deferred>
       <p className="text-xs leading-relaxed text-ink-faint">
         Optional. Skip this and you will start from typical proportions for your height,
         which you can correct by hand on the next screen &mdash; a tape measurement you

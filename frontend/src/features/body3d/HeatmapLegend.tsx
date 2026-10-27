@@ -36,7 +36,10 @@ function LevelRow({ ring }: { ring: HeatmapRing }) {
     (derived ? ` (governed by the ${ring.governed_by.toLowerCase()})` : '')
 
   return (
-    <div className="flex items-baseline gap-2.5 text-xs" title={title}>
+    <div
+      className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs"
+      title={title}
+    >
       <span
         aria-hidden
         className="size-2 shrink-0 rounded-[2px] ring-1 ring-black/20"

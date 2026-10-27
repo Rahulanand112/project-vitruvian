@@ -1,20 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, useCallback, useMemo, useRef, useState } from 'react'
 
+import { Deferred } from '@/components/Deferred'
 import { TopBar } from '@/components/TopBar'
 import { Panel } from '@/components/ui/Panel'
 import { StatusDot, type Status } from '@/components/ui/StatusDot'
-import { BodyView } from '@/features/body3d/BodyView'
 import { HeatmapLegend } from '@/features/body3d/HeatmapLegend'
 import { MeasurementPanel } from '@/features/body/MeasurementPanel'
 import { CalibrationPanel } from '@/features/capture/CalibrationPanel'
-import { CapturePanel } from '@/features/capture/CapturePanel'
 import { CrossBrandPanel } from '@/features/fit/CrossBrandPanel'
 import { FitPanel } from '@/features/fit/FitPanel'
 import { GarmentComparisonPanel } from '@/features/fit/GarmentComparisonPanel'
 import { IdealGarmentPanel } from '@/features/fit/IdealGarmentPanel'
 import { SizeComparisonPanel } from '@/features/fit/SizeComparisonPanel'
-import { BarcodeScanner } from '@/features/garment/BarcodeScanner'
 import { GarmentPicker } from '@/features/garment/GarmentPicker'
 import { ValidationPanel } from '@/features/validation/ValidationPanel'
 import {
@@ -27,6 +25,20 @@ import {
 import { cn } from '@/lib/cn'
 import type { ProductSummary } from '@/lib/types'
 import { useProfile } from '@/store/profile'
+
+// Deferred: three.js, MediaPipe and zxing between them are most of the
+// bundle, and none is needed to show a verdict. See components/Deferred.
+const BodyView = lazy(() =>
+  import('@/features/body3d/BodyView').then((m) => ({ default: m.BodyView })),
+)
+const CapturePanel = lazy(() =>
+  import('@/features/capture/CapturePanel').then((m) => ({ default: m.CapturePanel })),
+)
+const BarcodeScanner = lazy(() =>
+  import('@/features/garment/BarcodeScanner').then((m) => ({
+    default: m.BarcodeScanner,
+  })),
+)
 
 function BackendBanner() {
   const { error } = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: 1 })
@@ -122,6 +134,7 @@ export default function App() {
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
   const [showGarment, setShowGarment] = useState(true)
   const [showSections, setShowSections] = useState(true)
+  const [showScanner, setShowScanner] = useState(false)
 
   const garmentRef = useRef<HTMLDivElement>(null)
 
@@ -180,7 +193,11 @@ export default function App() {
 
         <BackendBanner />
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {/* minmax(0,1fr) at every width, not just lg. A grid item defaults to
+            min-width:auto, so below the breakpoint the single implicit column
+            sized to its widest child and pushed the page 240px past a 360px
+            viewport. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* Controls */}
           <div className="space-y-6">
             <div ref={garmentRef}>
@@ -192,18 +209,33 @@ export default function App() {
                     setSelectedSize(null)
                   }}
                 />
-                <BarcodeScanner
-                  onResolved={(resolution) => {
-                    setProduct({
-                      id: resolution.product.id,
-                      label: `${resolution.product.brand} ${resolution.product.name}`,
-                    })
-                    // A scan identifies the size the user is physically
-                    // holding, so show that size rather than jumping to the
-                    // recommendation.
-                    setSelectedSize(resolution.size_label)
-                  }}
-                />
+                {/* The scanner pulls in a whole barcode-decoding library,
+                    which is 126 kB gzipped and most people never scan. It
+                    arrives when asked for, not before. */}
+                {showScanner ? (
+                  <Deferred label="Loading the scanner…" minHeight="8rem">
+                    <BarcodeScanner
+                      onResolved={(resolution) => {
+                        setProduct({
+                          id: resolution.product.id,
+                          label: `${resolution.product.brand} ${resolution.product.name}`,
+                        })
+                        // A scan identifies the size the user is physically
+                        // holding, so show that size rather than jumping to the
+                        // recommendation.
+                        setSelectedSize(resolution.size_label)
+                      }}
+                    />
+                  </Deferred>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowScanner(true)}
+                    className="w-full rounded-panel border border-dashed border-border px-4 py-3 text-sm text-ink-muted transition-colors hover:border-accent hover:text-accent"
+                  >
+                    Scan a barcode instead
+                  </button>
+                )}
               </Section>
             </div>
 
@@ -233,7 +265,9 @@ export default function App() {
               subtitle="photographs and tape calibration"
               defaultOpen={false}
             >
-              <CapturePanel />
+              <Deferred label="Loading the camera tools…" minHeight="12rem">
+                <CapturePanel />
+              </Deferred>
               <CalibrationPanel />
             </Section>
 
@@ -274,19 +308,21 @@ export default function App() {
             >
               <div className="h-[clamp(420px,calc(100vh-15rem),780px)] overflow-hidden rounded-md border border-border bg-canvas">
                 {bodyModel.data && surface.data ? (
-                  <BodyView
-                    model={bodyModel.data}
-                    surface={surface.data.body}
-                    garmentSurface={surface.data.garment}
-                    collar={surface.data.collar}
-                    sleeves={surface.data.sleeves}
-                    seams={surface.data.seams}
-                    clearance={surface.data.clearance}
-                    heatmap={surface.data.heatmap}
-                    showGarment={showGarment}
-                    showSections={showSections}
-                    className="h-full w-full"
-                  />
+                  <Deferred label="Loading the 3D view…" minHeight="100%">
+                    <BodyView
+                      model={bodyModel.data}
+                      surface={surface.data.body}
+                      garmentSurface={surface.data.garment}
+                      collar={surface.data.collar}
+                      sleeves={surface.data.sleeves}
+                      seams={surface.data.seams}
+                      clearance={surface.data.clearance}
+                      heatmap={surface.data.heatmap}
+                      showGarment={showGarment}
+                      showSections={showSections}
+                      className="h-full w-full"
+                    />
+                  </Deferred>
                 ) : (
                   <div className="flex h-full items-center justify-center">
                     <p className="text-sm text-ink-faint">
