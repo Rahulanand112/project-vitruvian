@@ -1,12 +1,12 @@
 # Demonstration script
 
-A walkthrough for the progress demonstration. Roughly 8 minutes of material
-with the questions likely to follow.
+A walkthrough of the finished system. Roughly 9 minutes of material with the
+questions likely to follow.
 
 The structure is deliberate: **lead with the claim the project exists to
 make**, not with the technology. Anyone can show a 3D avatar. Very few systems
 can explain why two people with the same chest measurement need different
-sizes.
+sizes, and fewer still will tell you what they do not know.
 
 ---
 
@@ -21,8 +21,9 @@ Then check three things, in this order:
 1. **http://127.0.0.1:8000/api/health** — look at `uptime_seconds`. If it is
    larger than the time since your last code change, you are running a stale
    server. Restart.
-2. **http://127.0.0.1:5173** — the page loads and the avatar appears.
-3. Click any garment. If the fit panel appears, the whole chain is live.
+2. **http://127.0.0.1:5173** — the first question appears.
+3. Walk the questions once and click a garment. If a verdict appears, the
+   whole chain is live.
 
 Have ready:
 
@@ -32,8 +33,12 @@ Have ready:
 
 > **Do not demonstrate photo capture live for the first time.** Try it
 > beforehand. If it works on your photographs, keep it in. If the segmentation
-> is poor on the day's lighting, use the demonstration bodies instead — the
-> rest of the system is identical either way.
+> is poor in the day's lighting, type the measurements instead — the rest of
+> the system is identical either way.
+
+> **A reload restarts the questions.** Nothing about a person is stored, by
+> design. If you need to jump straight back to the workspace mid-demo, use
+> *Edit profile* rather than reloading, which keeps every answer.
 
 ---
 
@@ -46,229 +51,235 @@ Have ready:
 > chart has no way to know that. This system does, because it compares
 > geometry rather than looking up a label."
 
-Leave the page on the default view. Do not touch anything yet.
+Leave the first question on screen. Do not type anything yet.
 
 ---
 
-### 2 · The headline: same chest, different answer *(90 seconds)*
+### 2 · The questions, and what they are actually for *(60 seconds)*
 
-Click **Reference** under *Demonstration bodies*, then **Classic Oxford
-Shirt**.
+Type a name.
 
-> "This is a 175 cm body with a 100 cm chest. The system recommends L."
+> "That stays in this browser tab. It is never sent to the server and never
+> written to disk — there is no field in the API that could carry it."
 
-Point at the **Compare sizes** grid.
+Continue. On the body model question:
 
-> "And here is why — L is the only column that is green the whole way down."
+> "This is not an identity question. It selects a set of modelling
+> assumptions: where the bust sits relative to the shoulder, how deep the
+> trunk is at the waist, how much room a women's shirt is cut with. Every one
+> of them is overridden the moment you type a real measurement."
 
-Now click **Broad shoulders**.
+Pick **Women's** — it is the more interesting path and the one most systems
+skip. Continue through height, pick **T-Shirt**, pick **Regular**, and skip
+the photographs.
 
-> "Same 100 cm chest. Only the shoulders are wider — 48 cm instead of 46."
+On the review screen, point at the measurement list:
 
-The recommendation changes to **XL**.
+> "Bust, not chest. Hip wider than bust. That is a different body model, not
+> a men's one with the labels changed."
 
-> "The recommendation moved a full size, on a body whose chest measurement did
-> not change at all. A size chart keyed on chest cannot produce that answer."
-
-**This is the moment the project earns its keep.** Do not rush it.
-
-If you have time, click **Long torso** as well: identical girths to the
-reference, only the lengths differ, and it also moves to XL.
-
----
-
-### 3 · Why this size, in the system's own numbers *(90 seconds)*
-
-Scroll to **Fit analysis** and expand the **Shoulder** row.
-
-> "Every number here is the actual calculation, not a description of it. Your
-> shoulder, the garment's shoulder, the difference, the target range, and the
-> reason that range is what it is."
-
-Point at the **CRITICAL** tag.
-
-> "Shoulder is a hard constraint. A tailor can let out a chest; they cannot
-> move a shoulder seam. So a size that is wrong here is rejected outright,
-> however well it scores elsewhere — which is what stops the system drifting
-> towards always recommending the largest size, the classic failure of
-> ease-based recommenders."
-
-Then **Why not the other sizes**.
-
-> "And each rejected size says what was wrong with it, in centimetres."
+Click **Start fitting**.
 
 ---
 
-### 4 · Cross-brand translation *(60 seconds)*
+### 3 · The headline: same bust, different answer *(90 seconds)*
 
-Scroll to **The same body, across brands**.
+Open **Your body** and set the bust to **95**. Note the recommended size.
 
-> "Same body, every brand in the catalogue. Medium in one, Large in another,
-> Extra-Large in a third. There is no conversion table anywhere in this
-> system — every brand is scored against the same body with the same engine,
-> so the equivalence falls out of the measurements and stays correct as the
-> catalogue grows."
+Now change **shoulder** by 3 cm and leave the bust alone.
+
+> "Same bust. Different answer. A size chart keyed on bust cannot see this,
+> because the shoulder is the one dimension a tailor cannot easily alter and
+> no other dimension can compensate for — so it can veto a size outright."
 
 ---
 
-### 5 · The 3D body *(60 seconds)*
+### 4 · Why this size, in the system's own numbers *(90 seconds)*
+
+Open the verdict panel.
+
+> "Every dimension, with the ease in centimetres, the target band it was
+> scored against, and the reason that band is what it is. Nothing here is a
+> black box — the rationale string in the source travels into this table."
+
+Point at a dimension that was skipped.
+
+> "And where it could not compare something, it says so rather than guessing.
+> 'We did not measure this' and 'this fits' are different answers."
+
+Open **Ideal garment measurements**.
+
+> "This is the engine run backwards. Given your body and the fit you asked
+> for, here is what a t-shirt that fits you would measure on a size chart.
+> The derivation is on the second line so you can check it against a tape."
+
+---
+
+### 5 · The 3D body *(75 seconds)*
 
 Rotate the avatar. Toggle **sections** on.
 
 > "This is not a decorative model standing next to the numbers. The body is
-> built from cross-sections — an ellipse at the chest, the waist, the hip —
-> and those same cross-sections are what the fit engine compares the garment
-> against. The picture and the numbers are the same data, so they cannot
-> disagree."
+> built from cross-sections — the bust, the waist, the hip — and those same
+> cross-sections are what the fit engine compares the garment against."
 
-Toggle **garment** on, then click through **S → M → L → XL** in the fit panel.
+Toggle **garment** on and click through the sizes.
 
-> "The colour is the per-region fit, and the gap between body and shell is the
-> calculated ease. Watch the chest go red on S."
+> "The colour of each level is its fit verdict, scored against the same ease
+> band the recommendation used. Not distance from the garment — the band. A
+> stretchy tee sitting 6 mm off the body is a *good* fit, and the old version
+> of this view painted it as a warning."
 
-Change a measurement in the panel — set chest to 115.
+Change the bust to 115.
 
 > "And the body changes, because it has to. The avatar *is* the measurement
 > model."
 
 ---
 
-### 6 · Scanning a garment *(45 seconds)*
+### 6 · Compare two garments, including one you own *(75 seconds)*
 
-In **Scan a garment**, type `8901234500028` and press Look up.
+Open **Go further → Compare two garments**. Pick a catalogue garment on the
+left. Switch the right to **Type it in** and enter a chest width.
 
-> "That is Meridian's Oxford in Medium — the size someone is physically
-> holding in a shop."
+> "That is something off the label of a shirt in your wardrobe. Same engine,
+> same body, same bands — so the comparison is like for like."
 
-The fit panel opens on **M**, but the recommendation says **L**.
+Point at the **Data** row.
 
-> "You are holding M. You want L. That is the whole product in one screen."
-
-Say this explicitly:
-
-> "A retail barcode contains no measurements — it is only an identifier. The
-> scan looks it up in our catalogue. If a code is unknown, the system says the
-> garment is not catalogued, not that the scan failed."
+> "And it says which of the two it trusts more. A garment somebody typed in
+> scores 40% on garment-data confidence; one measured with a tape scores
+> 100%. Nothing you type here is stored — that endpoint has no database
+> connection at all."
 
 ---
 
-### 7 · Honesty *(45 seconds)*
+### 7 · Scanning a garment *(45 seconds)*
 
-This section wins marks. Do not skip it.
+Click **Scan a barcode instead** and type `8902000000103`.
 
-Point at the **DEMO DATA** badge and the confidence bar.
+> "That is Indigo Lane's Fitted Cotton Shirt in Medium — the size someone is
+> physically holding, not the size we would recommend. The system shows that
+> size first, then tells them whether it fits."
 
-> "The system reports **28%** confidence here — and it breaks down exactly
-> why. The body is a constructed profile, not a measurement. The catalogue is
-> demonstration data, so garment-data confidence is zero. Those brands are
-> fictional: we did not put invented measurements under a real company's name,
-> because that would misrepresent their sizing."
+Worth saying explicitly:
 
-Then say where it goes:
-
-> "Photograph a real body and that rises to about 58%. Add a tape-measured
-> garment and it reaches 88%. The number is low because the data is weak, and
-> the system would rather say so than flatter itself."
-
-The exact arithmetic, if asked:
-
-| Path | body × 0.5 | garment × 0.3 | coverage × 0.2 | total |
-|---|---|---|---|---|
-| Demonstration profile | 0.20 | 0.00 | 0.875 | **28%** |
-| Real capture, demo catalogue | 0.80 | 0.00 | 0.875 | **58%** |
-| Real capture, measured garment | 0.80 | 1.00 | 0.875 | **88%** |
-
-Point at the **ESTIMATED** badges.
-
-> "Every measurement carries where it came from. Nothing estimated is ever
-> displayed as though it were measured, and there is no accuracy figure
-> anywhere in this system — because we have not run the study that would earn
-> one."
+> "A real retail barcode carries no measurements. It identifies a product, and
+> this looks it up in a catalogue we built. Nothing is being decoded from the
+> number itself."
 
 ---
 
-### 8 · Close *(30 seconds)*
+### 8 · Honesty *(60 seconds)*
 
-> "The measurement method and the ease model are both published work, which we
-> cite rather than claim. What is ours is the integration: one geometric
-> representation shared by the measurement, the visualisation and the fit
-> reasoning — and an explanation that is the computation itself rather than a
-> description of it."
+This is the section that distinguishes the project. Do not rush it.
+
+> "Every garment in this catalogue is fictional and every measurement in it is
+> invented, so the system reports **zero percent** garment-data confidence on
+> its own data. That is not a bug I have not got round to — it is what the
+> provenance weights produce when the data is synthetic, and the number would
+> rise the moment somebody put a tape around a real shirt."
+
+> "There is no accuracy figure anywhere in this system, because nobody has
+> ever checked a measurement it produced against a tape on a real person. The
+> validation study that would produce one is written up in
+> `docs/VALIDATION.md`. I would rather show you a system that knows what it
+> has not proved."
+
+If asked about the neck:
+
+> "It does not estimate neck girth. A horizontal scan at the neck sits on the
+> steepest slope in the whole silhouette — about five centimetres of width per
+> one percent of body height, against one for the chest — and the slope is
+> one-sided, so the error is a bias rather than noise. More photographs would
+> not fix it. Collar fit is skipped with a stated reason instead."
+
+---
+
+### 9 · Close *(30 seconds)*
+
+> "The body model, the 3D view and the fit calculation are three views of one
+> geometry. The ellipse fitted to your bust to estimate its circumference is
+> the ring rendered on screen is the ring the garment's chest is measured
+> against. That is why the picture and the numbers cannot disagree — not
+> because they are kept in sync, but because they are the same object."
 
 ---
 
 ## Barcodes
 
-| Brand | Product | S | M | L | XL |
-|---|---|---|---|---|---|
-| Meridian | Classic Oxford Shirt | 8901234500011 | **8901234500028** | 8901234500035 | 8901234500042 |
-| Meridian | Stretch Twill Shirt | — | 8901234500059 | 8901234500066 | 8901234500073 |
-| Northfield | Tailored Poplin Shirt | 8907654300014 | 8907654300021 | 8907654300038 | 8907654300045 |
-| Kestrel | Relaxed Overshirt | 8905555100017 | **8905555100024** | 8905555100031 | 8905555100048 |
-| Aria | Everyday Crew Tee | 8903333200010 | 8903333200027 | 8903333200034 | 8903333200041 |
-| Aria | Stretch Fitted Tee | — | 8903333200058 | 8903333200065 | 8903333200072 |
+Three brands, 39 products, every size scannable. A useful selection:
 
-Bold are the two used in the script.
+| Brand | Product | Body | S / XS | M | L |
+|---|---|---|---|---|---|
+| Indigo Lane | Regular Fit Formal Shirt | men's | 8902000000071 | **8902000000072** | 8902000000073 |
+| Indigo Lane | Oversized T-Shirt | men's | 8902000000096 | 8902000000097 | 8902000000098 |
+| Indigo Lane | Fitted Cotton Shirt | women's | 8902000000101 | **8902000000103** | 8902000000104 |
+| Indigo Lane | Regular Fit Round-Neck T-Shirt | women's | 8902000000116 | 8902000000118 | 8902000000119 |
+
+Bold are the two used in the script. Codes run consecutively through each
+product's size run, so neighbouring numbers are neighbouring sizes.
+
+> The scanner only lists garments cut for the body type you chose. Scanning a
+> men's shirt against a women's profile is refused with an explanation, not
+> scored — the ease targets are drafted for a different body, so a number
+> would mean nothing.
 
 ---
 
 ## Questions you should expect
 
-**"How accurate are the measurements?"**
-> "We don't claim a figure, because we haven't run the study that would
-> justify one. The geometry is verified by round trip — a body of known
-> dimensions is rendered to a silhouette and recovered to within half a
-> percent — but that tests the maths, not the photographs. Every value is
-> labelled estimated and can be corrected."
+**"How accurate is it?"**
 
-This is a better answer than a number, and it is the true one.
+> "Unknown, and deliberately so. No measurement this produces has been checked
+> against a tape on a real person, so no figure is claimed anywhere in the
+> system or its documentation. What I can tell you is that the geometry
+> recovers a known synthetic body to within 0.5%, and that every value carries
+> its own confidence and where it came from."
 
-**"Isn't this just a size chart with extra steps?"**
-> "A chart maps one measurement to a letter. This compares seven dimensions,
-> weights them, applies a hard constraint on the shoulder, and adjusts for
-> fabric stretch. The Broad shoulders profile is the proof — same chest,
-> different answer."
+**"Why not use a 3D body model like SMPL?"**
 
-**"Why not use AI to generate the try-on image?"**
-> "Because it would look convincing without being informative. A generated
-> image cannot tell you the chest has 5 cm of room. Our shell is geometric,
-> and the gap you see is the number the engine calculated."
+> "Explicitly out of scope, and written up in `docs/SMPL_INVESTIGATION.md`. A
+> learned body model would give a prettier avatar whose measurements I could
+> not explain. This one is built from the measurements, so changing one
+> changes the body in a way you can predict."
 
-**"Where does the garment data come from?"**
-> "Right now, demonstration data, and the interface says so. Real data enters
-> two ways: garments we tape-measure ourselves, or measurements transcribed
-> from a brand's published size guide with the source URL recorded. Every row
-> carries its provenance."
+**"Does it work for women?"**
 
-**"What happens if the photo is bad?"**
-> "The capture quality is scored from five observable components and combined
-> geometrically, so one bad component drags the whole figure down rather than
-> being averaged away. The user gets specific guidance — stand square, move
-> back, hold your arms out — and manual entry is always available."
+> "Yes, and it is a different model rather than relabelled. Different level
+> positions, different depth-to-width ratios, different shoulder correction
+> and different ease bands — all of them stated assumptions from drafting
+> convention, all of them sitting next to the men's ones in the same files so
+> one validation study can correct both."
 
-**"Why is the neck missing from the fit analysis?"**
-> "Because a horizontal scan of a silhouette cannot separate the neck from the
-> shoulders — it came out about 10 cm too large, which scored collar fit at
-> zero on every size. We removed it rather than show a confident wrong number.
-> If you tape-measure your neck, collar fit comes back."
+**"What happens to my photographs?"**
 
-That last answer is worth volunteering if the conversation allows it. Knowing
-what your system cannot do is the thing that distinguishes an engineer from a
-student with a demo.
+> "They are decoded and analysed in your browser and never leave it. The API
+> has no field that could carry an image, so a photograph cannot reach the
+> server even by mistake. What is sent is a list of widths and some landmark
+> coordinates."
+
+**"Could I use this on a real shop's catalogue?"**
+
+> "The provenance system is built for exactly that — a transcribed size chart
+> scores 0.8 against a tape-measured garment's 1.0, and the confidence you see
+> moves accordingly. What I will not do is put invented numbers under a real
+> brand's name, because that would misrepresent a company's sizing."
+
+**"Why does a reload lose everything?"**
+
+> "Because there is nowhere to keep a name and a set of body measurements that
+> would not also be somewhere to lose them. It is a real cost and I took it
+> deliberately."
 
 ---
 
 ## If something goes wrong
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| Panels load but no fit result | Backend down | Check `/api/health`; restart `npm run dev` |
-| Changes not appearing | Stale server — auto-reload is off by design | Restart the backend |
-| 3D area blank | WebGL context lost | Reload the page |
-| Camera scan won't read | Common; webcams struggle at this distance | Type the number — it is in the table above |
-| Photo capture finds no person | Segmentation failed on the background | Switch to a demonstration body; say so plainly and move on |
-
-**If the live capture fails, do not debug it in front of the examiner.** Say
-"the capture path needs better lighting than this room has — here is the same
-pipeline running on a stored profile", and continue. The measurement engine is
-identical either way; only its input changed.
+| Symptom | Do this |
+|---|---|
+| The questions reappear mid-demo | You reloaded. Walk them again — it is twenty seconds — or use *Edit profile* next time |
+| No garments listed | The body type and garment filter may have no overlap. Click **All kinds** |
+| The 3D view stays blank | It loads in its own chunk; give it a moment. If it persists, the backend is probably down — check the banner |
+| A capture is refused | Read the message; it names the specific fault. Fall back to typing the measurements |
+| Everything is slow on first click | Three.js and MediaPipe download on first use. Click through once before the demo starts |

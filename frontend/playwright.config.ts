@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 
 /**
  * End-to-end tests against the real application.
@@ -9,10 +10,16 @@ import { defineConfig, devices } from '@playwright/test'
  * recommendation. They are the only place the claims about the finished
  * product are actually checked end to end.
  *
- * The backend is assumed to be running (`npm run dev` at the repo root), and
- * the dev server is started here if it is not already up. `reuseExistingServer`
+ * The whole stack is started from the repo root, so `npm run test:e2e` works
+ * from cold. Running only the frontend was a trap: Vite comes up, Playwright
+ * calls it ready, and every test then fails with a proxy error about port
+ * 8000 rather than anything to do with the test.
+ *
+ * The readiness check therefore asks for `/api/health` *through* the proxy,
+ * which is the only request that proves both halves are actually up.
+ * `reuseExistingServer` keeps a stack you already have running, which also
  * matters on Windows, where the model-fetch script and the Vite watcher fight
- * over the same files if two servers are started.
+ * over the same files if two are started.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -44,8 +51,10 @@ export default defineConfig({
 
   webServer: {
     command: 'npm run dev',
-    url: 'http://127.0.0.1:5173',
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    url: 'http://127.0.0.1:5173/api/health',
     reuseExistingServer: true,
-    timeout: 120_000,
+    timeout: 180_000,
+    stdout: 'ignore',
   },
 })
