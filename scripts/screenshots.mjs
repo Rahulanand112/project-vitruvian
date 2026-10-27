@@ -17,14 +17,13 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const FRONTEND = join(REPO_ROOT, 'frontend')
 
-const child = spawn(
-  process.platform === 'win32' ? 'npx.cmd' : 'npx',
-  ['playwright', 'test', 'screenshots', '--project=desktop'],
-  {
-    cwd: FRONTEND,
-    stdio: 'inherit',
-    env: { ...process.env, CAPTURE_SCREENSHOTS: '1' },
-  },
-)
+// `shell: true` on Windows: spawning `npx.cmd` without it raises EINVAL,
+// because a .cmd is a shell script rather than an executable.
+const child = spawn('npx playwright test screenshots --project=desktop', {
+  cwd: FRONTEND,
+  stdio: 'inherit',
+  shell: true,
+  env: { ...process.env, CAPTURE_SCREENSHOTS: '1' },
+})
 
 child.on('exit', (code) => process.exit(code ?? 1))

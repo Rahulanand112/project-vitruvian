@@ -44,13 +44,13 @@ export function Choice({
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'w-full rounded-md border px-4 py-3 text-left transition-colors',
+        'w-full rounded-panel border px-4 py-3 text-left transition-all',
         selected
-          ? 'border-accent bg-accent/10'
-          : 'border-border hover:border-border-strong hover:bg-surface-raised',
+          ? 'border-brand bg-brand/10 ring-1 ring-brand/30'
+          : 'border-brand-border hover:border-brand/60 hover:bg-brand-raised',
       )}
     >
-      <span className={cn('block text-sm', selected ? 'text-accent' : 'text-ink')}>
+      <span className={cn('block text-sm', selected ? 'text-brand' : 'text-ink')}>
         {title}
       </span>
       {detail && (
@@ -77,9 +77,9 @@ export function NameStep() {
         aria-label="Your name"
         onChange={(event) => setName(event.target.value)}
         className={cn(
-          'w-full rounded-md border border-border bg-canvas px-3 py-2.5',
+          'w-full rounded-md border border-brand-border bg-brand-canvas px-3 py-2.5',
           'text-sm text-ink placeholder:text-ink-faint',
-          'focus:border-accent focus:outline-none',
+          'focus:border-brand focus:outline-none',
         )}
       />
       <p className="text-xs leading-relaxed text-ink-faint">
@@ -189,11 +189,11 @@ export function HeightStep() {
             if (event.key === 'Enter') event.currentTarget.blur()
           }}
           className={cn(
-            'tnum w-28 rounded-md border bg-canvas px-3 py-2.5',
+            'tnum w-28 rounded-md border bg-brand-canvas px-3 py-2.5',
             'text-right font-mono text-sm text-ink focus:outline-none',
             problem !== null
               ? 'border-fit-critical focus:border-fit-critical'
-              : 'border-border focus:border-accent',
+              : 'border-brand-border focus:border-brand',
           )}
         />
         <span className="text-sm text-ink-faint">cm</span>
@@ -362,7 +362,7 @@ export function ReviewStep() {
 
   return (
     <div className="space-y-3">
-      <dl className="space-y-1.5 rounded-md border border-border bg-canvas px-3 py-2.5">
+      <dl className="space-y-1.5 rounded-panel border border-brand-border bg-brand-canvas px-3 py-2.5">
         {summary.map((row) => (
           <div
             key={row.term}
@@ -376,14 +376,14 @@ export function ReviewStep() {
         ))}
       </dl>
 
-      <div className="rounded-md border border-border">
+      <div className="rounded-panel border border-brand-border">
         {EDITABLE_SITES.map((site) => {
           const measurement = measurements[site]
           if (!measurement) return null
           return (
             <div
               key={site}
-              className="flex items-baseline justify-between gap-3 border-b border-border/60 px-3 py-1.5 text-xs last:border-0"
+              className="flex items-baseline justify-between gap-3 border-b border-brand-border/60 px-3 py-1.5 text-xs last:border-0"
             >
               <span className="text-ink-muted">{labelFor(site)}</span>
               <span className="tnum font-mono text-ink">

@@ -33,7 +33,15 @@ The processing-pipeline panel in the running app is generated from the same
 source of truth, so the UI cannot claim a capability the codebase does not
 have.
 
+![The welcome screen](docs/screenshots/welcome-1440.png)
+
 ![The workspace at 1440px](docs/screenshots/workspace-male-1440.png)
+
+The two screens look like different places on purpose. In the workspace,
+colour carries fit verdicts and has to be read carefully; the welcome and
+onboarding screens show no verdicts, so nothing there can be mistaken for one
+and they can afford to be warm. `scripts/check-contrast.mjs` holds both
+palettes to WCAG AA against the backgrounds each is actually drawn on.
 
 ---
 

@@ -29,6 +29,11 @@ async function completeOnboarding(
 ): Promise<void> {
   await page.goto('/')
 
+  // The welcome screen is the landing page, not a step. It is skipped for
+  // anybody who has already answered something, so it may or may not be here.
+  const start = page.getByRole('button', { name: 'Measure me' })
+  if (await start.isVisible().catch(() => false)) await start.click()
+
   await expect(page.getByText('What should I call you?')).toBeVisible()
   await page.getByLabel('Your name').fill(name)
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -223,6 +228,13 @@ test('the layout survives a 360px phone', async ({ page }) => {
 
 test('the workspace cannot be reached without answering', async ({ page }) => {
   await page.goto('/app')
-  await expect(page.getByText('What should I call you?')).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
+  // Redirected to the start, which for a first visit is the welcome screen.
+  await expect(page.getByRole('button', { name: 'Measure me' })).toBeVisible()
+})
+
+test('the welcome screen leads with the claim, not the technology', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/fit you/i)
+  await expect(page.getByText(/never leave this device/i)).toBeVisible()
 })

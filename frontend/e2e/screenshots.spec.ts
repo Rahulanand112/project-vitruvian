@@ -23,6 +23,11 @@ type BodyType = 'male' | 'female'
 
 async function onboard(page: Page, name: string, bodyType: BodyType): Promise<void> {
   await page.goto('/')
+
+  // The welcome screen is the landing page, not a step. It is skipped for
+  // anybody who has already answered something, so it may or may not be here.
+  const start = page.getByRole('button', { name: 'Measure me' })
+  if (await start.isVisible().catch(() => false)) await start.click()
   await page.getByLabel('Your name').fill(name)
   await page.getByRole('button', { name: 'Continue' }).click()
 
@@ -61,10 +66,15 @@ test.describe('screenshots', () => {
         await mkdir(OUT, { recursive: true })
         await page.setViewportSize({ width: size.width, height: size.height })
 
-        await page.goto('/')
-        await page.getByLabel('Your name').fill('Sam')
-        if (bodyType === 'male' && size.label === '1440') {
-          await page.screenshot({ path: join(OUT, 'onboarding-1440.png') })
+        if (bodyType === 'male') {
+          // The landing page, before anything has been answered.
+          await page.goto('/')
+          await expect(page.getByRole('button', { name: 'Measure me' })).toBeVisible()
+          await page.screenshot({ path: join(OUT, `welcome-${size.label}.png`) })
+
+          await page.getByRole('button', { name: 'Measure me' }).click()
+          await page.getByLabel('Your name').fill('Sam')
+          await page.screenshot({ path: join(OUT, `onboarding-${size.label}.png`) })
         }
 
         await onboard(page, 'Sam', bodyType)

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Panel } from '@/components/ui/Panel'
+import { Welcome } from '@/features/onboarding/Welcome'
 import {
   BodyTypeStep,
   FitIntentStep,
@@ -91,31 +91,51 @@ const STEPS: Step[] = [
 ]
 
 function Progress({ index }: { index: number }) {
+  const through = index / (STEPS.length - 1)
+
   return (
-    <ol className="flex flex-wrap items-center gap-1.5" aria-label="Progress">
-      {STEPS.map((step, i) => (
-        <li key={step.id} className="flex items-center gap-1.5">
-          <span
-            aria-current={i === index ? 'step' : undefined}
-            className={cn(
-              'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider transition-colors',
-              i === index
-                ? 'bg-accent/15 text-accent'
-                : i < index
-                  ? 'text-fit-excellent'
-                  : 'text-ink-faint',
-            )}
-          >
-            {step.title}
-          </span>
-          {i < STEPS.length - 1 && (
-            <span aria-hidden className="text-ink-faint">
-              &rsaquo;
+    <div>
+      {/* A bar as well as the labels. At seven steps the labels wrap on a
+          phone and stop reading as a sequence, and "how much is left" is the
+          only thing most people want from a progress indicator anyway. */}
+      <div
+        className="h-1 overflow-hidden rounded-full bg-brand-raised"
+        role="progressbar"
+        aria-valuenow={index + 1}
+        aria-valuemin={1}
+        aria-valuemax={STEPS.length}
+        aria-label={`Step ${index + 1} of ${STEPS.length}`}
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-brand-cyan via-brand to-brand-rose transition-[width] duration-300"
+          style={{ width: `${Math.max(6, through * 100)}%` }}
+        />
+      </div>
+
+      <ol className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1" aria-hidden>
+        {STEPS.map((step, i) => (
+          <li key={step.id} className="flex items-center gap-2">
+            <span
+              className={cn(
+                'text-[10px] uppercase tracking-wider transition-colors',
+                i === index
+                  ? 'text-brand'
+                  : i < index
+                    ? 'text-ink-muted'
+                    : 'text-ink-faint',
+              )}
+            >
+              {step.title}
             </span>
-          )}
-        </li>
-      ))}
-    </ol>
+            {i < STEPS.length - 1 && (
+              <span className="text-ink-faint" aria-hidden>
+                &rsaquo;
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
@@ -130,6 +150,9 @@ export default function OnboardingFlow() {
 
   const [index, setIndex] = useState(0)
   const [attempted, setAttempted] = useState(false)
+  // The welcome screen is skipped once somebody has answered anything, so
+  // "Edit profile" returns them to the questions rather than to the pitch.
+  const [started, setStarted] = useState(() => state.name.trim().length > 0)
 
   const step = STEPS[index]!
   const blocked = useMemo(() => step.blocked(state), [step, state])
@@ -154,19 +177,23 @@ export default function OnboardingFlow() {
     setIndex((i) => Math.min(STEPS.length - 1, i + 1))
   }
 
+  if (!started) {
+    return <Welcome onStart={() => setStarted(true)} />
+  }
+
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-[640px] px-6 py-10">
+    <div className="brand-wash min-h-screen">
+      <div className="mx-auto max-w-[680px] px-6 py-10">
         <header className="mb-6">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+          <p className="font-mono text-xs uppercase tracking-[0.25em] text-brand">
             Project Vitruvian
           </p>
           <h1 className="mt-2 text-2xl font-light tracking-tight text-ink">
-            Garment&ndash;body compatibility
+            {state.name.trim() ? `Nearly there, ${state.name.trim()}` : 'A few questions'}
           </h1>
           <p className="mt-2 max-w-prose text-xs leading-relaxed text-ink-faint">
-            A few questions, then a body the fit engine can compare garments against.
-            Your photographs are processed in this browser and never uploaded.
+            Then a body the fit engine can compare garments against. Your
+            photographs are processed in this browser and never uploaded.
           </p>
         </header>
 
@@ -174,10 +201,16 @@ export default function OnboardingFlow() {
           <Progress index={index} />
         </div>
 
-        <Panel
-          title={step.question}
-          subtitle={`Step ${index + 1} of ${STEPS.length}`}
-        >
+        <section className="rounded-panel border border-brand-border bg-brand-surface">
+          <header className="border-b border-brand-border px-5 py-4">
+            <h2 className="text-base font-light tracking-tight text-ink">
+              {step.question}
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-faint">
+              Step {index + 1} of {STEPS.length}
+            </p>
+          </header>
+          <div className="px-5 py-4">
           {step.render()}
 
           {attempted && blocked !== null && (
@@ -192,10 +225,10 @@ export default function OnboardingFlow() {
               onClick={back}
               disabled={index === 0}
               className={cn(
-                'rounded-md border px-3 py-1.5 text-sm transition-colors',
+                'rounded-full border px-4 py-2 text-sm transition-colors',
                 index === 0
-                  ? 'cursor-not-allowed border-border text-ink-faint'
-                  : 'border-border text-ink-muted hover:border-border-strong hover:text-ink',
+                  ? 'cursor-not-allowed border-brand-border text-ink-faint'
+                  : 'border-brand-border text-ink-muted hover:border-brand hover:text-ink',
               )}
             >
               Back
@@ -206,7 +239,7 @@ export default function OnboardingFlow() {
                 <button
                   type="button"
                   onClick={next}
-                  className="rounded-md border border-border px-3 py-1.5 text-sm text-ink-muted transition-colors hover:border-border-strong hover:text-ink"
+                  className="rounded-full border border-brand-border px-4 py-2 text-sm text-ink-muted transition-colors hover:border-brand hover:text-ink"
                 >
                   Skip
                 </button>
@@ -216,17 +249,18 @@ export default function OnboardingFlow() {
                 onClick={next}
                 aria-disabled={blocked !== null}
                 className={cn(
-                  'rounded-md border px-4 py-1.5 text-sm transition-colors',
+                  'rounded-full px-5 py-2 text-sm font-medium transition-all',
                   blocked !== null
-                    ? 'border-border text-ink-faint'
-                    : 'border-accent bg-accent/10 text-accent hover:bg-accent/20',
+                    ? 'bg-brand-raised text-ink-faint'
+                    : 'bg-gradient-to-r from-brand-deep via-brand to-brand-rose text-ink shadow-md shadow-brand-deep/25 hover:scale-[1.02] active:scale-[0.99]',
                 )}
               >
                 {isLast ? 'Start fitting' : 'Continue'}
               </button>
             </div>
           </div>
-        </Panel>
+          </div>
+        </section>
 
         <footer className="mt-6">
           <p className="text-xs leading-relaxed text-ink-faint">

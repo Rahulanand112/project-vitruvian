@@ -6,9 +6,23 @@
    Dark-first: the 3D body model is the visual centrepiece and
    reads far better against a near-black ground.
 
-   The accent is deliberately BLUE, not green. Green / amber /
-   red are reserved exclusively for fit semantics, so a coloured
-   element in the UI always means something about fit.
+   TWO PALETTES, AND THE REASON THERE ARE TWO
+   ------------------------------------------------------------
+   In the WORKSPACE, colour means fit. Green / amber / red are
+   reserved exclusively for fit semantics and the accent is
+   deliberately blue, so a coloured element there always carries
+   a verdict. That restraint is load-bearing: a decorative green
+   panel on a page full of fit colours is a lie about a garment.
+
+   WELCOME and ONBOARDING show no verdicts, so no colour there
+   can be mistaken for one - and they are the first thing anyone
+   sees. They get the `brand-*` family below: violet, rose and
+   cyan, none of which appears in the fit scale, so the two
+   vocabularies cannot be confused even on the same screen.
+
+   This is why the landing page and the fitting page look like
+   different places. They are doing different jobs, and the
+   second one has to be read carefully.
    ============================================================ */
 
 @theme {
@@ -51,6 +65,28 @@
   --color-estimated: #4d9fff;
   --color-unverified: #949ba4;
 
+  /* ----------------------------------------------------------
+     Brand palette - welcome and onboarding only.
+
+     Violet, rose and cyan: deliberately none of them is a hue
+     the fit scale uses, so these cannot be read as a verdict
+     even by somebody who has seen both screens. Checked for AA
+     against the brand surfaces by scripts/check-contrast.mjs,
+     the same as every other text token.
+     ---------------------------------------------------------- */
+  --color-brand: #9d7bff;
+  --color-brand-deep: #6d4aff;
+  --color-brand-rose: #ff79a8;
+  --color-brand-cyan: #4fd8ef;
+
+  /* Backgrounds for the brand surfaces. Warmer and more violet
+     than the workspace's neutral near-black, so the two places
+     feel different before a single word is read. */
+  --color-brand-canvas: #0c0a16;
+  --color-brand-surface: #16122a;
+  --color-brand-raised: #1d1736;
+  --color-brand-border: #2e2650;
+
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
 
@@ -81,5 +117,50 @@
      Tabular figures stop them jittering when they update. */
   .tnum {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Text filled with the brand gradient. Used once per screen, on
+     the one line that is the screen's whole point - any more and it
+     stops being emphasis. */
+  .brand-gradient-text {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-brand-cyan) 0%,
+      var(--color-brand) 45%,
+      var(--color-brand-rose) 100%
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+
+  /* A soft wash behind the welcome screen. Two very large, very
+     diffuse radial gradients: enough to stop a dark page reading as
+     a void, not enough to compete with anything on top of it. */
+  .brand-wash {
+    background-color: var(--color-brand-canvas);
+    background-image:
+      radial-gradient(
+        60rem 40rem at 15% -10%,
+        color-mix(in oklab, var(--color-brand-deep) 28%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        50rem 36rem at 95% 10%,
+        color-mix(in oklab, var(--color-brand-rose) 16%, transparent),
+        transparent 70%
+      );
+  }
+
+  /* Respecting a stated preference is not optional, and these are
+     decorative movements with no information in them. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
   }
 }

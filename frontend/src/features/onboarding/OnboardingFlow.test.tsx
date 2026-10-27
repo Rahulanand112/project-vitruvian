@@ -38,34 +38,77 @@ function renderAt(path: string) {
   )
 }
 
+/**
+ * Render and get past the welcome screen to the first question.
+ *
+ * The welcome screen is the landing page, not a step: it has no answer to
+ * give and no state to carry. Tests about the questions start where the
+ * questions start, and the one test that is about the welcome screen does
+ * not use this.
+ */
+async function renderQuestions(path = '/') {
+  const user = userEvent.setup()
+  const rendered = renderAt(path)
+  const start = screen.queryByRole('button', { name: 'Measure me' })
+  if (start) await user.click(start)
+  return { user, ...rendered }
+}
+
 beforeEach(() => {
   useProfile.setState(initial, true)
   vi.restoreAllMocks()
 })
 
+describe('the welcome screen', () => {
+  it('leads with the claim rather than the technology', () => {
+    renderAt('/')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/fit you/i)
+    expect(screen.getByRole('button', { name: 'Measure me' })).toBeInTheDocument()
+  })
+
+  it('says the photographs stay on the device, before asking for any', () => {
+    renderAt('/')
+    expect(screen.getByText(/never leave this device/i)).toBeInTheDocument()
+  })
+
+  it('says no accuracy figure is claimed, on the first screen', () => {
+    // The place somebody is most likely to form an expectation is the place
+    // it is most worth correcting.
+    renderAt('/')
+    expect(screen.getByText(/does not know/i)).toBeInTheDocument()
+  })
+
+  it('is skipped for somebody who has already started', () => {
+    // "Edit profile" should return to the questions, not to the pitch.
+    useProfile.setState({ name: 'Rahul' })
+    renderAt('/')
+    expect(screen.getByText('What should I call you?')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Measure me' })).not.toBeInTheDocument()
+  })
+})
+
 describe('the guard on the workspace', () => {
-  it('sends an unanswered visitor to the questions', () => {
-    renderAt('/app')
+  it('sends an unanswered visitor to the questions', async () => {
+    await renderQuestions('/app')
     expect(screen.getByText('What should I call you?')).toBeInTheDocument()
     expect(screen.queryByText('workspace')).not.toBeInTheDocument()
   })
 
   it('lets someone who has answered through', () => {
-    useProfile.setState({ onboarded: true })
+    useProfile.setState({ onboarded: true, name: 'Rahul' })
     renderAt('/app')
     expect(screen.getByText('workspace')).toBeInTheDocument()
   })
 
-  it('treats an unknown path as a mistyped URL, not a page', () => {
-    renderAt('/does-not-exist')
+  it('treats an unknown path as a mistyped URL, not a page', async () => {
+    await renderQuestions('/does-not-exist')
     expect(screen.getByText('What should I call you?')).toBeInTheDocument()
   })
 })
 
 describe('the questions', () => {
   it('will not continue past the name until there is one', async () => {
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a name')
@@ -80,8 +123,7 @@ describe('the questions', () => {
   })
 
   it('keeps the answer when you go back to it', async () => {
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -94,8 +136,7 @@ describe('the questions', () => {
     // Not accumulated and submitted at the end: the store already knows how
     // to rescale estimates when the height changes and what to discard when
     // the body type does, and a parallel path would have to relearn both.
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
     expect(useProfile.getState().name).toBe('Rahul')
@@ -106,8 +147,7 @@ describe('the questions', () => {
   })
 
   it('changing the body model rebuilds the body it starts you from', async () => {
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     const maleHip = useProfile.getState().measurements.hip_girth?.valueCm
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
@@ -120,8 +160,7 @@ describe('the questions', () => {
 
 describe('the name', () => {
   it('never reaches the request the backend is sent', async () => {
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
 
@@ -134,8 +173,7 @@ describe('the name', () => {
     // so this fails if anything starts writing there at all - including code
     // that has not been written yet.
     const local = vi.spyOn(Storage.prototype, 'setItem')
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -148,11 +186,10 @@ describe('the name', () => {
 
 describe('finishing', () => {
   it('opens the workspace once every required answer is in', async () => {
-    const user = userEvent.setup()
     // Start from a profile that only lacks the name, so the test exercises
     // the finish rather than retyping the whole flow.
     useProfile.setState({ garmentType: 'tshirt' })
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
     // Walk to the end rather than counting clicks, so adding a question later
@@ -173,8 +210,7 @@ describe('finishing', () => {
   it('will not finish without knowing what you are shopping for', async () => {
     // There is nothing to compute an ease target against without it, so the
     // workspace would be showing figures for a garment nobody chose.
-    const user = userEvent.setup()
-    renderAt('/')
+    const { user } = await renderQuestions()
 
     await user.type(screen.getByLabelText('Your name'), 'Rahul')
     await user.click(screen.getByRole('button', { name: 'Continue' })) // body type
