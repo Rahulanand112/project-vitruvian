@@ -23,14 +23,15 @@ import math
 from pydantic import BaseModel, ConfigDict
 
 from app.domain.body import BodyMeasurement, BodyProfile
-from app.domain.bodymodel.cross_section import CrossSection
-from app.domain.enums import BodySite, FitIntent, MeasurementSource
+from app.domain.bodymodel.cross_section import CrossSection, section_geometry_for
+from app.domain.enums import BodySite, BodyType, FitIntent, MeasurementSource
 from app.domain.measurement.anatomy import (
-    ALL_LEVELS,
     CHEST_LEVEL,
     HIP_LEVEL,
     WAIST_LEVEL,
+    BodyLevel,
     Landmark,
+    levels_for,
     tailor_shoulder_width,
 )
 from app.domain.measurement.geometry import (
@@ -39,24 +40,8 @@ from app.domain.measurement.geometry import (
     girth_from_width_and_depth,
     polyline_length,
 )
-from app.domain.measurement.quality import CaptureQuality, assess_capture
+from app.domain.measurement.quality import CaptureQuality, QualityGate, assess_capture, gate
 from app.schemas.capture import CaptureSubmission, ViewCapture
-
-# ---------------------------------------------------------------------------
-# Fallback proportions, used only when no side view is supplied.
-#
-# These are ratios of body depth to body width at each level. They are PROJECT
-# ASSUMPTIONS chosen to be plausible for an adult male torso, not values taken
-# from an anthropometric survey. Measurements derived through them are reported
-# at markedly lower confidence and the interface says a side photograph would
-# replace them. They exist so that a one-photograph capture degrades rather
-# than fails.
-# ---------------------------------------------------------------------------
-_ASSUMED_DEPTH_TO_WIDTH: dict[str, float] = {
-    CHEST_LEVEL.name: 0.72,
-    WAIST_LEVEL.name: 0.78,
-    HIP_LEVEL.name: 0.75,
-}
 
 _LEVEL_TO_SITE: dict[str, BodySite] = {
     CHEST_LEVEL.name: BodySite.CHEST_GIRTH,
@@ -64,20 +49,48 @@ _LEVEL_TO_SITE: dict[str, BodySite] = {
     HIP_LEVEL.name: BodySite.HIP_GIRTH,
 }
 
-MEASURED_LEVELS = tuple(level for level in ALL_LEVELS if level.name in _LEVEL_TO_SITE)
-"""Levels the engine will estimate a girth for.
 
-**The neck is deliberately excluded.** A horizontal scan of a silhouette
-cannot isolate the neck: the transition from neck to shoulder happens over a
-few percent of body height, so any row sampled there includes shoulder mass
-and the resulting girth comes out roughly 10 cm too large. Reporting it
-anyway made collar fit score zero on every size and dragged recommendations a
-full size down.
+def assumed_depth_to_width(site: BodySite, body_type: BodyType) -> float:
+    """Depth-to-width ratio to assume when no side view was supplied.
 
-The honest consequence is that collar fit is simply not assessed unless the
-user enters a neck measurement by tape. A skipped dimension with a stated
-reason is worth more than a confidently wrong one.
-"""
+    Read from the body model's own section table rather than kept here. The
+    two used to hold the same three male numbers in two places, which meant a
+    single-photograph capture and the rendered body could silently come to
+    disagree about the shape of the same person - and it meant the female
+    ratios added to the body model were not reaching the measurement engine at
+    all.
+
+    These are **project assumptions**, not survey values. A measurement
+    derived through one is reported at markedly lower confidence, and the
+    interface says a side photograph would replace the assumption with a
+    measurement.
+    """
+    return section_geometry_for(body_type)[site][2]
+
+
+def measured_levels(body_type: BodyType = BodyType.MALE) -> tuple[BodyLevel, ...]:
+    """Levels the engine will estimate a girth for, for this body type.
+
+    **The neck is deliberately excluded.** A horizontal scan of a silhouette
+    cannot isolate the neck: the transition from neck to shoulder happens over
+    a few percent of body height, so any row sampled there includes shoulder
+    mass and the resulting girth comes out roughly 10 cm too large. Reporting
+    it anyway made collar fit score zero on every size and dragged
+    recommendations a full size down.
+
+    Sub-pixel edges and band medians, added in the precision pass, do not
+    change this. Both reduce *noise* in a width that is being measured
+    correctly; the neck's problem is that the width being measured is the
+    wrong width - shoulder mass, not neck - and no amount of precision about
+    the wrong quantity makes it the right one. See
+    ``tests/domain/test_neck_exclusion.py``, which measures the error rather
+    than asserting the claim.
+
+    The honest consequence is that collar fit is simply not assessed unless
+    the user enters a neck measurement by tape. A skipped dimension with a
+    stated reason is worth more than a confidently wrong one.
+    """
+    return tuple(level for level in levels_for(body_type) if level.name in _LEVEL_TO_SITE)
 
 
 class MeasurementError(ValueError):
@@ -112,8 +125,18 @@ class MeasurementResult(BaseModel):
     with the depth that was actually measured rather than an assumed ratio.
     """
     quality: CaptureQuality
+    gate: QualityGate
+    """Whether the capture was good enough to measure, and how loudly to hedge.
+
+    Always present rather than only on a bad capture, so the interface reads
+    one field instead of inferring a verdict from a score it would have to
+    re-threshold itself."""
     centimetres_per_pixel: float
     side_view_used: bool
+    body_type: BodyType = BodyType.MALE
+    """Which set of level positions and proportions this capture was measured
+    against. Echoed back so the client cannot pair a capture with the wrong
+    body model later."""
 
     def to_profile(self, label: str = "My measurements") -> BodyProfile:
         """Assemble a body profile the fit engine can consume."""
@@ -131,6 +154,7 @@ class MeasurementResult(BaseModel):
         return BodyProfile(
             label=label,
             height_cm=self.height_cm,
+            body_type=self.body_type,
             fit_intent=FitIntent.REGULAR,
             measurements=measurements,
         )
@@ -190,6 +214,14 @@ def estimate_measurements(submission: CaptureSubmission) -> MeasurementResult:
     front = submission.front
     quality = assess_capture(submission)
 
+    # Refused before anything is computed. A capture that fails here would
+    # otherwise produce a full set of girths, each with a method string and a
+    # confidence, from landmarks the model could not see - and the output
+    # would look exactly like a good one.
+    verdict = gate(quality)
+    if not verdict.usable:
+        raise MeasurementError(" ".join(verdict.reasons))
+
     try:
         scale = centimetres_per_pixel(submission.height_cm, front.subject_pixel_height)
     except CalibrationError as exc:
@@ -216,17 +248,20 @@ def estimate_measurements(submission: CaptureSubmission) -> MeasurementResult:
         )
     ]
 
-    girths, sections = _girth_estimates(submission, scale, side_scale, quality)
+    body_type = submission.body_type
+    girths, sections = _girth_estimates(submission, scale, side_scale, quality, body_type)
     estimates.extend(girths)
-    estimates.extend(_linear_estimates(front, scale, quality))
+    estimates.extend(_linear_estimates(front, scale, quality, body_type))
 
     return MeasurementResult(
         height_cm=submission.height_cm,
         estimates=tuple(estimates),
         cross_sections=tuple(sections),
         quality=quality,
+        gate=verdict,
         centimetres_per_pixel=scale,
         side_view_used=side_scale is not None,
+        body_type=body_type,
     )
 
 
@@ -235,6 +270,7 @@ def _girth_estimates(
     scale: float,
     side_scale: float | None,
     quality: CaptureQuality,
+    body_type: BodyType = BodyType.MALE,
 ) -> tuple[list[MeasurementEstimate], list[CrossSection]]:
     front = submission.front
     side = submission.side if side_scale is not None else None
@@ -242,7 +278,7 @@ def _girth_estimates(
     estimates: list[MeasurementEstimate] = []
     sections: list[CrossSection] = []
 
-    for level in MEASURED_LEVELS:
+    for level in measured_levels(body_type):
         site = _LEVEL_TO_SITE[level.name]
 
         width_cm = front.width_at(_level_fraction(front, level.torso_fraction)) * scale
@@ -258,7 +294,7 @@ def _girth_estimates(
             note = level.rationale
             confidence = quality.overall
         else:
-            ratio = _ASSUMED_DEPTH_TO_WIDTH[level.name]
+            ratio = assumed_depth_to_width(site, body_type)
             depth_cm = width_cm * ratio
             method = (
                 f"elliptical girth from a {width_cm:.1f} cm front width, with depth "
@@ -323,10 +359,16 @@ def _landmark_distance_cm(
 
 
 def _linear_estimates(
-    view: ViewCapture, scale: float, quality: CaptureQuality
+    view: ViewCapture,
+    scale: float,
+    quality: CaptureQuality,
+    body_type: BodyType = BodyType.MALE,
 ) -> list[MeasurementEstimate]:
     estimates: list[MeasurementEstimate] = []
     confidence = quality.overall
+    hip_level = next(
+        level for level in levels_for(body_type) if level.name == HIP_LEVEL.name
+    )
 
     # --- Shoulder ---
     landmark_span = _landmark_distance_cm(
@@ -336,7 +378,7 @@ def _linear_estimates(
         estimates.append(
             MeasurementEstimate(
                 site=BodySite.SHOULDER_WIDTH,
-                value_cm=tailor_shoulder_width(landmark_span),
+                value_cm=tailor_shoulder_width(landmark_span, body_type),
                 method=(
                     f"{landmark_span:.1f} cm between shoulder landmarks, corrected "
                     f"outward to the acromion and along the curve of the back"
@@ -389,8 +431,8 @@ def _linear_estimates(
     except MeasurementError:
         return estimates
 
-    hip_level = shoulder_y + HIP_LEVEL.torso_fraction * (hip_y - shoulder_y)
-    torso_px = (hip_level - shoulder_y) * view.subject_pixel_height
+    hip_y_fraction = shoulder_y + hip_level.torso_fraction * (hip_y - shoulder_y)
+    torso_px = (hip_y_fraction - shoulder_y) * view.subject_pixel_height
     if torso_px > 0:
         estimates.append(
             MeasurementEstimate(
@@ -398,7 +440,7 @@ def _linear_estimates(
                 value_cm=torso_px * scale,
                 method="shoulder line to the hip circumference level",
                 confidence=confidence,
-                note=HIP_LEVEL.rationale,
+                note=hip_level.rationale,
             )
         )
 

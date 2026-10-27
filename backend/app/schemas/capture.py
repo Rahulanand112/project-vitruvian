@@ -17,6 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domain.enums import BodyType
 from app.domain.values import Centimetres, UnitInterval
 
 EXPECTED_LANDMARK_COUNT = 33
@@ -132,6 +133,15 @@ class CaptureSubmission(BaseModel):
 
     height_cm: Centimetres = Field(
         description="The subject's standing height. The single calibration input."
+    )
+    body_type: BodyType = Field(
+        default=BodyType.MALE,
+        description=(
+            "Which set of anatomical level positions and depth proportions to "
+            "measure against. A scalar naming a set of modelling assumptions, "
+            "like every other field here - it carries no image and nothing "
+            "about this person beyond the answer they gave."
+        ),
     )
     front: ViewCapture
     side: ViewCapture | None = Field(

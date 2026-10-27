@@ -507,6 +507,8 @@ export interface ViewCapture {
 
 export interface CaptureSubmission {
   height_cm: number
+  /** Which anatomical levels and depth proportions to measure against. */
+  body_type: BodyType
   front: ViewCapture
   side?: ViewCapture | null
 }
@@ -532,13 +534,28 @@ export interface MeasurementEstimate {
   note: string | null
 }
 
+/**
+ * Whether a capture was good enough to measure, and how loudly to hedge.
+ *
+ * A capture that fails the gate never reaches here - the request is refused
+ * with the reasons instead. `provisional` marks the band above the floor but
+ * below the point where figures should be shown without a caveat.
+ */
+export interface QualityGate {
+  usable: boolean
+  provisional: boolean
+  reasons: string[]
+}
+
 export interface MeasurementResult {
   height_cm: number
   estimates: MeasurementEstimate[]
   cross_sections: CrossSection[]
   quality: CaptureQuality
+  gate: QualityGate
   centimetres_per_pixel: number
   side_view_used: boolean
+  body_type: BodyType
 }
 
 // ---- Presentation helpers ----

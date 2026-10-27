@@ -13,6 +13,10 @@
  * room, and the models are git-ignored so the repository stays small.
  *
  * Downloads are skipped when the file already exists and is non-empty.
+ *
+ * Run this with the dev server stopped. The WebAssembly runtime is copied
+ * into a directory Vite watches, and on Windows overwriting a file that the
+ * watcher holds open raises EBUSY and takes the dev server down with it.
  */
 import { createWriteStream } from 'node:fs'
 import { cp, mkdir, stat, unlink } from 'node:fs/promises'
@@ -32,11 +36,29 @@ const WASM_SRC = join(FRONTEND, 'node_modules', '@mediapipe', 'tasks-vision', 'w
  * project reports could change without a code change, which is not acceptable
  * for a system that has to explain where its measurements came from.
  */
+const OPTIONAL = new Set(['pose_landmarker_heavy.task'])
+
+/**
+ * Optional models are fetched only with `--all`.
+ *
+ * The heavy pose model is three times the size of the one the app uses by
+ * default, and no accuracy comparison between them has been made by this
+ * project - there are no ground-truth photographs to make one with. Shipping
+ * it by default would be paying a known cost for an unmeasured benefit. It is
+ * listed here so the comparison can be run (see docs/MEASUREMENT_MODEL.md),
+ * not because it is recommended.
+ */
 const MODELS = [
   {
     file: 'pose_landmarker_full.task',
     url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
     purpose: '33 body landmarks with world coordinates',
+    licence: 'Apache-2.0',
+  },
+  {
+    file: 'pose_landmarker_heavy.task',
+    url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
+    purpose: 'optional: the largest pose variant, for comparison only',
     licence: 'Apache-2.0',
   },
   {
@@ -104,8 +126,18 @@ async function main() {
   }
 
   console.log('\nModels:')
-  for (const model of MODELS) {
+  const wanted = process.argv.includes('--all')
+    ? MODELS
+    : MODELS.filter((model) => !OPTIONAL.has(model.file))
+
+  for (const model of wanted) {
     await download(model)
+  }
+  if (wanted.length < MODELS.length) {
+    console.log(
+      `  skipped ${MODELS.length - wanted.length} optional model(s); ` +
+        `pass --all to fetch them`,
+    )
   }
 
   console.log('\nWebAssembly runtime:')

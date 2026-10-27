@@ -155,24 +155,53 @@ Exposed at `POST /api/measurement/calibrate`.
 Body levels are expressed as fractions of the shoulder-to-hip distance, so
 they transfer between people of different proportions.
 
-| Level | Fraction of shoulder→hip | Reasoning |
-|---|---|---|
-| Chest | 0.20 | The fullest part of the chest, the level a shirt's chest measurement corresponds to |
-| Waist | 0.68 | The natural waist, above the hip bones |
-| Hip | 1.08 | *Below* the hip landmarks, which mark the joint rather than the widest circumference |
+Levels depend on the body type the capture declares.
+
+| Level | Male | Female | Reasoning |
+|---|---|---|---|
+| Chest / bust | 0.20 | 0.17 | The fullest trunk level. Higher on a female body, where the fullness is carried at the bust point rather than spread across the upper chest |
+| Waist | 0.68 | 0.62 | The natural waist. Higher on a female body, which narrows sooner below the bust |
+| Hip | 1.08 | 1.14 | *Below* the hip landmarks, which mark the joint rather than the widest circumference. Lower on a female body |
 
 These are **project assumptions informed by adult proportion**, not values
 from an anthropometric survey. They are the constants a validation study
 would tune, which is why they live in one module with their rationale
 attached.
 
+The shoulder correction and the assumed depth-to-width ratios follow the body
+type too. The ratios are read from the body model's own section table rather
+than kept separately, so a single-photograph capture and the rendered body
+cannot come to disagree about the shape of the same person.
+
 ### The neck is deliberately not measured
 
 A horizontal scan cannot separate the neck from the shoulders: the transition
 happens over a few percent of body height, so any row sampled there includes
-shoulder mass. The girth it produced was around 10 cm too large — enough to
-score collar fit at zero on every size and drag recommendations a full size
-down.
+shoulder mass.
+
+The precision pass was the right moment to re-check this, since sub-pixel
+edges and band medians both made the width profile considerably more precise.
+`tests/domain/test_neck_exclusion.py` measures the problem rather than
+restating it, on a silhouette with a realistic neck-to-shoulder transition:
+
+| Level | Width change per 1% of body height |
+|---|---|
+| Neck | 4.9 cm |
+| Chest | 1.3 cm |
+| Hip | 0.3 cm |
+| Waist | 0.2 cm |
+
+The neck sits at the foot of the steepest slope in the whole silhouette, and
+the slope is **one-sided**: a level placed slightly high changes the width
+hardly at all, while one placed slightly low picks up trapezius and then
+shoulder. Half a percent of body height — under a centimetre on a 175 cm
+subject, comfortably inside the error of placing a level from pose landmarks
+— moves the neck girth by more than 10 cm, while the same displacement at
+the chest costs under 3 cm.
+
+Because the error is one-sided it is a **bias, not noise**, so neither
+averaging more photographs nor measuring the edge more precisely removes it.
+Precision about the wrong height is still the wrong answer.
 
 Neck girth is therefore **not estimated at all**. Collar fit is skipped, with
 a stated reason, unless the user enters a tape measurement. A skipped
@@ -247,6 +276,82 @@ replace the assumption, and multiplies confidence by 0.6.
 
 Those ratios are **plausible values for an adult male torso chosen by this
 project**, not survey data.
+
+---
+
+## 8b. Silhouette precision
+
+Two properties of the width profile, both in
+`frontend/src/features/capture/extract.ts`.
+
+**Sub-pixel edges.** The segmenter returns a *confidence* mask, which
+MediaPipe hands back at the input image's resolution after upsampling from the
+model's own — verified in-browser: a 3024x4032 photograph yields a
+3024x4032 mask. Each body edge therefore arrives as a ramp rather than a step.
+Counting pixels above a threshold discards that ramp and rounds the edge
+inward to the last pixel above 0.5; interpolating the crossing keeps it.
+
+On a hard binary mask the interpolation returns exactly the pixel count it
+replaces, so this is a strict refinement rather than a change of definition
+— asserted directly, so nothing that worked before can move.
+
+**Band medians.** Each of the 201 profile samples is the median of every mask
+row in its slice, not the width of one row. The engine reads a single height
+off this profile and turns it into a girth, so one bad row — a shadow, a
+background object brushing the arm — would otherwise corrupt a measurement
+outright. A median is unmoved by a minority of bad rows where a mean is not.
+The band has a floor of three rows; a well-framed capture gives ten or more.
+
+---
+
+## 8c. Quality gating
+
+Quality was always scored. Until Release 2 it was not **acted on**: a capture
+whose `pose_squareness` or `view_consistency` scored zero took the geometric
+mean to zero, and the engine still returned a full set of girths — each
+with a method string and a confidence of 0.0 — which the application went
+on to recommend a size from. Scoring the problem was never the gap.
+
+Three hard floors, checked **per component rather than on the weighted
+average**, because five good components outvote one that has failed and that
+is exactly the capture which must not produce a number:
+
+| Check | Floor | Why |
+|---|---|---|
+| `landmark_visibility` | 0.40 | Every level is placed from the shoulder and hip landmarks. If the model cannot see them, the levels are guesswork |
+| `framing` | 0.35 | Too few pixels per centimetre to resolve a level. Precision cannot invent resolution that was never captured |
+| `overall` | 0.35 | Catch-all, for captures that fail in no single way |
+
+A capture below a floor is refused with the specific fault named and the
+action that fixes it. Between the floor and 0.60 the result is returned marked
+`provisional`, and the interface says the figures are rough.
+
+For reference, measured on the synthetic fixtures: a clean two-view capture
+scores 0.98, a clean front-only capture 0.86.
+
+---
+
+## 8d. Pose model choice
+
+MediaPipe publishes three pose variants. This project uses `full` (9.0 MB).
+`heavy` (29.2 MB) can be fetched with `npm run fetch:models -- --all` and
+selected with `VITE_POSE_MODEL=heavy`.
+
+**No accuracy comparison between them has been made**, because making one
+needs photographs of people whose real measurements are known and this project
+has none — the same reason no accuracy figure appears anywhere else.
+`frontend/src/features/capture/modelBench.ts` is a committed harness that
+measures what can be measured and reports what cannot: with no person in the
+frame the landmark stage never runs, so it marks its own latency figure
+unrepresentative rather than letting it be quoted.
+
+Measured: `heavy` is a 3.2x download. First load including transfer was 263 ms
+against 1034 ms; from the browser cache both sat near 400 ms, so nearly all of
+the gap is transfer — paid once per visitor, on whatever connection they
+have.
+
+The default is therefore unchanged. That is a decision about a known cost
+against an unmeasured benefit, not a finding that `full` is as good.
 
 ---
 

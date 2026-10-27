@@ -302,41 +302,163 @@ def combine(components: list[QualityComponent]) -> float:
     return math.exp(log_sum / total_weight)
 
 
+ADVICE: dict[str, str] = {
+    "pose_squareness": "Stand square to the camera with your shoulders level.",
+    "framing": (
+        "Move further back, or turn the phone upright, so your whole body "
+        "fills more of the frame."
+    ),
+    "landmark_visibility": (
+        "Make sure your whole body is visible and well lit, with your arms "
+        "held slightly away from your sides."
+    ),
+    "view_consistency": (
+        "Take both photographs from the same distance, with the camera at "
+        "the same height."
+    ),
+    "depth_source": (
+        "Add a side-view photograph so your body depth is measured rather "
+        "than assumed."
+    ),
+}
+"""What to do about each component, phrased as an action.
+
+Shared by the warnings and the gate, so a capture is never refused for one
+reason and advised about another.
+"""
+
+
+WHAT_FAILED: dict[str, str] = {
+    "pose_squareness": "you are turned too far from the camera",
+    "framing": "you fill too little of the frame",
+    "landmark_visibility": "your body could not be made out clearly enough",
+    "view_consistency": "the two photographs disagree about how tall you are",
+}
+
+
 def _warnings(components: list[QualityComponent]) -> list[str]:
     """Actionable messages for components that scored poorly.
 
     Phrased as what to do differently, not as what went wrong: the user can
     retake a photograph, but cannot do anything with the word "low".
     """
-    advice = {
-        "pose_squareness": (
-            "Stand square to the camera with your shoulders level."
-        ),
-        "framing": (
-            "Move further back, or turn the phone upright, so your whole body "
-            "fills more of the frame."
-        ),
-        "landmark_visibility": (
-            "Make sure your whole body is visible and well lit, with your arms "
-            "held slightly away from your sides."
-        ),
-        "view_consistency": (
-            "Take both photographs from the same distance, with the camera at "
-            "the same height."
-        ),
-        "depth_source": (
-            "Add a side-view photograph so your body depth is measured rather "
-            "than assumed."
-        ),
-    }
-
     messages: list[str] = []
     for component in components:
         if component.score is None or component.score >= 0.7:
             continue
         base_name = component.name.removesuffix("_side")
-        if base_name in advice:
-            messages.append(advice[base_name])
+        if base_name in ADVICE:
+            messages.append(ADVICE[base_name])
 
     # Preserve order while removing duplicates from the two views.
     return list(dict.fromkeys(messages))
+
+
+# ---------------------------------------------------------------------------
+# Gating
+# ---------------------------------------------------------------------------
+
+MIN_LANDMARK_VISIBILITY = 0.40
+"""Below this the pose model is not confident it can see the body.
+
+Every body level is placed from the shoulder and hip landmarks. If the model
+reports it can barely see them, the levels are guesswork, and a girth measured
+at a guessed level is not a measurement of anything. This is the component
+that most deserves a hard floor rather than a vote in an average.
+"""
+
+MIN_FRAMING = 0.35
+"""Below this there are too few pixels per centimetre to resolve a level.
+
+At this score the subject occupies under a sixth of the frame. Sub-pixel edges
+and band medians both reduce noise in a width; neither invents resolution that
+was never captured.
+"""
+
+MIN_OVERALL = 0.35
+"""Catch-all floor, for captures that fail in no single way but fail overall."""
+
+PROVISIONAL_BELOW = 0.60
+"""Above the gate but not good enough to present without saying so."""
+
+
+class QualityGate(BaseModel):
+    """Whether a capture may be measured at all, and how loudly to hedge."""
+
+    model_config = ConfigDict(frozen=True)
+
+    usable: bool
+    provisional: bool
+    reasons: tuple[str, ...]
+    """Why, phrased as what to do about it. Empty when the capture is good."""
+
+
+def gate(quality: CaptureQuality) -> QualityGate:
+    """Decide whether this capture can be turned into measurements.
+
+    Two tiers, for the same reason the measurement bounds have two: refusing
+    everything imperfect would make the feature unusable, and accepting
+    everything would mean handing someone a chest girth derived from a body
+    the model could not see.
+
+    The hard floors are **per component**, not on the weighted average. A
+    capture can score a respectable overall while the one input every level
+    depends on has failed, because five good components outvote one bad one -
+    and that is exactly the capture that must not produce a number. The
+    geometric mean already punishes a weak component; this refuses the ones
+    that are not weak but absent.
+    """
+    failures: list[str] = []
+
+    visibility = quality.component("landmark_visibility")
+    if (
+        visibility is not None
+        and visibility.score is not None
+        and visibility.score < MIN_LANDMARK_VISIBILITY
+    ):
+        failures.append(
+            f"The pose model could only see the measurement landmarks with "
+            f"{visibility.score:.0%} confidence. Make sure your whole body is in "
+            f"frame, well lit, and not obscured by loose clothing."
+        )
+
+    framing = quality.component("framing")
+    if framing is not None and framing.score is not None and framing.score < MIN_FRAMING:
+        failures.append(
+            "You occupy too little of the frame to measure. Move the camera back "
+            "and turn the phone upright so your whole body fills most of the height."
+        )
+
+    if not failures:
+        # A component at exactly zero takes the geometric mean to zero, which
+        # is the design: a measurement is only as good as its weakest
+        # load-bearing input. Name the one that failed - "too much is
+        # uncertain" tells the user nothing they can act on.
+        for component in quality.components:
+            if component.score != 0.0:
+                continue
+            base = component.name.removesuffix("_side")
+            failures.append(
+                f"This capture cannot be measured because "
+                f"{WHAT_FAILED.get(base, 'one of the quality checks failed')}. "
+                f"{ADVICE.get(base, '')}".strip()
+            )
+
+    if not failures and quality.overall < MIN_OVERALL:
+        failures.append(
+            "Too much about this capture is uncertain to measure from it. "
+            + " ".join(quality.warnings)
+        )
+
+    if failures:
+        return QualityGate(usable=False, provisional=False, reasons=tuple(failures))
+
+    if quality.overall < PROVISIONAL_BELOW:
+        return QualityGate(
+            usable=True,
+            provisional=True,
+            reasons=tuple(quality.warnings)
+            or ("The capture is usable but weak; treat these as rough figures.",),
+        )
+
+    return QualityGate(usable=True, provisional=False, reasons=())

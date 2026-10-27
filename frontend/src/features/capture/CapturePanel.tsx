@@ -1,8 +1,13 @@
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Panel } from '@/components/ui/Panel'
 import { extractView, type ExtractionResult } from '@/features/capture/extract'
-import { analyseImage, NoPersonDetectedError } from '@/features/capture/mediapipe'
+import {
+  analyseImage,
+  NoPersonDetectedError,
+  type SilhouetteMask,
+} from '@/features/capture/mediapipe'
 import { estimateMeasurements } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { CaptureSubmission, ViewCapture } from '@/lib/types'
@@ -18,17 +23,66 @@ import { useProfile } from '@/store/profile'
  * The preview draws the silhouette the extractor actually measured, rather
  * than a progress spinner. If the segmentation went wrong, the user can see
  * that it went wrong instead of being handed a confident number derived from
- * a bad mask.
+ * a bad mask - and, since the precision pass, can drag the landmark that went
+ * wrong back onto their body rather than only being told about it.
  */
+
+/**
+ * Landmarks the measurement depends on, and can therefore be corrected.
+ *
+ * Deliberately not all 33. A draggable ankle would invite the user to spend
+ * effort on something no measurement reads, and every handle on screen makes
+ * the ones that matter harder to grab.
+ */
+const CORRECTABLE: { index: number; label: string }[] = [
+  { index: 11, label: 'left shoulder' },
+  { index: 12, label: 'right shoulder' },
+  { index: 13, label: 'left elbow' },
+  { index: 14, label: 'right elbow' },
+  { index: 15, label: 'left wrist' },
+  { index: 16, label: 'right wrist' },
+  { index: 23, label: 'left hip' },
+  { index: 24, label: 'right hip' },
+]
+
+const GRAB_RADIUS_PX = 14
 
 interface ViewState {
   bitmap: ImageBitmap
+  /** Kept so a corrected landmark can be re-measured without re-running the models. */
+  mask: SilhouetteMask
+  landmarks: NormalizedLandmark[]
+  /** Indices the user has positioned themselves. */
+  corrected: ReadonlySet<number>
   result: ExtractionResult
 }
 
+function rebuild(
+  view: 'front' | 'side',
+  bitmap: ImageBitmap,
+  mask: SilhouetteMask,
+  landmarks: NormalizedLandmark[],
+  corrected: ReadonlySet<number>,
+): ViewState {
+  return {
+    bitmap,
+    mask,
+    landmarks,
+    corrected,
+    result: extractView(view, landmarks, mask, bitmap.width, bitmap.height),
+  }
+}
+
 /** Draw the photo with the measured torso widths and landmarks over it. */
-function CapturePreview({ state }: { state: ViewState }) {
+function CapturePreview({
+  state,
+  onMove,
+}: {
+  state: ViewState
+  onMove: (index: number, x: number, y: number) => void
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [dragging, setDragging] = useState<number | null>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -81,22 +135,79 @@ function CapturePreview({ state }: { state: ViewState }) {
     }
     context.setLineDash([])
 
-    // Landmarks the measurement engine depends on.
-    context.fillStyle = '#f0b849'
-    for (const index of [11, 12, 13, 14, 15, 16, 23, 24]) {
+    // Landmarks the measurement engine depends on. A corrected one is drawn
+    // differently, so the user can see which the model placed and which they
+    // did - and so can tell at a glance whether a correction survived.
+    for (const { index } of CORRECTABLE) {
       const point = capture.landmarks[index]
       if (!point) continue
+      const x = point.x * width
+      const y = point.y * height
+      const isCorrected = state.corrected.has(index)
+
       context.beginPath()
-      context.arc(point.x * width, point.y * height, 2.5, 0, Math.PI * 2)
+      context.arc(x, y, dragging === index ? 6 : 4, 0, Math.PI * 2)
+      context.fillStyle = isCorrected ? '#35d68a' : '#f0b849'
       context.fill()
+      context.lineWidth = 1.5
+      context.strokeStyle = 'rgba(0,0,0,0.45)'
+      context.stroke()
     }
-  }, [state])
+  }, [state, dragging])
+
+  /** Canvas-space position of a pointer event, in the canvas's own pixels. */
+  const toCanvas = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = event.currentTarget
+    const rect = canvas.getBoundingClientRect()
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+      canvas,
+    }
+  }
+
+  const nearest = (cx: number, cy: number, canvas: HTMLCanvasElement) => {
+    let best: { index: number; distance: number } | null = null
+    for (const { index } of CORRECTABLE) {
+      const point = state.result.capture.landmarks[index]
+      if (!point) continue
+      const dx = point.x * canvas.width - cx
+      const dy = point.y * canvas.height - cy
+      const distance = Math.hypot(dx, dy)
+      if (distance <= GRAB_RADIUS_PX && (!best || distance < best.distance)) {
+        best = { index, distance }
+      }
+    }
+    return best?.index ?? null
+  }
 
   return (
     <canvas
       ref={canvasRef}
       width={260}
-      className="w-full rounded-md border border-border bg-canvas"
+      className="w-full touch-none rounded-md border border-border bg-canvas"
+      style={{ cursor: dragging === null ? 'default' : 'grabbing' }}
+      onPointerDown={(event) => {
+        const { x, y, canvas } = toCanvas(event)
+        const index = nearest(x, y, canvas)
+        if (index === null) return
+        setDragging(index)
+        canvas.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={(event) => {
+        if (dragging === null) return
+        const { x, y, canvas } = toCanvas(event)
+        onMove(
+          dragging,
+          Math.min(1, Math.max(0, x / canvas.width)),
+          Math.min(1, Math.max(0, y / canvas.height)),
+        )
+      }}
+      onPointerUp={(event) => {
+        if (dragging !== null) event.currentTarget.releasePointerCapture(event.pointerId)
+        setDragging(null)
+      }}
+      onPointerCancel={() => setDragging(null)}
     />
   )
 }
@@ -108,6 +219,7 @@ function ViewSlot({
   state,
   busy,
   onFile,
+  onMove,
 }: {
   view: 'front' | 'side'
   label: string
@@ -115,6 +227,7 @@ function ViewSlot({
   state: ViewState | null
   busy: boolean
   onFile: (view: 'front' | 'side', file: File) => void
+  onMove: (view: 'front' | 'side', index: number, x: number, y: number) => void
 }) {
   const inputId = `capture-${view}`
 
@@ -146,7 +259,10 @@ function ViewSlot({
 
       {state && (
         <div className="mt-2">
-          <CapturePreview state={state} />
+          <CapturePreview
+            state={state}
+            onMove={(index, x, y) => onMove(view, index, x, y)}
+          />
         </div>
       )}
     </div>
@@ -155,6 +271,7 @@ function ViewSlot({
 
 export function CapturePanel() {
   const heightCm = useProfile((s) => s.heightCm)
+  const bodyType = useProfile((s) => s.bodyType)
   const applyCapture = useProfile((s) => s.applyCapture)
 
   const [front, setFront] = useState<ViewState | null>(null)
@@ -162,6 +279,7 @@ export function CapturePanel() {
   const [busy, setBusy] = useState<'front' | 'side' | 'estimating' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
+  const [hedge, setHedge] = useState<string[] | null>(null)
 
   // Decoded bitmaps hold GPU memory; release them when replaced or unmounted.
   useEffect(() => () => front?.bitmap.close(), [front])
@@ -176,9 +294,7 @@ export function CapturePanel() {
       try {
         const bitmap = await createImageBitmap(file)
         const { landmarks, mask } = await analyseImage(bitmap)
-        const result = extractView(view, landmarks, mask, bitmap.width, bitmap.height)
-
-        const next: ViewState = { bitmap, result }
+        const next = rebuild(view, bitmap, mask, landmarks, new Set())
         if (view === 'front') setFront(next)
         else setSide(next)
       } catch (caught) {
@@ -196,13 +312,47 @@ export function CapturePanel() {
     [],
   )
 
+  /**
+   * Move one landmark, and re-measure from it.
+   *
+   * The mask is kept in memory precisely so this does not re-run the models:
+   * a drag has to feel immediate or the user cannot tell what they are
+   * adjusting. Everything downstream is recomputed, including the body
+   * midline - which is what decides where the torso run is taken, so dragging
+   * a shoulder genuinely changes the measurement rather than only the drawing.
+   *
+   * A corrected landmark is marked fully visible. The model's visibility score
+   * is its confidence that it could *see* the point; once the user has put it
+   * where it belongs, that uncertainty is gone, and carrying the model's doubt
+   * forward would keep penalising a capture the user has just fixed.
+   */
+  const moveLandmark = useCallback(
+    (view: 'front' | 'side', index: number, x: number, y: number) => {
+      const update = (state: ViewState | null): ViewState | null => {
+        if (!state) return state
+        const landmarks = state.landmarks.map((point, i) =>
+          i === index ? { ...point, x, y, visibility: 1 } : point,
+        )
+        const corrected = new Set(state.corrected)
+        corrected.add(index)
+        return rebuild(view, state.bitmap, state.mask, landmarks, corrected)
+      }
+
+      if (view === 'front') setFront(update)
+      else setSide(update)
+    },
+    [],
+  )
+
   const estimate = useCallback(async () => {
     if (!front) return
     setBusy('estimating')
     setError(null)
+    setHedge(null)
 
     const submission: CaptureSubmission = {
       height_cm: heightCm,
+      body_type: bodyType,
       front: front.result.capture as ViewCapture,
       side: side ? (side.result.capture as ViewCapture) : null,
     }
@@ -214,17 +364,19 @@ export function CapturePanel() {
         `Measurements updated from ${side ? 'both photographs' : 'the front photograph'}. ` +
           `Capture quality ${(result.quality.overall * 100).toFixed(0)}%.`,
       )
+      setHedge(result.gate.provisional ? result.gate.reasons : null)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The measurement failed.')
     } finally {
       setBusy(null)
     }
-  }, [front, side, heightCm, applyCapture])
+  }, [front, side, heightCm, bodyType, applyCapture])
 
   const warnings = [
     ...(front?.result.warnings ?? []),
     ...(side?.result.warnings ?? []),
   ]
+  const correctedCount = (front?.corrected.size ?? 0) + (side?.corrected.size ?? 0)
 
   return (
     <Panel
@@ -239,6 +391,7 @@ export function CapturePanel() {
           state={front}
           busy={busy !== null}
           onFile={(view, file) => void handleFile(view, file)}
+          onMove={moveLandmark}
         />
         <ViewSlot
           view="side"
@@ -247,6 +400,7 @@ export function CapturePanel() {
           state={side}
           busy={busy !== null}
           onFile={(view, file) => void handleFile(view, file)}
+          onMove={moveLandmark}
         />
       </div>
 
@@ -254,6 +408,23 @@ export function CapturePanel() {
         <p className="mt-3 text-sm text-ink-muted">
           Analysing the {busy} photograph&hellip; the models load once, which can take a
           few seconds.
+        </p>
+      )}
+
+      {(front || side) && (
+        <p className="mt-3 text-xs leading-relaxed text-ink-faint">
+          Drag any marker onto the right spot if the model put it in the wrong place.
+          The shoulder markers matter most: they set the body&rsquo;s midline and every
+          level is measured from them.
+          {correctedCount > 0 && (
+            <>
+              {' '}
+              <span className="text-fit-excellent">
+                {correctedCount} corrected
+              </span>{' '}
+              &mdash; shown in green.
+            </>
+          )}
         </p>
       )}
 
@@ -270,6 +441,21 @@ export function CapturePanel() {
       )}
 
       {status && <p className="mt-3 text-sm text-fit-excellent">{status}</p>}
+
+      {hedge && hedge.length > 0 && (
+        <div className="mt-2 rounded-md border border-fit-borderline/40 bg-fit-borderline/5 px-3 py-2">
+          <p className="text-xs text-ink">
+            These are rough figures &mdash; the capture was usable but weak.
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            {hedge.map((reason) => (
+              <li key={reason} className="text-xs leading-relaxed text-ink-muted">
+                {reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-4 flex items-center gap-3">
         <button
