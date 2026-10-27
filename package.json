@@ -28,7 +28,10 @@
     "fetch:models": "node scripts/fetch-models.mjs",
     "dev:backend:watch": "node scripts/dev-backend.mjs --watch",
     "package": "node scripts/package.mjs",
-    "check:contrast": "node scripts/check-contrast.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "screenshots": "node scripts/screenshots.mjs",
+    "benchmark": "node scripts/py.mjs backend/scripts/benchmark.py"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

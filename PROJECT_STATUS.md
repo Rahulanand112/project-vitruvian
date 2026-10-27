@@ -1,8 +1,52 @@
 # Project Status
 
-**Last updated:** 2026-09-08 11:05 IST
-**Milestone:** progress demonstration — 2026-09-09 11:30 IST
-**Code freeze:** 2026-09-09 08:00 IST (rehearsal only after this point)
+**Last updated:** 2026-10-27
+**Release:** 2 — complete, on branch `feat/release-2`
+
+---
+
+## Release 2 at a glance
+
+Ten phases, each committed with every gate green. What changed, and why it
+mattered:
+
+| Phase | What it did | The thing worth knowing |
+|---|---|---|
+| 1 | Male and female bodies through the whole domain | Two sets of modelling assumptions, side by side in the same files, so one study can correct both |
+| 2 | Catalogue rebuilt as per-gender lines | Generated, so "the cut label describes the actual ease" is true by construction rather than by hand |
+| 3 | Heatmap coloured by the fit bands | The headline defect: the 3D body was coloured by absolute distance while the engine scored against bands, so a good knit was painted as a warning |
+| 4 | Height rescaling, ideal garment targets, two-tier validation | The engine inverted — a garment built from the targets scores exactly 100, asserted at both band edges |
+| 5 | Sub-pixel silhouette, female levels, a gate that acts | Quality was scored and ignored: a capture with a zeroed component still returned girths with confidence 0.0 |
+| 6 | Guided onboarding, routing, top bar | Where the women's path finally became reachable from the interface |
+| 7 | Type in a garment you own; a tie-break rule | Neighbouring sizes routinely both score 100, and the winner was whichever arrived first |
+| 8 | Code splitting, contrast, responsive | Initial download 532 kB → 214 kB gzipped; two real WCAG AA failures fixed |
+| 9 | End-to-end verification and documentation | 20 Playwright tests across both body types at two widths |
+
+### Where it stands
+
+| | |
+|---|---|
+| Backend tests | 466 |
+| Frontend tests | 88 |
+| End-to-end tests | 20 (desktop 1440px, mobile 390px) |
+| ruff / mypy (strict) / oxlint / tsc (strict) | clean |
+| Colour contrast | every token meets WCAG AA |
+| Initial download | 214 kB gzipped |
+| Validation against real bodies | **none** |
+
+That last row is not an oversight and it is not going to be quietly filled in.
+No accuracy figure appears anywhere in the system or its interface, because
+none has been measured. [docs/VALIDATION.md](docs/VALIDATION.md) describes the
+study that would produce one.
+
+### Known gaps
+
+- The catalogue is synthetic. Provenance weight `SYNTHETIC_DEMO` = 0.0, so the
+  system reports 0% garment-data confidence on its own data.
+- The women's modelling constants are drafting convention, not survey data.
+- `pose_landmarker_heavy` is available and uncompared against `full`.
+- Neck girth is not estimated; collar fit is skipped with a stated reason.
+- Nothing is persisted, so a reload starts again.
 
 ---
 

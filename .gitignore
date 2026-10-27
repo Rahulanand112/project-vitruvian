@@ -46,3 +46,7 @@ desktop.ini
 
 # Distributable archive (npm run package)
 /dist/
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

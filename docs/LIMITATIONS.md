@@ -209,3 +209,45 @@ confidence of 0% on its own demo catalogue. Real data enters as
 | Photographs never leave the device | ✅ structural — no field can carry one |
 | Cloth behaviour is simulated | ❌ **explicitly not** |
 | The catalogue describes real products | ❌ **explicitly not** — labelled demo data |
+
+---
+
+## Release 2 additions, and what they did not fix
+
+Release 2 added women's bodies, a corrected heatmap, guided onboarding, a
+typed-in garment and a precision pass over the capture. None of it changes the
+central limitation: **nothing here has been validated against a real body.**
+
+Specific things worth knowing about the new work:
+
+**The women's model is a set of assumptions, not a study.** Bust, waist and
+hip level positions, depth-to-width ratios, shoulder corrections and ease bands
+for women's garments are all stated modelling choices drawn from garment-
+drafting convention. They live beside the men's ones in the same files so a
+validation study can correct both. A woman using this system gets a model built
+for her shape rather than a men's model with different labels — which is
+better, and still unvalidated.
+
+**The catalogue is entirely synthetic.** Three fictional brands, 39 products,
+every measurement marked `SYNTHETIC_DEMO` with a provenance weight of exactly
+zero. The system therefore reports 0% garment-data confidence on its own
+catalogue, which is correct and deliberate. Real brand names are never used
+with invented numbers.
+
+**A typed-in garment is only as good as the typing.** Measurements entered by
+hand are marked `USER_ENTERED` (weight 0.4) and the stretch answer maps to a
+preset fabric, which is an assumption about a class of cloth rather than a
+measurement of the garment in the user's hands. Both are reported.
+
+**The neck is still not measured.** Re-checked during the precision pass and
+still excluded: the neck sits on a one-sided gradient about four times steeper
+than the chest's, so the error is a bias rather than noise and no amount of
+precision removes it. See [MEASUREMENT_MODEL.md](MEASUREMENT_MODEL.md).
+
+**The pose model has not been compared.** `heavy` is available and unmeasured
+against `full`; comparing them needs photographs of people whose measurements
+are known, which this project does not have.
+
+**A reload loses everything.** Nothing is persisted — not the name, not the
+measurements, not the photographs. That is a deliberate consequence of keeping
+body data off the disk, and it is a real usability cost, not an oversight.
