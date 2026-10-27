@@ -24,9 +24,9 @@ disagree.
 ## 2. Current state — verified, not remembered
 
 ```
-466 backend tests (pytest)  +  177 frontend (vitest)  +  20 end-to-end
+509 backend tests (pytest)  +  194 frontend (vitest)  +  13 end-to-end
 ruff · mypy strict · oxlint · tsc strict · WCAG AA contrast    all clean
-Frontend unit coverage 51.6%, enforced as a floor
+Frontend unit coverage ~51%, enforced as a floor
 Runs with:  python start.py   →   http://127.0.0.1:8000
 ```
 
@@ -38,8 +38,10 @@ Runs with:  python start.py   →   http://127.0.0.1:8000
 | Measurement engine | ✅ complete, round-trip tested on synthetic data |
 | Guided onboarding, routing, workspace | ✅ complete |
 | Compare two garments, incl. one you type in | ✅ complete |
+| Measuring a garment you own, from the picker | ✅ complete |
+| Lower body: trousers, jeans, shorts, joggers | ✅ complete, except the 3D shell |
 | Browser capture (MediaPipe) | ⚠️ **built but never run on a real photograph** |
-| Garment catalogue | ⚠️ three **fictional** brands, 39 products, all `SYNTHETIC_DEMO` |
+| Garment catalogue | ⚠️ three **fictional** brands, 72 products, all `SYNTHETIC_DEMO` |
 | Measurement accuracy | ❌ **no validation study — no figure is claimed anywhere** |
 | Documentation | ✅ current as of Release 2 |
 

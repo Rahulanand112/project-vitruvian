@@ -251,3 +251,34 @@ are known, which this project does not have.
 **A reload loses everything.** Nothing is persisted — not the name, not the
 measurements, not the photographs. That is a deliberate consequence of keeping
 body data off the disk, and it is a real usability cost, not an oversight.
+
+---
+
+## The lower body, and the capture work that came with it
+
+**Leg girths are assumed in depth, with no fallback.** A trunk depth can be
+measured from a side photograph. A leg's cannot: in profile the two legs
+overlap completely, so there is no second view, and the depth-to-width ratio
+is a stated assumption with no measured alternative. Leg measurements are
+reported at lower confidence for that reason and not out of caution.
+
+**Legs that touch cannot be measured.** The extractor needs two separate runs
+of silhouette in a row to identify one leg. Where somebody stands with their
+feet together it writes a gap, the engine returns nothing for that level, and
+the interface says so - which is right, but it means a trouser verdict depends
+on how the subject stood.
+
+**The 3D view draws no trouser.** The legs are plain cylinders. A trouser gets
+a complete verdict, per-dimension breakdown and clearance figures, but no
+garment shell is rendered over the legs, so the heatmap covers the trunk only.
+
+**Running the pose model twice reduces variance, not bias.** The mirrored
+second pass gives a more stable estimate and an honest stability figure. If
+both passes are wrong in the same direction they will agree confidently, and
+the figure will report the capture as fine. It is not a route to exact
+landmarks and is not presented as one.
+
+**The women's lower-body constants are convention, not data.** The
+waist-to-seat ratio a women's trouser is drafted around, the thigh and knee
+proportions and the leg depth ratios are all stated modelling choices, sitting
+beside the men's ones so a single study could correct both.

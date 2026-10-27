@@ -185,6 +185,41 @@ since it is 126 kB on its own and most people pick from the catalogue.
 
 ---
 
+## Two palettes, and why
+
+In the **workspace**, colour means fit. Green, amber and red are reserved for
+verdicts and the accent is deliberately blue, so a coloured element there
+always carries a meaning about a garment. That restraint is load-bearing: a
+decorative green panel on a page full of fit colours is a lie.
+
+The **welcome and onboarding** screens show no verdicts, so nothing there can
+be mistaken for one. They use violet, rose and cyan - none of which appears in
+the fit scale - on a warmer, more violet ground. Somebody who has seen both
+can tell which mode they are in before reading a word, which matters, because
+only one of the two has to be read carefully.
+
+`scripts/check-contrast.mjs` holds both palettes to WCAG AA against the
+backgrounds each is actually drawn on, and fails the build if a token belongs
+to neither palette nor the decorative list - so a new colour cannot be added
+and silently never checked.
+
+---
+
+## Upper and lower body
+
+`GarmentRegion` splits garment classes into `UPPER` and `LOWER`, and it is not
+cosmetic: it decides which dimensions are considered at all. A trouser has no
+chest and a shirt has no inseam, and a system that scored both against every
+dimension would spend most of its output explaining what it could not compare.
+
+The region also drives the interface. The measurement panel leads with the
+half of the body the chosen garment is scored against, and the type-it-in form
+offers a trouser's fields for a trouser and a shirt's for a shirt - offering a
+chest field on a pair of jeans would invite somebody to measure something that
+is never compared and then wonder why it changed nothing.
+
+---
+
 ## What this system does not do
 
 - It does not simulate cloth physics. The garment shell is geometric, and

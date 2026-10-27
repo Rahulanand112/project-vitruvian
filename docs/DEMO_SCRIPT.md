@@ -51,7 +51,13 @@ Have ready:
 > chart has no way to know that. This system does, because it compares
 > geometry rather than looking up a label."
 
-Leave the first question on screen. Do not type anything yet.
+The welcome screen is already saying this; let it. Point at the three cards
+rather than reading them out.
+
+> "Note the third one. It tells you what it does not know, on the first
+> screen, before asking for anything."
+
+Click **Measure me**.
 
 ---
 
@@ -151,6 +157,30 @@ Point at the **Data** row.
 > scores 40% on garment-data confidence; one measured with a tape scores
 > 100%. Nothing you type here is stored — that endpoint has no database
 > connection at all."
+
+---
+
+### 6b · Trousers, where the rules are different *(60 seconds)*
+
+Use **Edit profile**, change the garment to **Jeans**, and continue through.
+
+> "Watch what the questions do: it now asks for a thigh, a knee and an
+> inseam, and leads with them. And the verdict changes character."
+
+Pick a pair of jeans.
+
+> "The waistband is the critical dimension here, the way the shoulder is on a
+> shirt - too tight will not fasten, too loose will not stay up, and nothing
+> else compensates for either. So it is scored steeply in both directions and
+> can veto a size outright."
+
+Worth saying, because it is the part people assume:
+
+> "A trouser is not a shirt rotated. A shirt hangs from the shoulders and only
+> has to clear the body. A trouser is held up by the waist and the seat, and
+> the ease is an order of magnitude smaller - one to three centimetres at the
+> waistband against fourteen to twenty-two at a shirt chest. Using shirt
+> allowances on a trouser would recommend something two sizes too big."
 
 ---
 
@@ -278,7 +308,8 @@ product's size run, so neighbouring numbers are neighbouring sizes.
 
 | Symptom | Do this |
 |---|---|
-| The questions reappear mid-demo | You reloaded. Walk them again — it is twenty seconds — or use *Edit profile* next time |
+| The questions reappear mid-demo | You reloaded. Walk them again — it is twenty seconds — or use *Edit profile* next time, which keeps every answer and skips the welcome screen |
+| A trouser shows no garment on the 3D body | Expected. The legs are rendered as plain cylinders and no trouser shell is drawn yet; the verdict and the per-dimension breakdown are complete |
 | No garments listed | The body type and garment filter may have no overlap. Click **All kinds** |
 | The 3D view stays blank | It loads in its own chunk; give it a moment. If it persists, the backend is probably down — check the banner |
 | A capture is refused | Read the message; it names the specific fault. Fall back to typing the measurements |

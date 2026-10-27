@@ -355,6 +355,71 @@ against an unmeasured benefit, not a finding that `full` is as good.
 
 ---
 
+## 8e. Measuring a leg
+
+Until the extractor could separate the two legs there was no way to measure a
+thigh at all, and the reason is worth stating because it is not obvious.
+
+The width profile follows the run of silhouette containing the body's
+**midline**. That is correct for a torso. Below the crotch the midline is the
+*gap between the legs*, so the fallback took the widest run in the row and
+called it the body - which measures one leg and labels it the whole person.
+
+The extractor now returns every run in a row. Where two runs of comparable
+width are present they are a pair of legs, and one leg's width is recorded.
+Where the legs are touching there is a single wide run and no honest way to
+halve it, so the profile carries a **gap** rather than a number, and the
+engine returns nothing for that level.
+
+A zero is not a leg with no width. Conflating the two would report an ankle
+girth of zero on somebody standing with their feet together.
+
+| Level | Fraction of standing height | Depth-to-width assumed |
+|---|---|---|
+| Thigh | 0.58 | 0.92 |
+| Knee | 0.73 | 0.88 |
+| Ankle | 0.93 | 0.78 |
+
+Leg girths are reported at markedly lower confidence than trunk girths, and
+the reason is structural rather than cautious: **a side photograph cannot
+supply a leg's depth**, because in profile the two legs overlap completely.
+There is no second view to fall back to, so the ratio is an assumption with no
+measured alternative. With no leg profile at all the engine estimates nothing
+rather than guessing from the hip.
+
+---
+
+## 8f. Asking the model twice
+
+A pose model reports a visibility score. That says how clearly it thinks it
+can see a point; it says nothing about whether the point is in the right
+place. Those are different questions and only the second matters for a
+measurement.
+
+Each photograph is therefore run through the pose model twice: once as given,
+once horizontally mirrored with the result flipped back and the left/right
+landmark indices swapped. A pose model is not symmetric - it is trained on
+photographs of people, and people are photographed in habitual ways - so the
+two passes disagree slightly.
+
+The midpoint is taken as the estimate. The distance between the passes is kept
+as a **stability figure**, and it lowers the confidence of everything measured
+from an unstable landmark, on a linear ramp between 0.4% and 3% of image size.
+
+What this is and is not:
+
+* It is test-time augmentation, a standard technique and not a clever one.
+* It reduces **variance**. It cannot remove **bias**: if both passes are wrong
+  in the same direction they will agree confidently, and the stability figure
+  will say the capture was fine.
+* It is therefore reported rather than folded invisibly into a score, and it
+  degrades to a single pass where `OffscreenCanvas` is unavailable.
+
+No claim is made that this produces exact landmarks. It produces more stable
+ones, and an honest signal about when they are not.
+
+---
+
 ## 9. Validation status
 
 **The engine has been validated by round trip against synthetic silhouettes**:

@@ -22,16 +22,26 @@ mattered:
 | 8 | Code splitting, contrast, responsive | Initial download 532 kB → 214 kB gzipped; two real WCAG AA failures fixed |
 | 9 | End-to-end verification and documentation | 20 Playwright tests across both body types at two widths |
 
+Work after Release 2, on `master`:
+
+| | What it did | The thing worth knowing |
+|---|---|---|
+| Garment source | Measuring one you own, as a peer of the catalogue | It drives the verdict, the 3D shell and the heatmap, and still reaches no database |
+| Lower body | Trousers, jeans, shorts and joggers end to end | A trouser is supported by the waist, not hung from the shoulders, so the waistband is critical and the ease is an order of magnitude smaller |
+| Capture | Mirror-ensemble pose, and separable legs | The legs could not be measured at all before: below the crotch the body's midline is the gap between them |
+| Interface | A welcome screen, and two palettes | Colour means fit in the workspace, so the warmth went where no verdict can be confused by it |
+
 ### Where it stands
 
 | | |
 |---|---|
-| Backend tests | 466 |
-| Frontend tests | 88 |
-| End-to-end tests | 20 (desktop 1440px, mobile 390px) |
+| Backend tests | 509 |
+| Frontend tests | 194 |
+| End-to-end tests | 13 (desktop 1440px, mobile 390px) |
 | ruff / mypy (strict) / oxlint / tsc (strict) | clean |
 | Colour contrast | every token meets WCAG AA |
-| Initial download | 214 kB gzipped |
+| Initial download | 217 kB gzipped |
+| Catalogue | 72 products, 3 brands, upper and lower body |
 | Validation against real bodies | **none** |
 
 That last row is not an oversight and it is not going to be quietly filled in.
@@ -45,6 +55,8 @@ study that would produce one.
   system reports 0% garment-data confidence on its own data.
 - The women's modelling constants are drafting convention, not survey data.
 - `pose_landmarker_heavy` is available and uncompared against `full`.
+- The 3D view draws no trouser shell; the legs are plain cylinders.
+- Leg depth is assumed with no fallback, because the legs overlap in profile.
 - Neck girth is not estimated; collar fit is skipped with a stated reason.
 - Nothing is persisted, so a reload starts again.
 

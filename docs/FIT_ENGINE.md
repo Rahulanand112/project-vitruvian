@@ -93,17 +93,78 @@ know how it is scored.
 
 ---
 
+## 3b. The lower body
+
+A trouser is not a shirt rotated, and the bands say so.
+
+A shirt hangs from the shoulders and only has to clear the body. A trouser is
+**supported** by the waist and the seat, which changes what fitting means:
+
+| | Shirt chest | Trouser waistband |
+|---|---|---|
+| Ideal ease, regular fit | 14-22 cm | 1-3 cm |
+| Tight penalty | 9 / cm | 20 / cm |
+| Loose penalty | 3 / cm | 14 / cm |
+| Can veto | no | **yes** |
+
+The waistband is the trouser's critical dimension, the way the shoulder is a
+shirt's. It is the one place where *both* failures are immediate - too tight
+will not fasten, too loose will not stay up - so it is scored steeply in both
+directions, and nothing else compensates for either.
+
+The full set, with the thinking behind each:
+
+| Dimension | Compared against | Weight | Why |
+|---|---|---|---|
+| Waistband | Waist girth | 1.0, critical | Has to grip. Both failures immediate |
+| Seat | Hip girth | 0.9 | Carries the garment with the band; takes the strain when seated |
+| Thigh | Thigh girth | 0.8 | The dimension most often responsible for a trouser that fits at the waist and cannot be worn - and invisible to a chart listing waist and inseam |
+| Inseam | Inseam | 0.8 | The figure most people already know for themselves |
+| Rise | Rise | 0.5 | Decides where the trouser sits. Two trousers with identical waist and inseam fit differently if their rises differ |
+| Knee | Knee girth | 0.4 | Clears the joint when seated; beyond that, styling |
+| Leg opening | Ankle girth | 0.25 | Only has to pass over the foot |
+
+### Knit bottoms
+
+Joggers get their own table rather than a modifier on the woven one, because
+an elasticated waistband is drafted **under** the body measurement and
+stretched on. Its band therefore starts at -4 cm, which no woven waistband
+would, and its penalties are half the woven ones because the elastic absorbs
+error a gripping band cannot.
+
+### What a short does not have
+
+`LegStyle` suppresses the inseam and knee comparisons on shorts, exactly as
+`SleeveStyle` suppresses sleeve length on a short sleeve, and for the same
+reason: a 30 cm short against a 78 cm inseam would report a catastrophic
+misfit on a perfectly ordinary garment. A suppressed dimension is reported
+with its reason, never silently dropped.
+
+---
+
 ## 4. Fit intent
 
 Intent shifts the target band without changing its width or its penalties.
 
 | Dimension group | Slim | Regular | Relaxed |
 |---|---|---|---|
-| Girths (chest, waist, hem, cuff) | −6 cm | 0 | +8 cm |
+| Trunk girths (chest, waist, hem, cuff) | −6 cm | 0 | +8 cm |
 | Shoulder | −1 cm | 0 | +2 cm |
-| Lengths (sleeve, body) | 0 | 0 | 0 |
+| Leg girths (seat, thigh, knee, leg opening) | −3 cm | 0 | +4 cm |
+| **Waistband** | **0** | **0** | **0** |
+| Lengths (sleeve, body, inseam, rise) | 0 | 0 | 0 |
 
-Lengths do not move: wanting a slim fit does not mean wanting short sleeves.
+Lengths do not move: wanting a slim fit does not mean wanting short sleeves,
+or short trousers.
+
+**Leg girths move half as far as trunk girths.** A thigh band is 4-12 cm where
+a shirt chest is 14-22; there is simply less room in a leg to give away, and
+shifting by the trunk figure would push a slim fit straight through the bottom
+of the band and call every slim trouser too tight.
+
+**The waistband does not move at all.** It has to grip whatever fit was asked
+for. A relaxed trouser is relaxed through the seat and the leg; it is not
+falling down, and nobody asking for a relaxed fit means that.
 
 ---
 
