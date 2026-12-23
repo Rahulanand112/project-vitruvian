@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "frontend/"
+    },
+    "backend": {
+      "root": ".",
+      "entrypoint": "vercel_app:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ],
+  "env": {
+    "VITRUVIAN_ENV": "production",
+    "VITRUVIAN_DATABASE_URL": "sqlite:////tmp/vitruvian.db"
+  }
+}
