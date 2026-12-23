@@ -1,6 +1,6 @@
 """Loading catalogue seed data.
 
-Seed data lives in ``data/seed/catalogue.json`` rather than in Python so that
+Seed data lives in ``app/data/catalogue.json`` rather than in Python so that
 adding a garment does not require touching code, and so the provenance notice
 sits alongside the values it describes.
 
@@ -18,7 +18,6 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import REPO_ROOT
 from app.core.logging import get_logger
 from app.domain.enums import (
     BodyType,
@@ -38,7 +37,10 @@ from app.models.catalogue import (
 
 logger = get_logger(__name__)
 
-DEFAULT_SEED_PATH = REPO_ROOT / "data" / "seed" / "catalogue.json"
+# Inside the package, not at the repository root, so that the file travels
+# with the code. A deployment that bundles only ``backend/`` still has a
+# catalogue to seed from.
+DEFAULT_SEED_PATH = Path(__file__).resolve().parents[1] / "data" / "catalogue.json"
 
 
 class SeedDataError(ValueError):

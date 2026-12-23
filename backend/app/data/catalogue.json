@@ -7,7 +7,7 @@
       "Real data enters the catalogue through two routes instead: PHYSICALLY_MEASURED rows from garments measured with a tape, and OFFICIAL_SIZE_CHART rows transcribed from a brand's published size guide with its source URL recorded."
     ],
     "design_intent": "The three brands are deliberately cut about one size apart, so cross-brand translation has something real to translate: Mehra & Co. is the reference, Indigo Lane is drafted about one size narrow, and Tashan Clothing about one size full. Within each brand the cut named in the product title is the cut it was drafted with, so a Slim Fit really does carry less ease than the Regular Fit beside it.",
-    "how_it_is_generated": "drafted-for body = size ladder + brand offset; garment girth = drafted-for body + the cut's ease. Regenerate with: py -3.11 backend/scripts/build_catalogue.py data/seed/catalogue.json",
+    "how_it_is_generated": "drafted-for body = size ladder + brand offset; garment girth = drafted-for body + the cut's ease. Regenerate with: py -3.11 backend/scripts/build_catalogue.py backend/app/data/catalogue.json",
     "units": "centimetres, measured flat"
   },
   "fabrics": [

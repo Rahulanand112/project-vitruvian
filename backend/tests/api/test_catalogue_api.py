@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 REFERENCE_BRAND = "Mehra & Co."
 REFERENCE_PRODUCT = "Regular Fit Formal Shirt"
 
-SEED_FILE = Path(__file__).resolve().parents[3] / "data" / "seed" / "catalogue.json"
+SEED_FILE = Path(__file__).resolve().parents[2] / "app" / "data" / "catalogue.json"
 
 
 def _seed() -> dict:

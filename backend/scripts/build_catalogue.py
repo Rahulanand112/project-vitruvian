@@ -1,6 +1,6 @@
 """Generate the demonstration catalogue.
 
-    py -3.11 backend/scripts/build_catalogue.py data/seed/catalogue.json
+    py -3.11 backend/scripts/build_catalogue.py backend/app/data/catalogue.json
 
 **Every measurement this writes is invented.** The brands do not exist. The
 file is regenerated rather than hand-edited so that one property holds by
@@ -641,7 +641,7 @@ EXTRA_FABRICS: tuple[dict, ...] = (
 
 
 def build() -> dict:
-    fabrics = json.loads((REPO_ROOT / "data" / "seed" / "catalogue.json").read_text("utf-8"))[
+    fabrics = json.loads((REPO_ROOT / "backend" / "app" / "data" / "catalogue.json").read_text("utf-8"))[
         "fabrics"
     ]
     known = {fabric["name"] for fabric in fabrics}
@@ -714,7 +714,7 @@ def build() -> dict:
             "how_it_is_generated": (
                 "drafted-for body = size ladder + brand offset; garment girth = "
                 "drafted-for body + the cut's ease. Regenerate with: "
-                "py -3.11 backend/scripts/build_catalogue.py data/seed/catalogue.json"
+                "py -3.11 backend/scripts/build_catalogue.py backend/app/data/catalogue.json"
             ),
             "units": "centimetres, measured flat",
         },
@@ -724,7 +724,7 @@ def build() -> dict:
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "seed" / "catalogue.json"
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "backend" / "app" / "data" / "catalogue.json"
     document = build()
     out.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

@@ -4,6 +4,20 @@ version = "0.1.0"
 description = "Project Vitruvian - garment-body compatibility engine"
 requires-python = ">=3.11,<3.13"
 
+# Mirrors requirements.txt, which stays for pip and for the lock file.
+# Both are needed: `npm run setup` installs the requirements file, while
+# Vercel resolves the function's dependencies from this table with uv and
+# ignores requirements.txt entirely. tests/test_declared_dependencies.py
+# fails if the two drift apart.
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "pydantic>=2.8,<3.0",
+    "pydantic-settings>=2.4,<3.0",
+    "SQLAlchemy>=2.0,<2.1",
+    "numpy>=1.26,<3.0",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
