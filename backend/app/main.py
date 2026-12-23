@@ -13,8 +13,9 @@ from fastapi.staticfiles import StaticFiles
 from app.api.router import api_router
 from app.core.config import REPO_ROOT, Settings, get_settings
 from app.core.logging import configure_logging, get_logger
-from app.db.session import get_engine
-from app.models.catalogue import Base
+from app.db.session import get_engine, session_scope
+from app.models.catalogue import Base, BrandRow
+from app.services.seeding import seed_catalogue
 
 logger = get_logger(__name__)
 
@@ -39,6 +40,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # that do not exist and leaves existing ones alone. Schema *changes* will
     # need migrations once the shape stops moving.
     Base.metadata.create_all(get_engine())
+
+    # Seed the catalogue when the database is empty.
+    #
+    # Locally the database file is built once by `npm run setup` and this is a
+    # no-op. It matters on a host with no persistent disk - a serverless
+    # function, a fresh container - where the database starts empty on every
+    # cold start and the committed seed file is the only source of garments.
+    # Seeding from that file is what makes the application deployable without
+    # shipping a prebuilt database alongside it.
+    #
+    # Guarded on an empty table rather than a setting, so it cannot overwrite
+    # a catalogue somebody has measured real garments into.
+    with session_scope() as session:
+        if session.query(BrandRow).first() is None:
+            counts = seed_catalogue(session)
+            logger.info("Seeded an empty catalogue: %s", counts)
 
     yield
     logger.info("Shutting down %s", app.title)
